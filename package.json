@@ -4,8 +4,9 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "start": "node index.js",
+  "test": "echo \"No tests yet\" && exit 0"
+},
   "repository": {
     "type": "git",
     "url": "git+https://AugustEmna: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@github.com/AugustEmna/FlexMatch.git"
