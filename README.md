@@ -126,7 +126,7 @@ npm start
 
 ## Team
 - **Backend**: [@AugustEmna](https://github.com/AugustEmna)
-- **Frontend**: [@your-mate-username](https://github.com/your-mate-username)
+- **Frontend**: [@RiahiNour636](https://github.com/RiahiNour636)
 
 ---
 
