@@ -1,70 +1,125 @@
-# Getting Started with Create React App
+# FlexMatch Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+## Project Overview
+FlexMatch is an AI-powered gym management platform connecting gym owners and fitness enthusiasts across Tunisia. This frontend provides the user interface for Clients, Gym Owners, and Admins.
 
-## Available Scripts
+---
 
-In the project directory, you can run:
+## Tech Stack
+- **Framework**: React.js (Create React App)
+- **Styling**: Tailwind CSS v3
+- **Routing**: React Router DOM
+- **HTTP Client**: Axios
+- **Icons**: Lucide React
+- **Maps**: Google Maps API
+- **Animations**: Framer Motion
+- **Theme**: Dark/Light mode support
 
-### `npm start`
+---
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Features
+- Landing page with gym photo backgrounds
+- Authentication (Register, OTP, Role Selection, Profile Setup)
+- Client portal (Search gyms, Book classes, AI recommendations, Chat)
+- Gym Owner portal (Dashboard, Services, Capacity, AI insights, Reports)
+- Admin portal (Gyms, Clients, Revenue, Notifications)
+- Dark/Light mode toggle on all pages
+- AI-powered features marked with ✦
+- All prices in DT (Tunisian Dinars)
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+---
 
-### `npm test`
+## Project Structure
+```
+flexmatch-frontend/
+├── src/
+│   ├── assets/
+│   │   └── images/        # Background photos + logo
+│   ├── components/        # Reusable components
+│   ├── context/
+│   │   └── ThemeContext.jsx
+│   ├── pages/
+│   │   ├── Landing/
+│   │   ├── Auth/
+│   │   ├── GymOwner/
+│   │   ├── Client/
+│   │   └── Admin/
+│   ├── App.js
+│   └── index.css
+├── tailwind.config.js
+├── package.json
+└── README.md
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+---
 
-### `npm run build`
+## Setup Instructions
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+1. Clone the repository:
+```bash
+git clone https://github.com/AugustEmna/FlexMatch.git
+cd FlexMatch/flexmatch-frontend
+```
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+2. Install dependencies:
+```bash
+npm install
+```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+3. Add background images to `src/assets/images/`:
+- `logo.png` — FlexMatch logo (transparent PNG)
+- `hero-gym.jpg` — Hero section background
+- `features-gym.jpg` — Features section background
+- `auth-gym.jpg` — Auth pages background
 
-### `npm run eject`
+4. Run in development mode:
+```bash
+npm start
+```
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+5. Open in browser:
+```
+http://localhost:3000
+```
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+---
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+## Pages & Routes
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+| Route | Page | Access |
+|-------|------|--------|
+| / | Landing Page | Public |
+| /register | Register | Public |
+| /login | Login | Public |
+| /otp | OTP Verification | Public |
+| /role-selection | Role Selection | Public |
+| /profile-setup | Profile Setup | Public |
+| /client/dashboard | Client Dashboard | Client |
+| /client/search | Search Gyms | Client |
+| /client/gym/:id | Gym Detail | Client |
+| /client/booking/:id | Book Class | Client |
+| /gym-owner/dashboard | Gym Owner Dashboard | Gym Owner |
+| /gym-owner/services | Services Management | Gym Owner |
+| /gym-owner/location | Gym Location | Gym Owner |
+| /gym-owner/reports | AI Reports | Gym Owner |
+| /admin | Admin Login | Admin |
+| /admin/dashboard | Admin Dashboard | Admin |
+| /admin/gyms | Manage Gyms | Admin |
+| /admin/clients | Manage Clients | Admin |
 
-## Learn More
+---
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## Color Palette
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+| Token | Dark Mode | Light Mode |
+|-------|-----------|------------|
+| Background | `#0A0A0A` + gym photo | `#F0F2F5` + gym photo |
+| Cards | `#1A1A1A` | `#FFFFFF` |
+| Accent | `#E3000F` | `#E3000F` |
+| Text | `#FFFFFF` | `#111111` |
 
-### Code Splitting
+---
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+## Environment
+- Node.js v18+
+- npm 9+
