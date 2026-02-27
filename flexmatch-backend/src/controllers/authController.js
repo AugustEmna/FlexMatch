@@ -1,3 +1,4 @@
+const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const generateOTP = require('../utils/generateOTP');
 const { generateToken, generateRefreshToken } = require('../utils/generateToken');
@@ -28,7 +29,6 @@ const register = async (req, res, next) => {
       });
     }
 
-    // TODO: replace with real email service (done)
     await sendOTPEmail(email, code);
 
     res.status(200).json({
@@ -83,6 +83,36 @@ const verifyOTP = async (req, res, next) => {
   }
 };
 
+// ── POST /api/auth/resend-otp ──
+const resendOTP = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+
+    if (!email) return next(new AppError('Email is required', 400));
+
+    const user = await User.findOne({ email });
+    if (!user) return next(new AppError('User not found', 404));
+
+    if (user.isVerified && !user.otp) {
+      return next(new AppError('Account already verified', 400));
+    }
+
+    const { code, expiresAt } = generateOTP();
+    user.otp = { code, expiresAt };
+    await user.save();
+
+    await sendOTPEmail(email, code);
+
+    res.status(200).json({
+      success: true,
+      message: 'OTP resent successfully',
+      ...(process.env.NODE_ENV === 'development' && { otp: code }),
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // ── POST /api/auth/select-role ──
 const selectRole = async (req, res, next) => {
   try {
@@ -92,11 +122,9 @@ const selectRole = async (req, res, next) => {
       return next(new AppError('Invalid role selected', 400));
     }
 
-    const user = await User.findByIdAndUpdate(
-      req.user.id,
-      { role },
-      { new: true }
-    );
+    const user = await User.findById(req.user.id);
+    user.role = role;
+    await user.save();
 
     const token = generateToken(user._id, user.role);
 
@@ -134,9 +162,7 @@ const setupProfile = async (req, res, next) => {
     const user = await User.findById(req.user.id);
     Object.assign(user, updateData);
 
-    // Hash password manually to guarantee it works
     if (plainPassword) {
-      const bcrypt = require('bcryptjs');
       user.passwordHash = await bcrypt.hash(plainPassword, 12);
     }
 
@@ -157,6 +183,7 @@ const setupProfile = async (req, res, next) => {
     next(error);
   }
 };
+
 // ── POST /api/auth/login ──
 const login = async (req, res, next) => {
   try {
@@ -168,12 +195,6 @@ const login = async (req, res, next) => {
 
     const user = await User.findOne({ email });
 
-    console.log('User found:', user ? 'yes' : 'no');
-    console.log('Is verified:', user?.isVerified);
-    console.log('Password hash exists:', !!user?.passwordHash);
-    console.log('Hash in DB:', user?.passwordHash);
-    console.log('Entered password:', password);
-
     if (!user || !user.isVerified) {
       return next(new AppError('Invalid credentials', 401));
     }
@@ -183,8 +204,6 @@ const login = async (req, res, next) => {
     }
 
     const isMatch = await user.matchPassword(password);
-    console.log('Password match:', isMatch);
-
     if (!isMatch) return next(new AppError('Invalid credentials', 401));
 
     const token = generateToken(user._id, user.role);
@@ -255,43 +274,13 @@ const resetPassword = async (req, res, next) => {
       return next(new AppError('OTP has expired', 410));
     }
 
-    user.passwordHash = newPassword;
+    user.passwordHash = await bcrypt.hash(newPassword, 12);
     user.otp = undefined;
-    await user.save();
+    await user.save({ validateBeforeSave: false });
 
     res.status(200).json({
       success: true,
       message: 'Password reset successfully',
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// ── POST /api/auth/resend-otp ──
-const resendOTP = async (req, res, next) => {
-  try {
-    const { email } = req.body;
-
-    if (!email) return next(new AppError('Email is required', 400));
-
-    const user = await User.findOne({ email });
-    if (!user) return next(new AppError('User not found', 404));
-
-    if (user.isVerified && !user.otp) {
-      return next(new AppError('Account already verified', 400));
-    }
-
-    const { code, expiresAt } = generateOTP();
-    user.otp = { code, expiresAt };
-    await user.save();
-
-    await sendOTPEmail(email, code);
-
-    res.status(200).json({
-      success: true,
-      message: 'OTP resent successfully',
-      ...(process.env.NODE_ENV === 'development' && { otp: code }),
     });
   } catch (error) {
     next(error);
