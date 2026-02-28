@@ -1,16 +1,134 @@
-# React + Vite
+# FlexMatch
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+> AI-powered gym management platform connecting gym owners and fitness enthusiasts across Tunisia.
 
-Currently, two official plugins are available:
+---
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Overview
 
-## React Compiler
+FlexMatch is a full-stack web application that allows:
+- **Clients** to discover gyms, book classes, and get AI-powered recommendations
+- **Gym Owners** to manage their gym, services, capacity, and revenue with AI insights
+- **Admins** to oversee the entire platform via a dedicated backoffice
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+---
 
-## Expanding the ESLint configuration
+## Repository Structure
+```
+FlexMatch/
+├── flexmatch-backend/     # Node.js + Express REST API
+└── flexmatch-frontend/    # React.js Web Application
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+---
+
+## Tech Stack
+
+### Frontend
+- React.js (Create React App)
+- Tailwind CSS v3
+- React Router DOM
+- Axios
+- Lucide React
+
+### Backend
+- Node.js + Express.js
+- MongoDB + Mongoose
+- JWT Authentication
+- Nodemailer (Mailtrap)
+- Bcryptjs
+
+### AI Layer (planned)
+- Python
+- TensorFlow / PyTorch
+- Scikit-learn
+- Prophet / LSTM (revenue forecasting)
+- Collaborative filtering (recommendations)
+
+### Integrations
+- Google Maps API (geolocation)
+- Stripe / PayPal (payments in DT)
+- Firebase (notifications)
+- DigitalOcean (hosting)
+
+---
+
+## Getting Started
+
+### Prerequisites
+- Node.js v18+
+- MongoDB (local or Atlas)
+- npm 9+
+
+### Clone the repo
+```bash
+git clone https://github.com/AugustEmna/FlexMatch.git
+cd FlexMatch
+```
+
+### Run the backend
+```bash
+cd flexmatch-backend
+npm install
+# create your .env file (see flexmatch-backend/README.md)
+npm run dev
+```
+
+### Run the frontend
+```bash
+cd flexmatch-frontend
+npm install
+npm start
+```
+
+---
+
+## Features
+
+### Client
+- Register, OTP verification, login
+- Search gyms by location and sport type
+- Book and cancel classes
+- Pay online in DT (Tunisian Dinars)
+- AI personalized recommendations ✦
+- AI best hours suggestions ✦
+- AI chat assistant ✦
+- Smart reminders ✦
+
+### Gym Owner
+- Manage gym profile and location
+- Set services, capacity, and time slots
+- View reservations and track payments
+- AI revenue forecasting ✦
+- AI capacity estimation ✦
+- AI peak hours graph ✦
+- AI-generated financial reports ✦
+
+### Admin
+- Manage gyms and clients (CRUD)
+- Monitor notifications
+- Track revenue across all gyms
+- Export analytics
+- Reset gym owner accounts
+
+---
+
+## Project Status
+
+| Sprint | Focus | Status |
+|--------|-------|--------|
+| Sprint 1 | Authentication & User Management | ✅ In Progress |
+| Sprint 2 | Gym Management & AI Features | ⏳ Planned |
+| Sprint 3 | Client Booking & Personalization | ⏳ Planned |
+| Sprint 4 | Admin Backoffice | ⏳ Planned |
+
+---
+
+## Team
+- **Backend**: [@AugustEmna](https://github.com/AugustEmna)
+- **Frontend**: [@RiahiNour636](https://github.com/RiahiNour636)
+
+---
+
+## License
+ISC
