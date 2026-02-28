@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Phone } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
 
-const logoImg = "/vite.svg";
+const logoImg = "/logo.png";
 const AUTH_BG = "https://images.unsplash.com/photo-1700784795176-7ff886439d79?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhdGhsZXRlJTIwc2lsaG91ZXR0ZSUyMGd5bSUyMGRhcmslMjBkcmFtYXRpYyUyMGxpZ2h0aW5nfGVufDF8fHx8MTc3MTUzNzY1Mnww&ixlib=rb-4.1.0&q=80&w=1080";
 
 export function Login() {
@@ -33,14 +33,14 @@ export function Login() {
             <img src={logoImg} alt="FlexMatch" className="w-12 h-12 object-contain" style={{ filter: "drop-shadow(0 0 12px rgba(227,0,15,0.4))" }} />
             <span className="text-white text-2xl font-bold">FlexMatch</span>
           </div>
-          <h2 className="text-white text-2xl font-bold mt-6 mb-1">Welcome back</h2>
+          <h2 className="text-white text-2xl font-bold mt-6 mb-1"></h2>
           <p className="text-sm" style={{ color: "#A0A0A0" }}>Sign in to your FlexMatch account</p>
         </div>
 
         <div className="rounded-2xl p-8" style={{ background: "rgba(26,26,26,0.95)", border: "1px solid #2E2E2E", backdropFilter: "blur(12px)" }}>
           <form onSubmit={handleLogin} className="space-y-5">
             <div>
-              <label className="block text-sm font-medium mb-2 text-white">Phone Number</label>
+              <label className="block text-sm font-medium mb-2 text-white">E-mail</label>
               <div className="relative">
                 <Phone size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#A0A0A0" }} />
                 <input type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+216 XX XXX XXX"
@@ -94,7 +94,7 @@ export function Login() {
             style={{ border: "1px solid #2E2E2E", color: "#FFFFFF", background: "transparent" }}
             onMouseEnter={e => (e.currentTarget.style.borderColor = "#E3000F")}
             onMouseLeave={e => (e.currentTarget.style.borderColor = "#2E2E2E")}>
-            Send OTP to Phone
+            Send OTP to E-mail
           </button>
 
           <p className="text-center text-sm mt-6" style={{ color: "#A0A0A0" }}>
