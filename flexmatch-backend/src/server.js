@@ -44,8 +44,8 @@ app.use('/api/gyms', require('./routes/gyms'));
 // app.use('/api/services',      require('./routes/services'));
 app.use('/api/bookings', require('./routes/bookings'));
 // app.use('/api/payments',      require('./routes/payments'));
-// app.use('/api/notifications', require('./routes/notifications'));
-// app.use('/api/admin',         require('./routes/admin'));
+app.use('/api/notifications', require('./routes/notifications'));
+app.use('/api/admin',         require('./routes/admin'));
 // app.use('/api/ai',            require('./routes/ai'));
 
 app.use((req, res) => {
