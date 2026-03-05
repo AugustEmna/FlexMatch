@@ -38,14 +38,32 @@ const chat = async (req, res, next) => {
       client_id: client_id || undefined,
     };
 
-    const response = await axios.post(`${AI_API_URL}/ai/chat`, payload);
+    console.log('🤖 Calling FastAPI chat endpoint:', `${AI_API_URL}/ai/chat`);
+    console.log('📤 Request payload:', JSON.stringify(payload));
+
+    const response = await axios.post(`${AI_API_URL}/ai/chat`, payload, {
+      timeout: 30000,
+    });
+
+    console.log('✅ FastAPI response received:', response.status);
+    console.log('📥 Response data:', JSON.stringify(response.data));
 
     res.status(200).json({
       success: true,
       data: response.data,
     });
   } catch (error) {
-    next(error);
+    console.error('❌ Chat API Error Details:');
+    console.error('   Status:', error.response?.status);
+    console.error('   Status Text:', error.response?.statusText);
+    console.error('   Data:', JSON.stringify(error.response?.data || error.message));
+    console.error('   Full URL:', `${AI_API_URL}/ai/chat`);
+
+    if (error.message === 'timeout of 30000ms exceeded') {
+      return next(new AppError('AI service timeout - request took too long', 504));
+    }
+
+    next(error.response?.data || error);
   }
 };
 

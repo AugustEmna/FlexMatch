@@ -1,16 +1,41 @@
-import { useState, useRef } from "react";
-import { useNavigate } from "react-router-dom";
-import { Phone, RotateCcw } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { Mail, RotateCcw, AlertCircle, Loader } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
+import { authAPI } from "../services/api.js";
 
 const logoImg = "/logo.png";
 const AUTH_BG = "https://images.unsplash.com/photo-1700784795176-7ff886439d79?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhdGhsZXRlJTIwc2lsaG91ZXR0ZSUyMGd5bSUyMGRhcmslMjBkcmFtYXRpYyUyMGxpZ2h0aW5nfGVufDF8fHx8MTc3MTUzNzY1Mnww&ixlib=rb-4.1.0&q=80&w=1080";
 
+const RESEND_COOLDOWN = 30;
+
 export function OTPVerification() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const email = location.state?.email || "";
+
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
+  const [countdown, setCountdown] = useState(RESEND_COOLDOWN);
+  const [canResend, setCanResend] = useState(false);
   const inputRefs = useRef([]);
+
+  // Redirect if no email passed
+  useEffect(() => {
+    if (!email) navigate("/register");
+  }, [email, navigate]);
+
+  // Countdown timer for resend
+  useEffect(() => {
+    if (countdown <= 0) {
+      setCanResend(true);
+      return;
+    }
+    const timer = setTimeout(() => setCountdown(c => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [countdown]);
 
   const handleChange = (index, value) => {
     if (!/^\d*$/.test(value)) return;
@@ -28,13 +53,43 @@ export function OTPVerification() {
     }
   };
 
-  const handleVerify = () => {
+  const handleVerify = async () => {
     const code = otp.join("");
     if (code.length !== 6) {
       setError("Please enter all 6 digits");
       return;
     }
-    navigate("/select-role");
+
+    setError("");
+    setLoading(true);
+    try {
+      await authAPI.verifyOTP(email, code);
+      navigate("/select-role", { state: { email } });
+    } catch (err) {
+      setError(err?.message || err?.error || "Invalid OTP. Please try again.");
+      // Clear OTP inputs on error
+      setOtp(["", "", "", "", "", ""]);
+      inputRefs.current[0]?.focus();
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!canResend) return;
+    setResendLoading(true);
+    setError("");
+    try {
+      await authAPI.resendOTP(email);
+      setCountdown(RESEND_COOLDOWN);
+      setCanResend(false);
+      setOtp(["", "", "", "", "", ""]);
+      inputRefs.current[0]?.focus();
+    } catch (err) {
+      setError(err?.message || "Failed to resend OTP. Try again.");
+    } finally {
+      setResendLoading(false);
+    }
   };
 
   return (
@@ -53,15 +108,16 @@ export function OTPVerification() {
             style={{ filter: "drop-shadow(0 0 12px rgba(227,0,15,0.4))" }} />
           <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
             style={{ background: "rgba(227,0,15,0.1)", border: "1px solid rgba(227,0,15,0.3)" }}>
-            <Phone size={28} style={{ color: "#E3000F" }} />
+            <Mail size={28} style={{ color: "#E3000F" }} />
           </div>
-          <h2 className="text-white text-2xl font-bold mb-2">Verify your phone</h2>
+          <h2 className="text-white text-2xl font-bold mb-2">Verify your email</h2>
           <p className="text-sm" style={{ color: "#A0A0A0" }}>
-            We sent a 6-digit code to <span className="text-white">+216 XX XXX XXX</span>
+            We sent a 6-digit code to <span className="text-white">{email}</span>
           </p>
         </div>
 
         <div className="rounded-2xl p-8" style={{ background: "rgba(26,26,26,0.95)", border: "1px solid #2E2E2E", backdropFilter: "blur(12px)" }}>
+          {/* Steps */}
           <div className="flex items-center gap-2 mb-8">
             {["Account Info", "OTP Verify", "Role", "Profile"].map((step, i) => (
               <div key={step} className="flex items-center gap-2 flex-1">
@@ -74,6 +130,7 @@ export function OTPVerification() {
             ))}
           </div>
 
+          {/* OTP inputs */}
           <div className="flex gap-3 justify-center mb-6">
             {otp.map((digit, index) => (
               <input
@@ -85,12 +142,14 @@ export function OTPVerification() {
                 value={digit}
                 onChange={e => handleChange(index, e.target.value)}
                 onKeyDown={e => handleKeyDown(index, e)}
+                disabled={loading}
                 className="w-12 h-14 text-center text-xl font-bold rounded-xl outline-none transition-all duration-200"
                 style={{
                   background: "#0A0A0A",
                   border: `2px solid ${digit ? "#E3000F" : "#2E2E2E"}`,
                   color: "#FFFFFF",
                   boxShadow: digit ? "0 0 10px rgba(227,0,15,0.2)" : "none",
+                  opacity: loading ? 0.6 : 1,
                 }}
                 onFocus={e => (e.target.style.borderColor = "#E3000F")}
                 onBlur={e => (e.target.style.borderColor = digit ? "#E3000F" : "#2E2E2E")}
@@ -99,22 +158,27 @@ export function OTPVerification() {
           </div>
 
           {error && (
-            <p className="text-center text-sm mb-4" style={{ color: "#E3000F" }}>{error}</p>
+            <div className="mb-4 p-3 rounded-lg flex gap-2 items-start" style={{ background: "rgba(227,0,15,0.1)", border: "1px solid #E3000F" }}>
+              <AlertCircle size={16} style={{ color: "#E3000F", marginTop: "2px", flexShrink: 0 }} />
+              <p style={{ color: "#E3000F", fontSize: "0.875rem" }}>{error}</p>
+            </div>
           )}
 
-          <button onClick={handleVerify}
-            className="w-full py-3 rounded-xl text-white font-semibold transition-all duration-200 mb-4"
-            style={{ background: "#E3000F", boxShadow: "0 0 20px rgba(227,0,15,0.3)" }}
-            onMouseEnter={e => (e.currentTarget.style.transform = "translateY(-1px)")}
-            onMouseLeave={e => (e.currentTarget.style.transform = "translateY(0)")}>
-            Verify Code
+          <button onClick={handleVerify} disabled={loading}
+            className="w-full py-3 rounded-xl text-white font-semibold transition-all duration-200 mb-4 flex items-center justify-center gap-2"
+            style={{ background: "#E3000F", boxShadow: "0 0 20px rgba(227,0,15,0.3)", opacity: loading ? 0.7 : 1 }}
+            onMouseEnter={e => !loading && (e.currentTarget.style.transform = "translateY(-1px)")}
+            onMouseLeave={e => !loading && (e.currentTarget.style.transform = "translateY(0)")}>
+            {loading ? <><Loader size={16} className="animate-spin" />Verifying...</> : "Verify Code"}
           </button>
 
           <div className="flex items-center justify-center gap-2 text-sm" style={{ color: "#A0A0A0" }}>
             <span>Didn't receive it?</span>
-            <button className="flex items-center gap-1 transition-colors" style={{ color: "#E3000F" }}>
-              <RotateCcw size={13} />
-              Resend in 30s
+            <button onClick={handleResend} disabled={!canResend || resendLoading}
+              className="flex items-center gap-1 transition-colors disabled:opacity-50"
+              style={{ color: canResend ? "#E3000F" : "#A0A0A0" }}>
+              {resendLoading ? <Loader size={13} className="animate-spin" /> : <RotateCcw size={13} />}
+              {canResend ? "Resend code" : `Resend in ${countdown}s`}
             </button>
           </div>
         </div>

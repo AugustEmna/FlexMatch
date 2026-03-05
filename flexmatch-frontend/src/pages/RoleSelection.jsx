@@ -1,17 +1,40 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Building2, Users } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
+import { Building2, Users, AlertCircle, Loader } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
+import { authAPI } from "../services/api.js";
 
 const logoImg = "/logo.png";
 const AUTH_BG = "https://images.unsplash.com/photo-1700784795176-7ff886439d79?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhdGhsZXRlJTIwc2lsaG91ZXR0ZSUyMGd5bSUyMGRhcmslMjBkcmFtYXRpYyUyMGxpZ2h0aW5nfGVufDF8fHx8MTc3MTUzNzY1Mnww&ixlib=rb-4.1.0&q=80&w=1080";
 
 export function RoleSelection() {
   const navigate = useNavigate();
-  const [selected, setSelected] = useState(null);
+  const location = useLocation();
+  const email = location.state?.email || "";
 
-  const handleContinue = () => {
-    if (selected) navigate("/profile-setup");
+  const [selected, setSelected] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  // Redirect if no email
+  useEffect(() => {
+    if (!email) navigate("/register");
+  }, [email, navigate]);
+
+  const handleContinue = async () => {
+    if (!selected) return;
+
+    setError("");
+    setLoading(true);
+    try {
+      const role = selected === "client" ? "CLIENT" : "GYM_OWNER";
+      await authAPI.selectRole(email, role);
+      navigate("/setup-profile", { state: { email, role } });
+    } catch (err) {
+      setError(err?.message || err?.error || "Failed to set role. Please try again.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -33,6 +56,7 @@ export function RoleSelection() {
         </div>
 
         <div className="rounded-2xl p-8" style={{ background: "rgba(26,26,26,0.95)", border: "1px solid #2E2E2E", backdropFilter: "blur(12px)" }}>
+          {/* Steps */}
           <div className="flex items-center gap-2 mb-8">
             {["Account Info", "OTP Verify", "Role", "Profile"].map((step, i) => (
               <div key={step} className="flex items-center gap-2 flex-1">
@@ -44,6 +68,13 @@ export function RoleSelection() {
               </div>
             ))}
           </div>
+
+          {error && (
+            <div className="mb-5 p-3 rounded-lg flex gap-2 items-start" style={{ background: "rgba(227,0,15,0.1)", border: "1px solid #E3000F" }}>
+              <AlertCircle size={16} style={{ color: "#E3000F", marginTop: "2px", flexShrink: 0 }} />
+              <p style={{ color: "#E3000F", fontSize: "0.875rem" }}>{error}</p>
+            </div>
+          )}
 
           <div className="grid grid-cols-2 gap-4 mb-6">
             {[
@@ -62,12 +93,14 @@ export function RoleSelection() {
                 perks: ["List your facility", "Manage reservations", "Revenue analytics", "AI peak hours"],
               },
             ].map((card) => (
-              <button key={card.role} onClick={() => setSelected(card.role)}
+              <button key={card.role} onClick={() => !loading && setSelected(card.role)}
+                disabled={loading}
                 className="p-5 rounded-xl text-left transition-all duration-200 flex flex-col gap-3 relative"
                 style={{
                   background: selected === card.role ? "rgba(227,0,15,0.08)" : "#0A0A0A",
                   border: `2px solid ${selected === card.role ? "#E3000F" : "#2E2E2E"}`,
                   boxShadow: selected === card.role ? "0 0 20px rgba(227,0,15,0.15)" : "none",
+                  opacity: loading ? 0.7 : 1,
                 }}>
                 <div className="w-14 h-14 rounded-xl flex items-center justify-center"
                   style={{ background: selected === card.role ? "rgba(227,0,15,0.15)" : "#1A1A1A", color: selected === card.role ? "#E3000F" : "#A0A0A0" }}>
@@ -93,14 +126,15 @@ export function RoleSelection() {
             ))}
           </div>
 
-          <button onClick={handleContinue} disabled={!selected}
-            className="w-full py-3 rounded-xl text-white font-semibold transition-all duration-200"
+          <button onClick={handleContinue} disabled={!selected || loading}
+            className="w-full py-3 rounded-xl text-white font-semibold transition-all duration-200 flex items-center justify-center gap-2"
             style={{
               background: selected ? "#E3000F" : "#2E2E2E",
-              cursor: selected ? "pointer" : "not-allowed",
+              cursor: selected && !loading ? "pointer" : "not-allowed",
               boxShadow: selected ? "0 0 20px rgba(227,0,15,0.3)" : "none",
+              opacity: loading ? 0.7 : 1,
             }}>
-            Continue
+            {loading ? <><Loader size={16} className="animate-spin" />Saving...</> : "Continue"}
           </button>
         </div>
       </div>

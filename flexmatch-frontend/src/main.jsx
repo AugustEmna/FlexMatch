@@ -11,6 +11,9 @@ import { Register } from "./pages/Register.jsx";
 import { RoleSelection } from "./pages/RoleSelection.jsx";
 import { CalendarBooking } from "./pages/CalendarBooking.jsx";
 import { ClientDashboard } from "./pages/ClientDashboard.jsx";
+import { ClientProfile } from "./pages/ClientProfile.jsx";
+import { ClientNotifications } from "./pages/ClientNotifications.jsx";
+import { OwnerProfile } from "./pages/OwnerProfile.jsx";
 import { GymDetail } from "./pages/GymDetail.jsx";
 import { GymLocation } from "./pages/GymLocation.jsx";
 import { Notifications } from "./pages/Notifications.jsx";
@@ -35,14 +38,17 @@ createRoot(document.getElementById("root")).render(
           <Route path="/select-role" element={<RoleSelection />} />
           <Route path="/booking" element={<CalendarBooking />} />
           <Route path="/client/dashboard" element={<ClientDashboard />} />
+          <Route path="/client/profile" element={<ClientProfile />} />
+          <Route path="/notifications" element={<ClientNotifications />} />
           <Route path="/gym/:id" element={<GymDetail />} />
+          <Route path="/owner/dashboard" element={<OwnerDashboard />} />
+          <Route path="/owner/profile" element={<OwnerProfile />} />
+          <Route path="/owner/bookings" element={<Reservations />} />
+          <Route path="/owner/analytics" element={<Reports />} />
+          <Route path="/owner/settings" element={<Services />} />
           <Route path="/owner/location" element={<GymLocation />} />
           <Route path="/owner/notifications" element={<Notifications />} />
-          <Route path="/owner/dashboard" element={<OwnerDashboard />} />
           <Route path="/payments" element={<Payments />} />
-          <Route path="/reports" element={<Reports />} />
-          <Route path="/reservations" element={<Reservations />} />
-          <Route path="/services" element={<Services />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/login" element={<AdminLogin />} />
         </Routes>

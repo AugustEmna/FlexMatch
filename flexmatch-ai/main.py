@@ -4,7 +4,7 @@ from pydantic import BaseModel
 from bson import ObjectId
 import os
 from dotenv import load_dotenv
-
+from typing import Optional
 # Import AI models
 from models.peak_hours import get_peak_hours
 from models.revenue_forecast import forecast_revenue
@@ -37,7 +37,7 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     response: str
-    action: dict = None
+    action: Optional[dict] = None
 
 # Routes
 
@@ -150,9 +150,19 @@ async def chat(request: ChatRequest):
         if not request.message or not request.message.strip():
             raise HTTPException(status_code=400, detail="Message cannot be empty")
 
+        print(f"🤖 Chat request received: message='{request.message}', client_id={request.client_id}")
+
         result = chat_with_assistant(request.message, request.client_id)
+
+        print(f"✅ Chat result: {result}")
+
         return ChatResponse(**result)
+    except HTTPException:
+        raise
     except Exception as e:
+        print(f"❌ Chat error: {type(e).__name__}: {str(e)}")
+        import traceback
+        traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/health")

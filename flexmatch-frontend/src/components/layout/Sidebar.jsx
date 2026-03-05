@@ -9,7 +9,7 @@ const ownerLinks = [
   { icon: <MapPin size={18} />, label: "Location", path: "/owner/location" },
   { icon: <Calendar size={18} />, label: "Bookings", path: "/owner/bookings" },
   { icon: <BarChart3 size={18} />, label: "Analytics", path: "/owner/analytics" },
-  { icon: <Settings size={18} />, label: "Settings", path: "/owner/settings" },
+  { icon: <Settings size={18} />, label: "Services", path: "/owner/settings" },
   { icon: <Bell size={18} />, label: "Notifications", path: "/owner/notifications" },
   
 ];
