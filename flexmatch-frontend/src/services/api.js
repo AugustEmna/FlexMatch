@@ -34,7 +34,7 @@ api.interceptors.response.use(
 // ========== AUTH ==========
 export const authAPI = {
   register: (data) => api.post('/auth/register', data),
-  verifyOTP: (email, otp) => api.post('/auth/verify-otp', { email, otp }),
+  verifyOTP: (email, otp) => api.post('/auth/verify-otp', { email, code: otp }),
   resendOTP: (email) => api.post('/auth/resend-otp', { email }),
   selectRole: (email, role) => api.post('/auth/select-role', { email, role }),
   setupProfile: (data) => api.post('/auth/setup-profile', data),
@@ -107,9 +107,9 @@ export const adminAPI = {
 // ========== AI ==========
 export const aiAPI = {
   getPeakHours: (gymId) => api.get(`/ai/peak-hours/${gymId}`),
-  getRevenueForecast: (gymId, periods = 30) => api.get(`/ai/revenue-forecast/${gymId}`, { params: { periods } }),
+  getRevenueForecast: (gymId, periods = 30) => api.get(`/ai/revenue/${gymId}`, { params: { periods } }),
   getCapacity: (gymId) => api.get(`/ai/capacity/${gymId}`),
-  getPopularClasses: (gymId) => api.get(`/ai/popular-classes/${gymId}`),
+  getPopularClasses: (gymId) => api.get(`/ai/popular/${gymId}`),
   getRecommendations: (clientId, topN = 5) => api.get(`/ai/recommendations/${clientId}`, { params: { top_n: topN } }),
   chat: (message, clientId) => api.post('/ai/chat', { message, client_id: clientId }),
 };

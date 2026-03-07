@@ -9,9 +9,13 @@ const AI_API_URL = process.env.AI_API_URL || 'http://localhost:8000';
 const callAIAPI = async (endpoint, params = {}) => {
   try {
     const url = `${AI_API_URL}${endpoint}`;
-    const response = await axios.get(url, { params });
+    const response = await axios.get(url, { params, timeout: 15000 });
     return response.data;
   } catch (error) {
+    // If 404 from AI (not enough data), return gracefully instead of crashing
+    if (error.response?.status === 404 || error.response?.status === 422) {
+      return { error: error.response?.data?.detail || 'No data found' };
+    }
     throw new AppError(
       error.response?.data?.detail || 'AI service error',
       error.response?.status || 500
@@ -74,15 +78,10 @@ const chat = async (req, res, next) => {
 const getPeakHours = async (req, res, next) => {
   try {
     const { gymId } = req.params;
-
     const data = await callAIAPI(`/ai/peak-hours/${gymId}`);
-
-    res.status(200).json({
-      success: true,
-      data,
-    });
+    res.status(200).json({ success: true, data });
   } catch (error) {
-    next(error);
+    res.status(200).json({ success: true, data: { error: 'No data available' } });
   }
 };
 
@@ -94,18 +93,12 @@ const getRevenueForecast = async (req, res, next) => {
   try {
     const { gymId } = req.params;
     const { periods = 30 } = req.query;
-
     const data = await callAIAPI(`/ai/revenue-forecast/${gymId}`, { periods });
-
-    res.status(200).json({
-      success: true,
-      data,
-    });
+    res.status(200).json({ success: true, data });
   } catch (error) {
-    next(error);
+    res.status(200).json({ success: true, data: { error: 'No data available' } });
   }
 };
-
 /**
  * GET /api/ai/recommendations/:clientId
  * Get personalized gym recommendations for a client

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Building2, Users, MapPin, Phone, AlertCircle, Loader } from "lucide-react";
+import { Building2, Users, MapPin, Phone, AlertCircle, Loader, Eye, EyeOff } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
 import { authAPI } from "../services/api.js";
 
@@ -17,7 +17,6 @@ export function ProfileSetup() {
   const email = location.state?.email || "";
   const roleFromState = location.state?.role || "";
 
-  // Determine active role from state
   const [activeRole, setActiveRole] = useState(
     roleFromState === "GYM_OWNER" ? "owner" : "client"
   );
@@ -25,15 +24,14 @@ export function ProfileSetup() {
   const [error, setError] = useState("");
   const [selectedServices, setSelectedServices] = useState([]);
   const [selectedGoals, setSelectedGoals] = useState([]);
+  const [showPassword, setShowPassword] = useState(false);
 
-  // Client form
   const [clientForm, setClientForm] = useState({
-    firstName: "", lastName: "", weight: "", height: "", bio: "",
+    firstName: "", lastName: "", weight: "", height: "", bio: "", password: "",
   });
 
-  // Owner form
   const [ownerForm, setOwnerForm] = useState({
-    firstName: "", lastName: "", gymName: "", address: "", city: "", phone: "",
+    firstName: "", lastName: "", gymName: "", address: "", city: "", phone: "", password: "",
   });
 
   useEffect(() => {
@@ -63,10 +61,16 @@ export function ProfileSetup() {
           setLoading(false);
           return;
         }
+        if (!clientForm.password || clientForm.password.length < 6) {
+          setError("Password must be at least 6 characters");
+          setLoading(false);
+          return;
+        }
 
         const profileData = {
           firstName: clientForm.firstName,
           lastName: clientForm.lastName,
+          password: clientForm.password,
           ...(clientForm.weight && { weight: Number(clientForm.weight) }),
           ...(clientForm.height && { height: Number(clientForm.height) }),
           ...(clientForm.bio && { bio: clientForm.bio }),
@@ -74,13 +78,18 @@ export function ProfileSetup() {
         };
 
         const response = await authAPI.setupProfile(profileData);
-        localStorage.setItem("flexmatch_token", response.token);
-        localStorage.setItem("flexmatch_user", JSON.stringify(response.user));
+        const currentUser = JSON.parse(localStorage.getItem("flexmatch_user") || "{}");
+        localStorage.setItem("flexmatch_user", JSON.stringify({ ...currentUser, ...response.user }));
         navigate("/client/dashboard");
 
       } else {
         if (!ownerForm.firstName || !ownerForm.lastName || !ownerForm.gymName || !ownerForm.city) {
           setError("Please fill in your name, gym name, and city");
+          setLoading(false);
+          return;
+        }
+        if (!ownerForm.password || ownerForm.password.length < 6) {
+          setError("Password must be at least 6 characters");
           setLoading(false);
           return;
         }
@@ -90,14 +99,15 @@ export function ProfileSetup() {
           lastName: ownerForm.lastName,
           gymName: ownerForm.gymName,
           city: ownerForm.city,
+          password: ownerForm.password,
           ...(ownerForm.address && { address: ownerForm.address }),
           ...(ownerForm.phone && { phone: ownerForm.phone }),
           ...(selectedServices.length > 0 && { services: selectedServices }),
         };
 
         const response = await authAPI.setupProfile(profileData);
-        localStorage.setItem("flexmatch_token", response.token);
-        localStorage.setItem("flexmatch_user", JSON.stringify(response.user));
+        const currentUser = JSON.parse(localStorage.getItem("flexmatch_user") || "{}");
+        localStorage.setItem("flexmatch_user", JSON.stringify({ ...currentUser, ...response.user }));
         navigate("/owner/dashboard");
       }
     } catch (err) {
@@ -122,6 +132,29 @@ export function ProfileSetup() {
           style={{ ...inputStyle, paddingLeft: icon ? "40px" : "16px", paddingRight: "16px" }}
           onFocus={e => (e.target.style.borderColor = "#E3000F")}
           onBlur={e => (e.target.style.borderColor = "#2E2E2E")} />
+      </div>
+    </div>
+  );
+
+  const PasswordField = ({ value, onChange }) => (
+    <div>
+      <label className="block text-sm font-medium mb-2 text-white">Create Password</label>
+      <div className="relative">
+        <input
+          type={showPassword ? "text" : "password"}
+          placeholder="Min. 6 characters"
+          value={value}
+          onChange={onChange}
+          disabled={loading}
+          className="w-full rounded-xl py-3 text-sm outline-none transition-all"
+          style={{ ...inputStyle, paddingLeft: "16px", paddingRight: "44px" }}
+          onFocus={e => (e.target.style.borderColor = "#E3000F")}
+          onBlur={e => (e.target.style.borderColor = "#2E2E2E")} />
+        <button type="button" onClick={() => setShowPassword(!showPassword)}
+          className="absolute right-3 top-1/2 -translate-y-1/2"
+          style={{ color: "#A0A0A0" }}>
+          {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+        </button>
       </div>
     </div>
   );
@@ -214,6 +247,9 @@ export function ProfileSetup() {
               <InputField label="Bio (optional)" placeholder="Tell us about yourself..."
                 value={clientForm.bio}
                 onChange={e => setClientForm({ ...clientForm, bio: e.target.value })} />
+              <PasswordField
+                value={clientForm.password}
+                onChange={e => setClientForm({ ...clientForm, password: e.target.value })} />
             </div>
           ) : (
             /* Owner form */
@@ -263,6 +299,9 @@ export function ProfileSetup() {
                   ))}
                 </div>
               </div>
+              <PasswordField
+                value={ownerForm.password}
+                onChange={e => setOwnerForm({ ...ownerForm, password: e.target.value })} />
             </div>
           )}
 

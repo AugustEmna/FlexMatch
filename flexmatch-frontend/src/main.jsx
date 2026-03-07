@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import "./index.css";
 import { ThemeProvider } from "./contexts/ThemeContext.jsx";
 import { Landing } from "./pages/Landing.jsx";
@@ -30,27 +30,40 @@ createRoot(document.getElementById("root")).render(
     <ThemeProvider>
       <BrowserRouter>
         <Routes>
+          {/* Landing */}
           <Route path="/" element={<Landing />} />
+
+          {/* Auth flow */}
           <Route path="/login" element={<Login />} />
-          <Route path="/verify-otp" element={<OTPVerification />} />
-          <Route path="/profile-setup" element={<ProfileSetup />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/verify-otp" element={<OTPVerification />} />
           <Route path="/select-role" element={<RoleSelection />} />
-          <Route path="/booking" element={<CalendarBooking />} />
+          <Route path="/setup-profile" element={<ProfileSetup />} />
+
+          {/* Client */}
           <Route path="/client/dashboard" element={<ClientDashboard />} />
           <Route path="/client/profile" element={<ClientProfile />} />
-          <Route path="/notifications" element={<ClientNotifications />} />
-          <Route path="/gym/:id" element={<GymDetail />} />
+          <Route path="/client/notifications" element={<ClientNotifications />} />
+          <Route path="/client/gym/:id" element={<GymDetail />} />
+          <Route path="/client/booking/:id" element={<CalendarBooking />} />
+          <Route path="/client/payments" element={<Payments role="client" />} />
+
+          {/* Owner */}
           <Route path="/owner/dashboard" element={<OwnerDashboard />} />
           <Route path="/owner/profile" element={<OwnerProfile />} />
-          <Route path="/owner/bookings" element={<Reservations />} />
-          <Route path="/owner/analytics" element={<Reports />} />
-          <Route path="/owner/settings" element={<Services />} />
+          <Route path="/owner/reservations" element={<Reservations />} />
+          <Route path="/owner/reports" element={<Reports />} />
+          <Route path="/owner/services" element={<Services />} />
           <Route path="/owner/location" element={<GymLocation />} />
           <Route path="/owner/notifications" element={<Notifications />} />
-          <Route path="/payments" element={<Payments />} />
+          <Route path="/owner/payments" element={<Payments role="owner" />} />
+
+          {/* Admin */}
+          <Route path="/admin" element={<AdminLogin />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
-          <Route path="/admin/login" element={<AdminLogin />} />
+
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BrowserRouter>
     </ThemeProvider>
