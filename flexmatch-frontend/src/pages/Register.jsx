@@ -170,7 +170,7 @@ export function Register() {
             Already have an account?{" "}
             <button onClick={() => navigate("/login")} disabled={loading}
               className="font-medium disabled:opacity-50" style={{ color: "#E3000F" }}>
-              Sign in
+              Login
             </button>
           </p>
         </div>

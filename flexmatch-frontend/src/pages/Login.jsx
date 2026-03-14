@@ -65,7 +65,7 @@ export function Login() {
             <img src={logoImg} alt="FlexMatch" className="w-12 h-12 object-contain" style={{ filter: "drop-shadow(0 0 12px rgba(227,0,15,0.4))" }} />
             <span className="text-white text-2xl font-bold">FlexMatch</span>
           </div>
-          <p className="text-sm mt-3" style={{ color: "#A0A0A0" }}>Sign in to your FlexMatch account</p>
+          <p className="text-sm mt-3" style={{ color: "#A0A0A0" }}>Login to your FlexMatch account</p>
         </div>
 
         <div className="rounded-2xl p-8" style={{ background: "rgba(26,26,26,0.95)", border: "1px solid #2E2E2E", backdropFilter: "blur(12px)" }}>
@@ -129,7 +129,7 @@ export function Login() {
               style={{ background: "#E3000F", boxShadow: "0 0 20px rgba(227,0,15,0.3)", opacity: loading ? 0.7 : 1 }}
               onMouseEnter={e => !loading && (e.currentTarget.style.transform = "translateY(-1px)")}
               onMouseLeave={e => !loading && (e.currentTarget.style.transform = "translateY(0)")}>
-              {loading ? <><Loader size={16} className="animate-spin" />Signing In...</> : "Sign In"}
+              {loading ? <><Loader size={16} className="animate-spin" />Logging in...</> : "Login"}
             </button>
           </form>
 
