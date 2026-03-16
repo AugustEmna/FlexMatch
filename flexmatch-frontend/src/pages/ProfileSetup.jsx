@@ -79,8 +79,12 @@ export function ProfileSetup() {
 
         const response = await authAPI.setupProfile(profileData);
         const currentUser = JSON.parse(localStorage.getItem("flexmatch_user") || "{}");
-        localStorage.setItem("flexmatch_user", JSON.stringify({ ...currentUser, ...response.user }));
-        navigate("/client/dashboard");
+        localStorage.setItem("flexmatch_user", JSON.stringify({ 
+          ...currentUser, 
+          ...response.user,
+          gymId: response.user.gymId || null,
+        }));
+        navigate("/owner/dashboard");
 
       } else {
         if (!ownerForm.firstName || !ownerForm.lastName || !ownerForm.gymName || !ownerForm.city) {

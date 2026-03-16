@@ -143,6 +143,7 @@ const selectRole = async (req, res, next) => {
 const setupProfile = async (req, res, next) => {
   try {
     const { role } = req.user;
+    const Gym = require('../models/Gym');
     let updateData = {};
     let plainPassword = null;
 
@@ -150,10 +151,21 @@ const setupProfile = async (req, res, next) => {
       const { firstName, lastName, weight, height, fitnessGoals, password } = req.body;
       updateData = { firstName, lastName, weight, height, fitnessGoals };
       if (password) plainPassword = password;
+
     } else if (role === 'GYM_OWNER') {
-      const { firstName, lastName, gymName, password } = req.body;
+      const { firstName, lastName, gymName, city, password } = req.body;
       updateData = { firstName, lastName, gymName };
       if (password) plainPassword = password;
+
+      // Create gym document if it doesn't exist yet
+      const existingGym = await Gym.findOne({ gymOwnerId: req.user.id });
+      if (!existingGym) {
+        await Gym.create({
+          gymOwnerId: req.user.id,
+          name: gymName || `${firstName}'s Gym`,
+          address: { city: city || '' },
+        });
+      }
     }
 
     if (req.body.profilePhoto) updateData.profilePhoto = req.body.profilePhoto;
@@ -168,6 +180,10 @@ const setupProfile = async (req, res, next) => {
 
     await user.save({ validateBeforeSave: false });
 
+    // Fetch the gym to return gymId in response
+    const Gym2 = require('../models/Gym');
+    const gym = await Gym2.findOne({ gymOwnerId: req.user.id });
+
     res.status(200).json({
       success: true,
       message: 'Profile setup complete',
@@ -177,6 +193,7 @@ const setupProfile = async (req, res, next) => {
         lastName: user.lastName,
         role: user.role,
         email: user.email,
+        gymId: gym?._id || null,
       },
     });
   } catch (error) {

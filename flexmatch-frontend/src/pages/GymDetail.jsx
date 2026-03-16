@@ -37,8 +37,9 @@ export function GymDetail() {
     const fetchGym = async () => {
       try {
         const data = await gymsAPI.getGymById(id);
-        setGym(data);
-        setServices(data.services || []);
+        const gymData = data.gym || data;
+        setGym(gymData);
+        setServices(gymData.services || []);
       } catch (err) {
         setError("Failed to load gym details.");
       } finally {

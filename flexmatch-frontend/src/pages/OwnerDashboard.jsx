@@ -50,7 +50,7 @@ export function OwnerDashboard() {
           notificationsAPI.getUnreadCount(),
         ]);
 
-        if (gymRes.status === "fulfilled") setGym(gymRes.value);
+        if (gymRes.status === "fulfilled") setGym(gymRes.value.gym || gymRes.value);
         if (bookingsRes.status === "fulfilled") {
           const b = Array.isArray(bookingsRes.value) ? bookingsRes.value : bookingsRes.value.bookings || [];
           setBookings(b.slice(0, 6));

@@ -19,7 +19,7 @@ export function ClientNotifications() {
   useEffect(() => {
     const fetchNotifications = async () => {
       try {
-        const res = await notificationsAPI.getMyNotifications();
+        const res = await notificationsAPI.getNotifications();
         const data = Array.isArray(res) ? res : res.notifications || [];
         setNotifications(data);
       } catch (err) {
