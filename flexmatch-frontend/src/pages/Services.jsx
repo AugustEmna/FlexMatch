@@ -125,7 +125,7 @@ export function Services() {
         availableSpots: Number(slotForm.availableSpots),
       });
       const res = await gymsAPI.getTimeSlots(gymId, slotsService._id);
-      setSlots(res.slots || res || []);
+      setSlots(res.timeSlots || []);
       setShowSlotModal(false);
     } catch (err) {
       alert("Failed to add slot.");

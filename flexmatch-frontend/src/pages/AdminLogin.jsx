@@ -20,7 +20,7 @@ export function AdminLogin() {
     setError("");
     setLoading(true);
     try {
-      const res = await authAPI.login({ email, password });
+      const res = await authAPI.login(email, password);
       if (res.user?.role !== "ADMIN") {
         setError("Access denied. Admin accounts only.");
         setLoading(false);

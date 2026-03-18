@@ -48,7 +48,7 @@ export function CalendarBooking() {
     const fetchGym = async () => {
       try {
         const data = await gymsAPI.getGymById(gymId);
-        setGym(data);
+        setGym(data.gym || data);
         const gymServices = data.services || [];
         setServices(gymServices);
         if (gymServices.length > 0) {
@@ -74,8 +74,15 @@ export function CalendarBooking() {
       setSelectedSlot(null);
       try {
         const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(selectedDate).padStart(2, "0")}`;
-        const data = await gymsAPI.getGymSlots(gymId, dateStr);
-        setSlots(Array.isArray(data) ? data : data.slots || []);
+        if (!selectedService) return;
+        const data = await gymsAPI.getTimeSlots(gymId, selectedService._id);
+        const allSlots = data.timeSlots || [];
+        // Filter by selected date
+        const filtered = allSlots.filter(slot => {
+          const slotDate = new Date(slot.date).toISOString().split("T")[0];
+          return slotDate === dateStr;
+        });
+        setSlots(filtered);
       } catch {
         setSlots([]);
       } finally {
@@ -83,7 +90,7 @@ export function CalendarBooking() {
       }
     };
     fetchSlots();
-  }, [selectedDate, gymId, year, month]);
+  }, [selectedDate, gymId, year, month, selectedService]);
 
   const prevMonth = () => { if (month === 0) { setMonth(11); setYear(y => y - 1); } else setMonth(m => m - 1); };
   const nextMonth = () => { if (month === 11) { setMonth(0); setYear(y => y + 1); } else setMonth(m => m + 1); };
