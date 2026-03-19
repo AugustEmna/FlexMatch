@@ -7,6 +7,336 @@ import { authAPI } from "../services/api.js";
 const logoImg = "/logo.png";
 const AUTH_BG = "https://images.unsplash.com/photo-1700784795176-7ff886439d79?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhdGhsZXRlJTIwc2lsaG91ZXR0ZSUyMGd5bSUyMGRhcmslMjBkcmFtYXRpYyUyMGxpZ2h0aW5nfGVufDF8fHx8MTc3MTUzNzY1Mnww&ixlib=rb-4.1.0&q=80&w=1080";
 
+const styles = `
+  .login-root {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    position: relative;
+    overflow: hidden;
+    background: #0A0A0A;
+  }
+
+  .login-bg {
+    position: absolute;
+    inset: 0;
+  }
+
+  .login-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(10px) brightness(0.25);
+    transform: scale(1.05);
+  }
+
+  .login-bg-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10,10,10,0.7);
+  }
+
+  .login-glow {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 384px;
+    height: 384px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    background: radial-gradient(circle, rgba(227,0,15,0.08) 0%, transparent 70%);
+  }
+
+  .login-container {
+    width: 100%;
+    max-width: 440px;
+    position: relative;
+    z-index: 10;
+  }
+
+  .login-header {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .login-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+
+  .login-logo img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 12px rgba(227,0,15,0.4));
+  }
+
+  .login-logo span {
+    color: white;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .login-subtitle {
+    color: #A0A0A0;
+    font-size: 13px;
+    margin-top: 10px;
+  }
+
+  .login-card {
+    border-radius: 20px;
+    padding: 28px;
+    background: rgba(26,26,26,0.95);
+    border: 1px solid #2E2E2E;
+    backdrop-filter: blur(12px);
+  }
+
+  .login-error {
+    margin-bottom: 18px;
+    padding: 12px;
+    border-radius: 10px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    background: rgba(227,0,15,0.1);
+    border: 1px solid #E3000F;
+  }
+
+  .login-error p {
+    color: #E3000F;
+    font-size: 13px;
+  }
+
+  .login-form {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .login-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: white;
+  }
+
+  .login-input-wrap {
+    position: relative;
+  }
+
+  .login-input-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #A0A0A0;
+  }
+
+  .login-input {
+    width: 100%;
+    border-radius: 12px;
+    padding: 12px 16px 12px 38px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    background: #111111;
+    border: 1px solid #2E2E2E;
+    color: #FFFFFF;
+    -webkit-appearance: none;
+  }
+
+  .login-input:focus {
+    border-color: #E3000F;
+  }
+
+  .login-input-no-icon {
+    padding-left: 16px;
+    padding-right: 40px;
+  }
+
+  .login-eye-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #A0A0A0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+  }
+
+  .login-forgot {
+    text-align: right;
+    margin-top: 6px;
+  }
+
+  .login-forgot button {
+    font-size: 12px;
+    color: #A0A0A0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+
+  .login-forgot button:hover {
+    color: #E3000F;
+  }
+
+  .login-submit {
+    width: 100%;
+    padding: 13px;
+    border-radius: 12px;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #E3000F;
+    box-shadow: 0 0 20px rgba(227,0,15,0.3);
+  }
+
+  .login-submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 0 30px rgba(227,0,15,0.5);
+  }
+
+  .login-submit:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
+  .login-register-link {
+    text-align: center;
+    font-size: 13px;
+    margin-top: 20px;
+    color: #A0A0A0;
+  }
+
+  .login-register-link button {
+    color: #E3000F;
+    font-weight: 600;
+    background: none;
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.2s;
+  }
+
+  .login-register-link button:hover {
+    opacity: 0.8;
+  }
+
+  .login-demo {
+    margin-top: 16px;
+    border-radius: 14px;
+    padding: 16px;
+    background: rgba(17,17,17,0.95);
+    border: 1px solid #2E2E2E;
+    backdrop-filter: blur(8px);
+  }
+
+  .login-demo p {
+    font-size: 12px;
+    text-align: center;
+    margin-bottom: 10px;
+    color: #A0A0A0;
+  }
+
+  .login-demo-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  .login-demo-btn {
+    padding: 9px 4px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid #2E2E2E;
+    color: #A0A0A0;
+    background: transparent;
+  }
+
+  .login-demo-btn:hover:not(:disabled) {
+    border-color: #E3000F;
+    color: #E3000F;
+  }
+
+  .login-demo-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  /* MOBILE */
+  @media (max-width: 480px) {
+    .login-root {
+      padding: 12px;
+      align-items: flex-start;
+      padding-top: 40px;
+    }
+
+    .login-container {
+      max-width: 100%;
+    }
+
+    .login-header {
+      margin-bottom: 20px;
+    }
+
+    .login-logo img {
+      width: 38px;
+      height: 38px;
+    }
+
+    .login-logo span {
+      font-size: 20px;
+    }
+
+    .login-card {
+      padding: 20px 16px;
+      border-radius: 16px;
+    }
+
+    .login-submit {
+      padding: 14px;
+      font-size: 15px;
+    }
+
+    .login-demo-grid {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .login-demo-btn {
+      font-size: 11px;
+      padding: 8px 2px;
+    }
+
+    .login-glow {
+      width: 250px;
+      height: 250px;
+    }
+  }
+`;
+
 export function Login() {
   const navigate = useNavigate();
   const [email, setEmail] = useState("");
@@ -29,7 +359,6 @@ export function Login() {
 
       const response = await authAPI.login(email, password);
 
-      // Store token and user with correct keys
       localStorage.setItem("flexmatch_token", response.token);
       localStorage.setItem("flexmatch_user", JSON.stringify(response.user));
 
@@ -50,114 +379,100 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden" style={{ background: "#0A0A0A" }}>
-      <div className="absolute inset-0">
-        <ImageWithFallback src={AUTH_BG} alt="" className="w-full h-full object-cover" style={{ filter: "blur(10px) brightness(0.25)", transform: "scale(1.05)" }} />
-        <div className="absolute inset-0" style={{ background: "rgba(10,10,10,0.7)" }} />
+    <div className="login-root">
+      <style>{styles}</style>
+
+      <div className="login-bg">
+        <ImageWithFallback src={AUTH_BG} alt="" />
+        <div className="login-bg-overlay" />
       </div>
 
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full pointer-events-none z-0"
-        style={{ background: "radial-gradient(circle, rgba(227,0,15,0.08) 0%, transparent 70%)" }} />
+      <div className="login-glow" />
 
-      <div className="w-full max-w-md relative z-10">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-3 cursor-pointer" onClick={() => navigate("/")}>
-            <img src={logoImg} alt="FlexMatch" className="w-12 h-12 object-contain" style={{ filter: "drop-shadow(0 0 12px rgba(227,0,15,0.4))" }} />
-            <span className="text-white text-2xl font-bold">FlexMatch</span>
+      <div className="login-container">
+        {/* Header */}
+        <div className="login-header">
+          <div className="login-logo" onClick={() => navigate("/")}>
+            <img src={logoImg} alt="FlexMatch" />
+            <span>FlexMatch</span>
           </div>
-          <p className="text-sm mt-3" style={{ color: "#A0A0A0" }}>Login to your FlexMatch account</p>
+          <p className="login-subtitle">Login to your FlexMatch account</p>
         </div>
 
-        <div className="rounded-2xl p-8" style={{ background: "rgba(26,26,26,0.95)", border: "1px solid #2E2E2E", backdropFilter: "blur(12px)" }}>
+        {/* Card */}
+        <div className="login-card">
           {error && (
-            <div className="mb-5 p-3 rounded-lg flex gap-2 items-start" style={{ background: "rgba(227,0,15,0.1)", border: "1px solid #E3000F" }}>
+            <div className="login-error">
               <AlertCircle size={16} style={{ color: "#E3000F", marginTop: "2px", flexShrink: 0 }} />
-              <p style={{ color: "#E3000F", fontSize: "0.875rem" }}>{error}</p>
+              <p>{error}</p>
             </div>
           )}
 
-          <form onSubmit={handleLogin} className="space-y-5">
+          <form className="login-form" onSubmit={handleLogin}>
+            {/* Email */}
             <div>
-              <label className="block text-sm font-medium mb-2 text-white">E-mail</label>
-              <div className="relative">
-                <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#A0A0A0" }} />
+              <label className="login-label">E-mail</label>
+              <div className="login-input-wrap">
+                <Mail size={16} className="login-input-icon" />
                 <input
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="your@email.com"
                   disabled={loading}
-                  className="w-full rounded-xl pl-10 pr-4 py-3 text-sm outline-none transition-all duration-200"
-                  style={{ background: "#111111", border: "1px solid #2E2E2E", color: "#FFFFFF" }}
-                  onFocus={e => (e.target.style.borderColor = "#E3000F")}
-                  onBlur={e => (e.target.style.borderColor = "#2E2E2E")}
+                  className="login-input"
                 />
               </div>
             </div>
 
+            {/* Password */}
             <div>
-              <label className="block text-sm font-medium mb-2 text-white">Password</label>
-              <div className="relative">
+              <label className="login-label">Password</label>
+              <div className="login-input-wrap">
                 <input
                   type={showPass ? "text" : "password"}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="Enter your password"
                   disabled={loading}
-                  className="w-full rounded-xl pl-4 pr-10 py-3 text-sm outline-none transition-all duration-200"
-                  style={{ background: "#111111", border: "1px solid #2E2E2E", color: "#FFFFFF" }}
-                  onFocus={e => (e.target.style.borderColor = "#E3000F")}
-                  onBlur={e => (e.target.style.borderColor = "#2E2E2E")}
+                  className="login-input login-input-no-icon"
                 />
-                <button type="button" onClick={() => setShowPass(!showPass)} disabled={loading}
-                  className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: "#A0A0A0" }}>
+                <button type="button" onClick={() => setShowPass(!showPass)} disabled={loading} className="login-eye-btn">
                   {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
-              <div className="text-right mt-1">
-                <button type="button" onClick={() => navigate("/forgot-password")}
-                  className="text-xs transition-colors" style={{ color: "#A0A0A0" }}
-                  onMouseEnter={e => (e.target.style.color = "#E3000F")}
-                  onMouseLeave={e => (e.target.style.color = "#A0A0A0")}>
-                  Forgot password?
-                </button>
+              <div className="login-forgot">
+                <button type="button" onClick={() => navigate("/forgot-password")}>Forgot password?</button>
               </div>
             </div>
 
-            <button type="submit" disabled={loading}
-              className="w-full py-3 rounded-xl text-white font-semibold transition-all duration-200 flex items-center justify-center gap-2"
-              style={{ background: "#E3000F", boxShadow: "0 0 20px rgba(227,0,15,0.3)", opacity: loading ? 0.7 : 1 }}
-              onMouseEnter={e => !loading && (e.currentTarget.style.transform = "translateY(-1px)")}
-              onMouseLeave={e => !loading && (e.currentTarget.style.transform = "translateY(0)")}>
-              {loading ? <><Loader size={16} className="animate-spin" />Logging in...</> : "Login"}
+            {/* Submit */}
+            <button type="submit" disabled={loading} className="login-submit">
+              {loading ? <><Loader size={16} className="animate-spin" /> Logging in...</> : "Login"}
             </button>
           </form>
 
-          <p className="text-center text-sm mt-6" style={{ color: "#A0A0A0" }}>
+          <p className="login-register-link">
             Don't have an account?{" "}
-            <button onClick={() => navigate("/register")} disabled={loading}
-              className="font-medium transition-colors disabled:opacity-50" style={{ color: "#E3000F" }}>
-              Register now
-            </button>
+            <button onClick={() => navigate("/register")} disabled={loading}>Register now</button>
           </p>
         </div>
 
-        {/* Demo access */}
-        <div className="mt-6 rounded-xl p-4" style={{ background: "rgba(17,17,17,0.95)", border: "1px solid #2E2E2E", backdropFilter: "blur(8px)" }}>
-          <p className="text-xs text-center mb-3" style={{ color: "#A0A0A0" }}>Demo accounts:</p>
-          <div className="grid grid-cols-3 gap-2">
+        {/* Demo accounts */}
+        <div className="login-demo">
+          <p>Demo accounts:</p>
+          <div className="login-demo-grid">
             {[
               { label: "Client", email: "test3@gmail.com", password: "test123456" },
               { label: "Gym Owner", email: "gymowner@gmail.com", password: "gymowner123" },
               { label: "Admin", email: "admin@flexmatch.tn", password: "admin123456" },
             ].map(p => (
-              <button key={p.label}
+              <button
+                key={p.label}
                 onClick={() => { setEmail(p.email); setPassword(p.password); }}
                 disabled={loading}
-                className="py-2 rounded-lg text-xs font-medium transition-all disabled:opacity-50"
-                style={{ border: "1px solid #2E2E2E", color: "#A0A0A0", background: "transparent" }}
-                onMouseEnter={e => !loading && (e.currentTarget.style.borderColor = "#E3000F", e.currentTarget.style.color = "#E3000F")}
-                onMouseLeave={e => !loading && (e.currentTarget.style.borderColor = "#2E2E2E", e.currentTarget.style.color = "#A0A0A0")}>
+                className="login-demo-btn"
+              >
                 {p.label}
               </button>
             ))}

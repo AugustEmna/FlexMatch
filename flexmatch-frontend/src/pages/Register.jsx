@@ -1,11 +1,360 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Phone, Eye, EyeOff, User, Mail, AlertCircle, Loader } from "lucide-react";
+import { Eye, EyeOff, User, Mail, AlertCircle, Loader } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
 import { authAPI } from "../services/api.js";
 
 const logoImg = "/logo.png";
 const AUTH_BG = "https://images.unsplash.com/photo-1700784795176-7ff886439d79?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhdGhsZXRlJTIwc2lsaG91ZXR0ZSUyMGd5bSUyMGRhcmslMjBkcmFtYXRpYyUyMGxpZ2h0aW5nfGVufDF8fHx8MTc3MTUzNzY1Mnww&ixlib=rb-4.1.0&q=80&w=1080";
+
+const styles = `
+  .reg-root {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    padding-top: 40px;
+    padding-bottom: 40px;
+    position: relative;
+    overflow: hidden;
+    background: #0A0A0A;
+  }
+
+  .reg-bg {
+    position: absolute;
+    inset: 0;
+  }
+
+  .reg-bg img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(10px) brightness(0.25);
+    transform: scale(1.05);
+  }
+
+  .reg-bg-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10,10,10,0.7);
+  }
+
+  .reg-glow {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 384px;
+    height: 384px;
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 0;
+    background: radial-gradient(circle, rgba(227,0,15,0.08) 0%, transparent 70%);
+  }
+
+  .reg-container {
+    width: 100%;
+    max-width: 440px;
+    position: relative;
+    z-index: 10;
+  }
+
+  .reg-header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .reg-logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+
+  .reg-logo img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    filter: drop-shadow(0 0 12px rgba(227,0,15,0.4));
+  }
+
+  .reg-logo span {
+    color: white;
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .reg-title {
+    color: white;
+    font-size: 22px;
+    font-weight: 700;
+    margin-top: 20px;
+    margin-bottom: 4px;
+  }
+
+  .reg-subtitle {
+    color: #A0A0A0;
+    font-size: 13px;
+  }
+
+  .reg-card {
+    border-radius: 20px;
+    padding: 28px;
+    background: rgba(26,26,26,0.95);
+    border: 1px solid #2E2E2E;
+    backdrop-filter: blur(12px);
+  }
+
+  /* Steps */
+  .reg-steps {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+
+  .reg-step {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .reg-step-circle {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .reg-step-circle.active {
+    background: #E3000F;
+    color: white;
+  }
+
+  .reg-step-circle.inactive {
+    background: #2E2E2E;
+    color: #666;
+  }
+
+  .reg-step-line {
+    height: 1px;
+    flex: 1;
+  }
+
+  .reg-step-line.active { background: #E3000F; }
+  .reg-step-line.inactive { background: #2E2E2E; }
+
+  /* Error */
+  .reg-error {
+    margin-bottom: 18px;
+    padding: 12px;
+    border-radius: 10px;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+    background: rgba(227,0,15,0.1);
+    border: 1px solid #E3000F;
+  }
+
+  .reg-error p {
+    color: #E3000F;
+    font-size: 13px;
+  }
+
+  /* Form */
+  .reg-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .reg-name-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .reg-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 8px;
+    color: white;
+  }
+
+  .reg-input-wrap {
+    position: relative;
+  }
+
+  .reg-input-icon {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #A0A0A0;
+    pointer-events: none;
+  }
+
+  .reg-input {
+    width: 100%;
+    border-radius: 12px;
+    padding: 12px 16px 12px 38px;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    background: #111111;
+    border: 1px solid #2E2E2E;
+    color: #FFFFFF;
+    -webkit-appearance: none;
+  }
+
+  .reg-input:focus { border-color: #E3000F; }
+
+  .reg-input-plain {
+    padding-left: 16px;
+    padding-right: 40px;
+  }
+
+  .reg-input-no-icon {
+    padding-left: 16px;
+  }
+
+  .reg-eye-btn {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #A0A0A0;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 4px;
+    display: flex;
+    align-items: center;
+  }
+
+  .reg-checkbox-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    color: #A0A0A0;
+    cursor: pointer;
+  }
+
+  .reg-checkbox-row input {
+    margin-top: 2px;
+    flex-shrink: 0;
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+  }
+
+  .reg-link { color: #E3000F; }
+
+  .reg-submit {
+    width: 100%;
+    padding: 13px;
+    border-radius: 12px;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #E3000F;
+    box-shadow: 0 0 20px rgba(227,0,15,0.3);
+    margin-top: 4px;
+  }
+
+  .reg-submit:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 0 30px rgba(227,0,15,0.5);
+  }
+
+  .reg-submit:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+  }
+
+  .reg-login-link {
+    text-align: center;
+    font-size: 13px;
+    margin-top: 20px;
+    color: #A0A0A0;
+  }
+
+  .reg-login-link button {
+    color: #E3000F;
+    font-weight: 600;
+    background: none;
+    border: none;
+    cursor: pointer;
+  }
+
+  /* MOBILE */
+  @media (max-width: 480px) {
+    .reg-root {
+      padding: 12px;
+      padding-top: 32px;
+      padding-bottom: 32px;
+      align-items: flex-start;
+    }
+
+    .reg-container {
+      max-width: 100%;
+    }
+
+    .reg-logo img {
+      width: 38px;
+      height: 38px;
+    }
+
+    .reg-logo span {
+      font-size: 20px;
+    }
+
+    .reg-title {
+      font-size: 20px;
+    }
+
+    .reg-card {
+      padding: 20px 16px;
+      border-radius: 16px;
+    }
+
+    .reg-name-row {
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    .reg-step-circle {
+      width: 22px;
+      height: 22px;
+      font-size: 10px;
+    }
+
+    .reg-submit {
+      padding: 14px;
+    }
+
+    .reg-glow {
+      width: 250px;
+      height: 250px;
+    }
+  }
+`;
 
 export function Register() {
   const navigate = useNavigate();
@@ -36,8 +385,6 @@ export function Register() {
         email: form.email,
         password: form.password,
       });
-
-      // Pass email to OTP page
       navigate("/verify-otp", { state: { email: form.email } });
     } catch (err) {
       setError(err?.message || err?.error || "Registration failed. Please try again.");
@@ -46,132 +393,134 @@ export function Register() {
     }
   };
 
+  const steps = ["Account Info", "OTP Verify", "Role", "Profile"];
+
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden" style={{ background: "#0A0A0A" }}>
-      <div className="absolute inset-0">
-        <ImageWithFallback src={AUTH_BG} alt="" className="w-full h-full object-cover"
-          style={{ filter: "blur(10px) brightness(0.25)", transform: "scale(1.05)" }} />
-        <div className="absolute inset-0" style={{ background: "rgba(10,10,10,0.7)" }} />
+    <div className="reg-root">
+      <style>{styles}</style>
+
+      <div className="reg-bg">
+        <ImageWithFallback src={AUTH_BG} alt="" />
+        <div className="reg-bg-overlay" />
       </div>
 
-      <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full pointer-events-none z-0"
-        style={{ background: "radial-gradient(circle, rgba(227,0,15,0.08) 0%, transparent 70%)" }} />
+      <div className="reg-glow" />
 
-      <div className="w-full max-w-md relative z-10">
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center gap-3 cursor-pointer" onClick={() => navigate("/")}>
-            <img src={logoImg} alt="FlexMatch" className="w-12 h-12 object-contain"
-              style={{ filter: "drop-shadow(0 0 12px rgba(227,0,15,0.4))" }} />
-            <span className="text-white text-2xl font-bold">FlexMatch</span>
+      <div className="reg-container">
+        {/* Header */}
+        <div className="reg-header">
+          <div className="reg-logo" onClick={() => navigate("/")}>
+            <img src={logoImg} alt="FlexMatch" />
+            <span>FlexMatch</span>
           </div>
-          <h2 className="text-white text-2xl font-bold mt-6 mb-1">Create your account</h2>
-          <p className="text-sm" style={{ color: "#A0A0A0" }}>Join thousands of fitness enthusiasts in Tunisia</p>
+          <h2 className="reg-title">Create your account</h2>
+          <p className="reg-subtitle">Join thousands of fitness enthusiasts in Tunisia</p>
         </div>
 
-        <div className="rounded-2xl p-8" style={{ background: "rgba(26,26,26,0.95)", border: "1px solid #2E2E2E", backdropFilter: "blur(12px)" }}>
-          {/* Steps indicator */}
-          <div className="flex items-center gap-2 mb-6">
-            {["Account Info", "OTP Verify", "Role", "Profile"].map((step, i) => (
-              <div key={step} className="flex items-center gap-2 flex-1">
-                <div className="flex-shrink-0">
-                  <div className={"w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold " + (i === 0 ? "text-white" : "text-gray-500")}
-                    style={{ background: i === 0 ? "#E3000F" : "#2E2E2E" }}>
-                    {i + 1}
-                  </div>
-                </div>
-                {i < 3 && <div className="h-px flex-1" style={{ background: i === 0 ? "#E3000F" : "#2E2E2E" }} />}
+        {/* Card */}
+        <div className="reg-card">
+          {/* Steps */}
+          <div className="reg-steps">
+            {steps.map((step, i) => (
+              <div key={step} className="reg-step">
+                <div className={`reg-step-circle ${i === 0 ? "active" : "inactive"}`}>{i + 1}</div>
+                {i < steps.length - 1 && <div className={`reg-step-line ${i === 0 ? "active" : "inactive"}`} />}
               </div>
             ))}
           </div>
 
+          {/* Error */}
           {error && (
-            <div className="mb-5 p-3 rounded-lg flex gap-2 items-start" style={{ background: "rgba(227,0,15,0.1)", border: "1px solid #E3000F" }}>
+            <div className="reg-error">
               <AlertCircle size={16} style={{ color: "#E3000F", marginTop: "2px", flexShrink: 0 }} />
-              <p style={{ color: "#E3000F", fontSize: "0.875rem" }}>{error}</p>
+              <p>{error}</p>
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* First Name + Last Name side by side */}
-            <div className="grid grid-cols-2 gap-3">
+          {/* Form */}
+          <form className="reg-form" onSubmit={handleSubmit}>
+            {/* Name row */}
+            <div className="reg-name-row">
               <div>
-                <label className="block text-sm font-medium mb-2 text-white">First Name</label>
-                <div className="relative">
-                  <User size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#A0A0A0" }} />
-                  <input type="text" value={form.firstName}
+                <label className="reg-label">First Name</label>
+                <div className="reg-input-wrap">
+                  <User size={16} className="reg-input-icon" />
+                  <input
+                    type="text"
+                    value={form.firstName}
                     onChange={e => setForm({ ...form, firstName: e.target.value })}
-                    placeholder="John" disabled={loading}
-                    className="w-full rounded-xl pl-10 pr-4 py-3 text-sm outline-none transition-all"
-                    style={{ background: "#111111", border: "1px solid #2E2E2E", color: "#FFFFFF" }}
-                    onFocus={e => (e.target.style.borderColor = "#E3000F")}
-                    onBlur={e => (e.target.style.borderColor = "#2E2E2E")} />
+                    placeholder="John"
+                    disabled={loading}
+                    className="reg-input"
+                  />
                 </div>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2 text-white">Last Name</label>
-                <input type="text" value={form.lastName}
-                  onChange={e => setForm({ ...form, lastName: e.target.value })}
-                  placeholder="Doe" disabled={loading}
-                  className="w-full rounded-xl px-4 py-3 text-sm outline-none transition-all"
-                  style={{ background: "#111111", border: "1px solid #2E2E2E", color: "#FFFFFF" }}
-                  onFocus={e => (e.target.style.borderColor = "#E3000F")}
-                  onBlur={e => (e.target.style.borderColor = "#2E2E2E")} />
+                <label className="reg-label">Last Name</label>
+                <div className="reg-input-wrap">
+                  <input
+                    type="text"
+                    value={form.lastName}
+                    onChange={e => setForm({ ...form, lastName: e.target.value })}
+                    placeholder="Doe"
+                    disabled={loading}
+                    className="reg-input reg-input-no-icon"
+                  />
+                </div>
               </div>
             </div>
 
+            {/* Email */}
             <div>
-              <label className="block text-sm font-medium mb-2 text-white">Email Address</label>
-              <div className="relative">
-                <Mail size={16} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#A0A0A0" }} />
-                <input type="email" value={form.email}
+              <label className="reg-label">Email Address</label>
+              <div className="reg-input-wrap">
+                <Mail size={16} className="reg-input-icon" />
+                <input
+                  type="email"
+                  value={form.email}
                   onChange={e => setForm({ ...form, email: e.target.value })}
-                  placeholder="your@email.com" disabled={loading}
-                  className="w-full rounded-xl pl-10 pr-4 py-3 text-sm outline-none transition-all"
-                  style={{ background: "#111111", border: "1px solid #2E2E2E", color: "#FFFFFF" }}
-                  onFocus={e => (e.target.style.borderColor = "#E3000F")}
-                  onBlur={e => (e.target.style.borderColor = "#2E2E2E")} />
+                  placeholder="your@email.com"
+                  disabled={loading}
+                  className="reg-input"
+                />
               </div>
             </div>
 
+            {/* Password */}
             <div>
-              <label className="block text-sm font-medium mb-2 text-white">Password</label>
-              <div className="relative">
-                <input type={showPass ? "text" : "password"} value={form.password}
+              <label className="reg-label">Password</label>
+              <div className="reg-input-wrap">
+                <input
+                  type={showPass ? "text" : "password"}
+                  value={form.password}
                   onChange={e => setForm({ ...form, password: e.target.value })}
-                  placeholder="Min. 8 characters" disabled={loading}
-                  className="w-full rounded-xl pl-4 pr-10 py-3 text-sm outline-none transition-all"
-                  style={{ background: "#111111", border: "1px solid #2E2E2E", color: "#FFFFFF" }}
-                  onFocus={e => (e.target.style.borderColor = "#E3000F")}
-                  onBlur={e => (e.target.style.borderColor = "#2E2E2E")} />
-                <button type="button" onClick={() => setShowPass(!showPass)} disabled={loading}
-                  className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: "#A0A0A0" }}>
+                  placeholder="Min. 8 characters"
+                  disabled={loading}
+                  className="reg-input reg-input-plain"
+                />
+                <button type="button" onClick={() => setShowPass(!showPass)} disabled={loading} className="reg-eye-btn">
                   {showPass ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
               </div>
             </div>
 
-            <label className="flex items-start gap-2 text-sm cursor-pointer" style={{ color: "#A0A0A0" }}>
-              <input type="checkbox" className="mt-0.5" required />
+            {/* Checkbox */}
+            <label className="reg-checkbox-row">
+              <input type="checkbox" required />
               <span>
-                I agree to the <span style={{ color: "#E3000F" }}>Terms of Service</span> and <span style={{ color: "#E3000F" }}>Privacy Policy</span>
+                I agree to the <span className="reg-link">Terms of Service</span> and <span className="reg-link">Privacy Policy</span>
               </span>
             </label>
 
-            <button type="submit" disabled={loading}
-              className="w-full py-3 rounded-xl text-white font-semibold transition-all duration-200 mt-2 flex items-center justify-center gap-2"
-              style={{ background: "#E3000F", boxShadow: "0 0 20px rgba(227,0,15,0.3)", opacity: loading ? 0.7 : 1 }}
-              onMouseEnter={e => !loading && (e.currentTarget.style.transform = "translateY(-1px)")}
-              onMouseLeave={e => !loading && (e.currentTarget.style.transform = "translateY(0)")}>
-              {loading ? <><Loader size={16} className="animate-spin" />Creating Account...</> : "Continue to Verification"}
+            {/* Submit */}
+            <button type="submit" disabled={loading} className="reg-submit">
+              {loading ? <><Loader size={16} className="animate-spin" /> Creating Account...</> : "Continue to Verification"}
             </button>
           </form>
 
-          <p className="text-center text-sm mt-6" style={{ color: "#A0A0A0" }}>
+          <p className="reg-login-link">
             Already have an account?{" "}
-            <button onClick={() => navigate("/login")} disabled={loading}
-              className="font-medium disabled:opacity-50" style={{ color: "#E3000F" }}>
-              Login
-            </button>
+            <button onClick={() => navigate("/login")} disabled={loading}>Login</button>
           </p>
         </div>
       </div>

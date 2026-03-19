@@ -46,7 +46,7 @@ function MapController({ center, zoom }) {
 function MapSearch({ onSearch }) {
   const [q, setQ] = useState("");
   return (
-    <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1000] w-80">
+    <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1000]" style={{ width: "min(320px, calc(100% - 32px))" }}>
       <div className="flex items-center gap-2 px-4 py-3 rounded-2xl"
         style={{ background: "rgba(10,10,10,0.92)", border: "1px solid rgba(227,0,15,0.3)", backdropFilter: "blur(12px)" }}>
         <Search size={15} style={{ color: "#E3000F" }} />
@@ -189,16 +189,57 @@ export function ClientDashboard() {
         .leaflet-popup-tip{background:rgba(12,12,12,0.98)!important}
         .leaflet-popup-content{margin:0!important}
         .leaflet-container{background:#0a0a0a}
+
+        /* MOBILE RESPONSIVE */
+        .cd-page-pad { padding: 24px; }
+        .cd-greeting-row { display: flex; flex-direction: column; gap: 16px; }
+        .cd-greeting-title { font-size: 2.25rem; }
+        .cd-stats-bar { display: flex; }
+        .cd-search-row { display: flex; gap: 8px; flex-wrap: wrap; }
+        .cd-search-input { flex: 1; min-width: 160px; }
+        .cd-view-label { display: inline; }
+        .cd-filter-label { display: inline; }
+        .cd-near-label { display: inline; }
+        .cd-gym-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        .cd-map-height { height: 580px; }
+        .cd-stat-item { padding: 12px 20px; }
+
+        @media (max-width: 1024px) {
+          .cd-gym-grid { grid-template-columns: repeat(2, 1fr); }
+        }
+
+        @media (max-width: 768px) {
+          .cd-page-pad { padding: 16px; }
+          .cd-greeting-title { font-size: 1.75rem; }
+          .cd-stats-bar { flex-direction: row; overflow-x: auto; }
+          .cd-stat-item { padding: 10px 14px; min-width: 90px; }
+          .cd-gym-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+          .cd-map-height { height: 420px; }
+          .cd-view-label { display: none; }
+          .cd-filter-label { display: none; }
+          .cd-near-label { display: none; }
+        }
+
+        @media (max-width: 480px) {
+          .cd-page-pad { padding: 12px; }
+          .cd-greeting-title { font-size: 1.5rem; }
+          .cd-gym-grid { grid-template-columns: 1fr; }
+          .cd-stats-bar { gap: 0; border-radius: 14px; overflow: hidden; }
+          .cd-stat-item { flex: 1; padding: 10px 8px; }
+          .cd-map-height { height: 360px; }
+          .cd-search-row { gap: 6px; }
+          .cd-search-input { min-width: 100%; }
+        }
       `}</style>
 
       {/* ── NAVBAR ── */}
-      <nav className="sticky top-0 z-40 flex items-center justify-between px-6 py-3.5 border-b"
+      <nav className="sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b"
         style={{ background: isDark ? "rgba(8,8,8,0.95)" : "rgba(255,255,255,0.97)", borderColor: colors.border, backdropFilter: "blur(20px)" }}>
-        <div className="flex items-center gap-2.5 cursor-pointer" onClick={() => navigate("/")}>
+        <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/")}>
           <img src={logoImg} alt="FlexMatch" className="w-7 h-7 object-contain" style={{ filter: "drop-shadow(0 0 6px rgba(227,0,15,0.4))" }} />
-          <span className="font-bold" style={{ color: colors.text }}>FlexMatch</span>
+          <span className="font-bold text-sm" style={{ color: colors.text }}>FlexMatch</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <button onClick={toggleTheme} className="w-8 h-8 rounded-lg flex items-center justify-center"
             style={{ color: colors.textMuted }}>{isDark ? <Sun size={15} /> : <Moon size={15} />}</button>
           <button onClick={() => navigate("/client/notifications")} className="relative w-8 h-8 rounded-lg flex items-center justify-center"
@@ -207,8 +248,8 @@ export function ClientDashboard() {
             {unreadCount > 0 && <div className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full flex items-center justify-center text-white" style={{ background: "#E3000F", fontSize: "8px" }}>{unreadCount}</div>}
           </button>
           <div className="flex items-center gap-2 pl-2 border-l cursor-pointer" style={{ borderColor: colors.border }} onClick={() => navigate("/client/profile")}>
-            <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: "#E3000F" }}>{getUserInitials()}</div>
-            <span className="text-sm hidden md:block font-medium" style={{ color: colors.text }}>{getUserName()}</span>
+            <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0" style={{ background: "#E3000F" }}>{getUserInitials()}</div>
+            <span className="text-sm hidden sm:block font-medium" style={{ color: colors.text }}>{getUserName()}</span>
           </div>
           <button onClick={handleLogout} className="w-8 h-8 flex items-center justify-center rounded-lg"
             style={{ color: colors.textMuted }}
@@ -219,32 +260,31 @@ export function ClientDashboard() {
         </div>
       </nav>
 
-      <div className="max-w-7xl mx-auto px-6 py-8 space-y-10">
+      <div className="max-w-7xl mx-auto cd-page-pad" style={{ display: "flex", flexDirection: "column", gap: "32px" }}>
 
         {/* ── GREETING + STATS ── */}
-        <div className="flex flex-col md:flex-row items-start md:items-end justify-between gap-4">
+        <div className="cd-greeting-row" style={{ alignItems: "flex-start" }}>
           <div>
-            <p className="text-sm mb-1 font-medium" style={{ color: "#E3000F" }}>{getGreeting()}</p>
-            <h1 className="text-4xl font-black" style={{ color: colors.text }}>
-              {getUserName()} <span style={{ color: colors.textMuted, fontWeight: 400, fontSize: "2rem" }}>👋</span>
+            <p className="text-sm mb-1 font-medium" style={{ color: "#E3000F" }}>Good {getGreeting()}</p>
+            <h1 className="cd-greeting-title font-black" style={{ color: colors.text }}>
+              {getUserName()} <span style={{ color: colors.textMuted, fontWeight: 400, fontSize: "1.5rem" }}>👋</span>
             </h1>
             <p className="mt-1 text-sm" style={{ color: colors.textMuted }}>
               {completedCount > 0 ? `${completedCount} sessions completed · Keep going 🔥` : "Ready to start your fitness journey?"}
             </p>
           </div>
 
-          {/* Inline stats */}
-          <div className="flex items-center gap-1 p-1 rounded-2xl" style={cs}>
+          <div className="cd-stats-bar rounded-2xl" style={cs}>
             {[
               { value: completedCount, label: "Sessions", icon: "🏋️" },
               { value: visitedGyms, label: "Gyms", icon: "📍" },
               { value: `${totalSpent} DT`, label: "Spent", icon: "💳" },
             ].map((s, i) => (
-              <div key={s.label} className="flex items-center gap-3 px-5 py-3"
+              <div key={s.label} className="cd-stat-item flex items-center gap-2"
                 style={{ borderRight: i < 2 ? `1px solid ${colors.border}` : "none" }}>
-                <span className="text-xl">{s.icon}</span>
+                <span className="text-lg">{s.icon}</span>
                 <div>
-                  <div className="font-black text-lg leading-tight" style={{ color: colors.text }}>{s.value}</div>
+                  <div className="font-black text-base leading-tight" style={{ color: colors.text }}>{s.value}</div>
                   <div className="text-xs" style={{ color: colors.textMuted }}>{s.label}</div>
                 </div>
               </div>
@@ -254,7 +294,7 @@ export function ClientDashboard() {
 
         {/* ── NEXT BOOKING ── */}
         {nextBooking && (
-          <div className="flex items-center gap-4 p-4 rounded-2xl cursor-pointer transition-all"
+          <div className="flex items-center gap-3 p-4 rounded-2xl cursor-pointer transition-all"
             style={{ ...cs, borderColor: "rgba(227,0,15,0.2)" }}
             onClick={() => navigate("/client/payments")}
             onMouseEnter={e => e.currentTarget.style.borderColor = "#E3000F"}
@@ -263,13 +303,13 @@ export function ClientDashboard() {
               style={{ background: "rgba(227,0,15,0.1)" }}>
               <Calendar size={18} style={{ color: "#E3000F" }} />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <p className="text-xs mb-0.5" style={{ color: colors.textMuted }}>Upcoming session</p>
-              <p className="font-semibold text-sm" style={{ color: colors.text }}>
+              <p className="font-semibold text-sm truncate" style={{ color: colors.text }}>
                 {nextBooking.serviceId?.name || "Session"} <span style={{ color: colors.textMuted }}>at</span> {nextBooking.gymId?.name || "Gym"}
               </p>
             </div>
-            <div className="flex items-center gap-1 text-xs font-medium" style={{ color: "#E3000F" }}>
+            <div className="flex items-center gap-1 text-xs font-medium flex-shrink-0" style={{ color: "#E3000F" }}>
               View <ArrowRight size={13} />
             </div>
           </div>
@@ -290,14 +330,14 @@ export function ClientDashboard() {
                 See all <ChevronRight size={12} />
               </button>
             </div>
-            <div className="flex gap-4 overflow-x-auto pb-2" style={{ scrollbarWidth: "thin" }}>
+            <div className="flex gap-3 overflow-x-auto pb-2" style={{ scrollbarWidth: "thin" }}>
               {aiGyms.map((gym, i) => (
                 <div key={gym._id} onClick={() => navigate(`/client/gym/${gym._id}`)}
-                  className="flex-shrink-0 w-64 rounded-2xl overflow-hidden cursor-pointer transition-all"
-                  style={{ background: isDark ? "#161616" : "#fff", border: "1px solid rgba(245,158,11,0.2)" }}
+                  className="flex-shrink-0 rounded-2xl overflow-hidden cursor-pointer transition-all"
+                  style={{ width: "min(256px, 75vw)", background: isDark ? "#161616" : "#fff", border: "1px solid rgba(245,158,11,0.2)" }}
                   onMouseEnter={e => { e.currentTarget.style.borderColor = "#F59E0B"; e.currentTarget.style.transform = "translateY(-3px)"; }}
                   onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(245,158,11,0.2)"; e.currentTarget.style.transform = "translateY(0)"; }}>
-                  <div className="relative h-32 overflow-hidden">
+                  <div className="relative overflow-hidden" style={{ height: "120px" }}>
                     <ImageWithFallback src={gym.photos?.[0] || "https://images.unsplash.com/photo-1668889995007-0ec1f4c9cb0c?w=400"} alt={gym.name} className="w-full h-full object-cover" />
                     <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 50%)" }} />
                     <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full"
@@ -330,11 +370,11 @@ export function ClientDashboard() {
         )}
 
         {/* ── SEARCH + CONTROLS ── */}
-        <div className="space-y-3">
-          <div className="flex gap-2 flex-wrap">
-            <div className="flex-1 relative min-w-48">
+        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          <div className="cd-search-row">
+            <div className="cd-search-input relative">
               <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2" style={{ color: colors.textMuted }} />
-              <input id="gym-search" type="text" value={searchQuery}
+              <input type="text" value={searchQuery}
                 onChange={e => handleSearch(e.target.value)}
                 placeholder="Search gyms..."
                 className="w-full pl-11 pr-4 py-3 rounded-xl text-sm outline-none"
@@ -343,30 +383,30 @@ export function ClientDashboard() {
                 onBlur={e => e.target.style.borderColor = colors.border} />
             </div>
             <button onClick={handleGetLocation} disabled={locating}
-              className="flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium transition-all"
+              className="flex items-center gap-2 px-3 py-3 rounded-xl text-sm font-medium transition-all"
               style={{ ...cs, color: userLocation ? "#E3000F" : colors.textMuted, borderColor: userLocation ? "rgba(227,0,15,0.4)" : colors.border }}>
               {locating ? <Loader size={14} className="animate-spin" style={{ color: "#E3000F" }} /> : <Navigation size={14} />}
-              <span className="hidden md:block">{userLocation ? "Near Me ✓" : "Near Me"}</span>
+              <span className="cd-near-label">{userLocation ? "Near Me ✓" : "Near Me"}</span>
             </button>
             <div className="flex items-center gap-0.5 p-1 rounded-xl" style={cs}>
               {[{ mode: "grid", icon: <Grid3x3 size={15} />, label: "Grid" }, { mode: "map", icon: <MapIcon size={15} />, label: "Map" }].map(({ mode, icon, label }) => (
                 <button key={mode} onClick={() => setViewMode(mode)}
                   className="px-3 py-2 rounded-lg flex items-center gap-1.5 text-sm font-medium transition-all"
                   style={{ background: viewMode === mode ? "#E3000F" : "transparent", color: viewMode === mode ? "#fff" : colors.textMuted }}>
-                  {icon}<span className="hidden md:inline">{label}</span>
+                  {icon}<span className="cd-view-label">{label}</span>
                 </button>
               ))}
             </div>
             <button onClick={() => setShowFilters(!showFilters)}
-              className="px-4 py-3 rounded-xl flex items-center gap-2 text-sm font-medium"
+              className="px-3 py-3 rounded-xl flex items-center gap-2 text-sm font-medium"
               style={{ ...cs, borderColor: showFilters ? "#E3000F" : colors.border, color: showFilters ? "#E3000F" : colors.textMuted }}>
-              <Filter size={14} /><span className="hidden md:block">Filter</span>
+              <Filter size={14} /><span className="cd-filter-label">Filter</span>
             </button>
           </div>
 
           {showFilters && (
             <div className="p-4 rounded-2xl" style={cs}>
-              <div className="flex flex-wrap gap-6 items-center">
+              <div className="flex flex-wrap gap-5 items-center">
                 <div>
                   <p className="text-xs font-medium mb-2" style={{ color: colors.textMuted }}>Sport</p>
                   <div className="flex gap-2 flex-wrap">
@@ -396,7 +436,7 @@ export function ClientDashboard() {
         </div>
 
         {/* ── GYMS HEADER ── */}
-        <div className="flex items-center justify-between -mb-4">
+        <div className="flex items-center justify-between" style={{ marginBottom: "-16px" }}>
           <h2 className="font-bold" style={{ color: colors.text }}>
             {showNearMe ? `Within ${nearRadius / 1000}km` : "All Gyms"}
             <span className="ml-2 text-sm font-normal" style={{ color: colors.textMuted }}>
@@ -407,8 +447,8 @@ export function ClientDashboard() {
 
         {/* ── MAP VIEW ── */}
         {viewMode === "map" && (
-          <div className="relative rounded-2xl overflow-hidden"
-            style={{ height: "580px", border: "1px solid rgba(227,0,15,0.15)", boxShadow: "0 0 60px rgba(0,0,0,0.3)" }}>
+          <div className="relative rounded-2xl overflow-hidden cd-map-height"
+            style={{ border: "1px solid rgba(227,0,15,0.15)", boxShadow: "0 0 60px rgba(0,0,0,0.3)" }}>
             <MapContainer center={mapCenter} zoom={13} style={{ height: "100%", width: "100%" }} zoomControl={false}>
               <TileLayer url={DARK_TILE} attribution="" />
               <TileLayer url={DARK_TILE_LABELS} attribution='&copy; <a href="https://carto.com">CARTO</a>' />
@@ -426,7 +466,7 @@ export function ClientDashboard() {
                 <Marker key={gym._id} position={[gym.location.coordinates[1], gym.location.coordinates[0]]}
                   icon={isAI(gym._id) ? aiGymIcon : gymIcon}>
                   <Popup>
-                    <div style={{ padding: "16px", color: "white", minWidth: "200px" }}>
+                    <div style={{ padding: "16px", color: "white", minWidth: "180px" }}>
                       {isAI(gym._id) && (
                         <div style={{ display: "inline-flex", gap: 4, padding: "2px 8px", borderRadius: 20, background: "rgba(245,158,11,0.15)", color: "#F59E0B", border: "1px solid rgba(245,158,11,0.3)", fontSize: 11, marginBottom: 8 }}>✦ AI Pick</div>
                       )}
@@ -460,10 +500,10 @@ export function ClientDashboard() {
               ))}
             </div>
             <button onClick={handleGetLocation} disabled={locating}
-              className="absolute bottom-4 right-4 z-[1000] flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-medium"
+              className="absolute bottom-4 right-4 z-[1000] flex items-center gap-2 px-3 py-2 rounded-xl text-white text-sm font-medium"
               style={{ background: "rgba(8,8,8,0.9)", border: "1px solid rgba(227,0,15,0.35)", backdropFilter: "blur(8px)" }}>
               {locating ? <Loader size={13} className="animate-spin" /> : <Navigation size={13} />}
-              {userLocation ? "Near Me ✓" : "My Location"}
+              <span className="hidden sm:inline">{userLocation ? "Near Me ✓" : "My Location"}</span>
             </button>
           </div>
         )}
@@ -471,13 +511,13 @@ export function ClientDashboard() {
         {/* ── GRID VIEW ── */}
         {viewMode === "grid" && (
           filteredGyms.length === 0 ? (
-            <div className="text-center py-20 rounded-2xl" style={cs}>
+            <div className="text-center py-16 rounded-2xl" style={cs}>
               <Search size={40} className="mx-auto mb-3 opacity-20" style={{ color: colors.textMuted }} />
               <p className="font-semibold mb-1" style={{ color: colors.text }}>No gyms found</p>
               <p className="text-sm" style={{ color: colors.textMuted }}>Try a different search</p>
             </div>
           ) : (
-            <div className="grid md:grid-cols-2 xl:grid-cols-3 gap-4 pb-10">
+            <div className="cd-gym-grid pb-10">
               {filteredGyms.map(gym => (
                 <div key={gym._id} onClick={() => navigate(`/client/gym/${gym._id}`)}
                   className="rounded-2xl overflow-hidden cursor-pointer transition-all duration-200"
@@ -485,13 +525,13 @@ export function ClientDashboard() {
                   onMouseEnter={e => { e.currentTarget.style.borderColor = isAI(gym._id) ? "#F59E0B" : "#E3000F"; e.currentTarget.style.transform = "translateY(-2px)"; }}
                   onMouseLeave={e => { e.currentTarget.style.borderColor = isAI(gym._id) ? "rgba(245,158,11,0.25)" : colors.border; e.currentTarget.style.transform = "translateY(0)"; }}>
 
-                  <div className="relative h-44 overflow-hidden">
+                  <div className="relative overflow-hidden" style={{ height: "160px" }}>
                     <ImageWithFallback src={gym.photos?.[0] || "https://images.unsplash.com/photo-1668889995007-0ec1f4c9cb0c?w=400"} alt={gym.name} className="w-full h-full object-cover" />
                     <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.1) 60%, transparent 100%)" }} />
                     {isAI(gym._id) && (
                       <div className="absolute top-3 left-3 flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold"
                         style={{ background: "rgba(245,158,11,0.92)", color: "#000" }}>
-                        <Sparkles size={9} /> AI Pick
+                        <Sparkles size={9} /> AI
                       </div>
                     )}
                     <div className="absolute top-3 right-3">
@@ -500,44 +540,44 @@ export function ClientDashboard() {
                         {gym.isActive ? "● Open" : "● Closed"}
                       </span>
                     </div>
-                    <div className="absolute bottom-3 left-4 right-4 flex items-end justify-between">
-                      <div>
-                        <h3 className="font-bold text-white text-base leading-tight">{gym.name}</h3>
+                    <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
+                      <div className="min-w-0 flex-1 mr-2">
+                        <h3 className="font-bold text-white text-sm leading-tight truncate">{gym.name}</h3>
                         <div className="flex items-center gap-1 mt-0.5 text-xs" style={{ color: "rgba(255,255,255,0.6)" }}>
-                          <MapPin size={10} style={{ color: "#E3000F" }} />{gym.address?.city || "Tunisia"}
+                          <MapPin size={9} style={{ color: "#E3000F" }} /><span className="truncate">{gym.address?.city || "Tunisia"}</span>
                         </div>
                       </div>
-                      <div className="flex items-center gap-1 bg-black/40 px-2 py-1 rounded-lg backdrop-blur">
-                        <Star size={10} fill="#F59E0B" color="#F59E0B" />
+                      <div className="flex items-center gap-1 bg-black/40 px-2 py-1 rounded-lg backdrop-blur flex-shrink-0">
+                        <Star size={9} fill="#F59E0B" color="#F59E0B" />
                         <span className="text-white text-xs font-semibold">{gym.rating || "—"}</span>
                       </div>
                     </div>
                   </div>
 
-                  <div className="p-4">
+                  <div className="p-3">
                     {gym.services?.length > 0 && (
-                      <div className="flex gap-1.5 flex-wrap mb-3">
-                        {gym.services.slice(0, 3).map(s => (
+                      <div className="flex gap-1 flex-wrap mb-2">
+                        {gym.services.slice(0, 2).map(s => (
                           <span key={s._id} className="px-2 py-0.5 rounded-full text-xs"
                             style={{ background: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)", color: colors.textMuted, border: `1px solid ${colors.border}` }}>
                             {s.name}
                           </span>
                         ))}
-                        {gym.services.length > 3 && (
-                          <span className="text-xs px-1" style={{ color: colors.textMuted }}>+{gym.services.length - 3}</span>
+                        {gym.services.length > 2 && (
+                          <span className="text-xs px-1" style={{ color: colors.textMuted }}>+{gym.services.length - 2}</span>
                         )}
                       </div>
                     )}
-                    <div className="flex items-center justify-between">
-                      <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0">
                         {gym.services?.length > 0
-                          ? <p className="text-sm"><span style={{ color: colors.textMuted }}>From </span><span className="font-bold" style={{ color: "#E3000F" }}>{Math.min(...gym.services.map(s => s.price))} DT</span></p>
-                          : <p className="text-sm" style={{ color: colors.textMuted }}>Cap: {gym.capacity || "?"}</p>}
+                          ? <p className="text-xs"><span style={{ color: colors.textMuted }}>From </span><span className="font-bold" style={{ color: "#E3000F" }}>{Math.min(...gym.services.map(s => s.price))} DT</span></p>
+                          : <p className="text-xs" style={{ color: colors.textMuted }}>Cap: {gym.capacity || "?"}</p>}
                       </div>
                       <button onClick={e => { e.stopPropagation(); navigate(`/client/gym/${gym._id}`); }}
-                        className="flex items-center gap-1 px-4 py-2 rounded-xl text-white text-sm font-semibold"
+                        className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-white text-xs font-semibold flex-shrink-0"
                         style={{ background: "#E3000F" }}>
-                        View <ArrowRight size={13} />
+                        View <ArrowRight size={11} />
                       </button>
                     </div>
                   </div>

@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Sparkles, TrendingUp, Users, Calendar, DollarSign, Bell, Search, ChevronDown, LogOut, Loader } from "lucide-react";
-import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
+import { Sparkles, TrendingUp, Users, Calendar, DollarSign, Bell, Search, ChevronDown, LogOut, Loader, Menu, X } from "lucide-react";
+import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Sidebar } from "../components/layout/Sidebar.jsx";
 import { AIChat } from "../components/AIChat.jsx";
 import { useTheme } from "../contexts/ThemeContext.jsx";
@@ -10,28 +10,63 @@ import { gymsAPI, bookingsAPI, notificationsAPI } from "../services/api.js";
 const OWNER_BG = "https://images.unsplash.com/photo-1693214674451-2111f7690877?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxkYXJrJTIwZ3ltJTIwaW50ZXJpb3IlMjBlcXVpcG1lbnQlMjBkcmFtYXRpYyUyMGxpZ2h0aW5nfGVufDF8fHx8MTc3MTU4NzcxNHww&ixlib=rb-4.1.0&q=80&w=1080";
 
 const statusStyle = {
-  CONFIRMED: { bg: "rgba(34,197,94,0.1)", color: "#22C55E", border: "rgba(34,197,94,0.3)" },
+  CONFIRMED: { bg: "rgba(34,197,94,0.1)",  color: "#22C55E", border: "rgba(34,197,94,0.3)" },
   PENDING:   { bg: "rgba(250,204,21,0.1)", color: "#FACC15", border: "rgba(250,204,21,0.3)" },
   CANCELLED: { bg: "rgba(227,0,15,0.08)",  color: "#E3000F", border: "rgba(227,0,15,0.2)" },
   COMPLETED: { bg: "rgba(99,102,241,0.1)", color: "#6366F1", border: "rgba(99,102,241,0.3)" },
 };
 
+const mobileStyles = `
+  .od-main { padding: 24px; }
+  .od-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .od-charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .od-bottom-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
+  .od-header-search { display: block; }
+  .od-username { display: block; }
+  .od-table-wrap { overflow-x: auto; }
+  .od-sidebar { display: flex; }
+
+  @media (max-width: 1024px) {
+    .od-stats-grid { grid-template-columns: repeat(2, 1fr); }
+    .od-charts-grid { grid-template-columns: 1fr; }
+    .od-bottom-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 768px) {
+    .od-main { padding: 16px; }
+    .od-stats-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .od-header-search { display: none; }
+    .od-username { display: none; }
+  }
+
+  @media (max-width: 480px) {
+    .od-main { padding: 12px; }
+    .od-stats-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .od-stat-value { font-size: 1.25rem; }
+    .od-stat-pad { padding: 14px; }
+  }
+`;
+
 export function OwnerDashboard() {
   const navigate = useNavigate();
   const { colors, isDark } = useTheme();
 
-  const [user, setUser]             = useState(null);
-  const [gym, setGym]               = useState(null);
-  const [bookings, setBookings]     = useState([]);
+  const [user, setUser]               = useState(null);
+  const [gym, setGym]                 = useState(null);
+  const [bookings, setBookings]       = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading]       = useState(true);
+  const [loading, setLoading]         = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // AI chart data (from backend when available, fallback static)
-  const [peakHoursData, setPeakHoursData] = useState([
-    { hour: "6AM", clients: 0, predicted: 0 }, { hour: "8AM", clients: 0, predicted: 0 },
-    { hour: "10AM", clients: 0, predicted: 0 }, { hour: "12PM", clients: 0, predicted: 0 },
-    { hour: "2PM", clients: 0, predicted: 0 },  { hour: "4PM", clients: 0, predicted: 0 },
-    { hour: "6PM", clients: 0, predicted: 0 },  { hour: "8PM", clients: 0, predicted: 0 },
+  const [peakHoursData] = useState([
+    { hour: "6AM", clients: 0, predicted: 0 },
+    { hour: "8AM", clients: 0, predicted: 0 },
+    { hour: "10AM", clients: 0, predicted: 0 },
+    { hour: "12PM", clients: 0, predicted: 0 },
+    { hour: "2PM", clients: 0, predicted: 0 },
+    { hour: "4PM", clients: 0, predicted: 0 },
+    { hour: "6PM", clients: 0, predicted: 0 },
+    { hour: "8PM", clients: 0, predicted: 0 },
     { hour: "10PM", clients: 0, predicted: 0 },
   ]);
 
@@ -54,8 +89,6 @@ export function OwnerDashboard() {
         if (bookingsRes.status === "fulfilled") {
           const b = Array.isArray(bookingsRes.value) ? bookingsRes.value : bookingsRes.value.bookings || [];
           setBookings(b.slice(0, 6));
-
-          // Build simple revenue chart from bookings
           const monthMap = {};
           b.forEach(booking => {
             if (booking.paymentStatus === "PAID" && booking.totalPrice) {
@@ -95,18 +128,15 @@ export function OwnerDashboard() {
     navigate("/login");
   };
 
-  // Compute stats from real bookings
-  const totalBookings = bookings.length;
-  const monthlyRevenue = bookings
-    .filter(b => b.paymentStatus === "PAID")
-    .reduce((sum, b) => sum + (b.totalPrice || 0), 0);
-  const uniqueClients = new Set(bookings.map(b => b.clientId)).size;
-  const capacityPct = gym ? Math.round(((gym.currentOccupancy || 0) / (gym.capacity || 1)) * 100) : 0;
+  const totalBookings   = bookings.length;
+  const monthlyRevenue  = bookings.filter(b => b.paymentStatus === "PAID").reduce((sum, b) => sum + (b.totalPrice || 0), 0);
+  const uniqueClients   = new Set(bookings.map(b => b.clientId)).size;
+  const capacityPct     = gym ? Math.round(((gym.currentOccupancy || 0) / (gym.capacity || 1)) * 100) : 0;
 
   const CustomTooltip = ({ active, payload, label }) => {
     if (!active || !payload?.length) return null;
     return (
-      <div className="rounded-lg px-3 py-2" style={{ background: isDark ? "#222222" : "#FFFFFF", border: `1px solid ${colors.border}` }}>
+      <div className="rounded-lg px-3 py-2" style={{ background: isDark ? "#222" : "#FFF", border: `1px solid ${colors.border}` }}>
         <p className="text-xs mb-1" style={{ color: colors.textMuted }}>{label}</p>
         {payload.map(p => (
           <p key={p.name} className="text-xs font-medium" style={{ color: p.color }}>
@@ -126,33 +156,48 @@ export function OwnerDashboard() {
 
   return (
     <div className="flex min-h-screen" style={{ background: colors.bg }}>
+      <style>{mobileStyles}</style>
+
+      {/* Mobile sidebar overlay */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 flex">
+          <div className="flex-1" onClick={() => setSidebarOpen(false)} style={{ background: "rgba(0,0,0,0.5)" }} />
+        </div>
+      )}
+
       <Sidebar role="owner" />
 
       <div className="flex-1 flex flex-col overflow-hidden relative">
+        {/* BG */}
         <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 0 }}>
           <img src={OWNER_BG} alt="" className="w-full h-full object-cover"
             style={{ filter: isDark ? "brightness(0.22) saturate(0.7)" : "brightness(0.5) saturate(0.85)" }} />
           <div className="absolute inset-0"
-            style={{ background: isDark ? "linear-gradient(135deg, rgba(10,10,10,0.55) 0%, rgba(10,10,10,0.3) 100%)" : "linear-gradient(135deg, rgba(240,242,245,0.55) 0%, rgba(240,242,245,0.45) 100%)" }} />
+            style={{ background: isDark
+              ? "linear-gradient(135deg, rgba(10,10,10,0.55) 0%, rgba(10,10,10,0.3) 100%)"
+              : "linear-gradient(135deg, rgba(240,242,245,0.55) 0%, rgba(240,242,245,0.45) 100%)" }} />
         </div>
 
         {/* Header */}
-        <header className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0 relative z-10"
+        <header className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0 relative z-10"
           style={{ background: isDark ? "rgba(10,10,10,0.85)" : "rgba(255,255,255,0.9)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
-          <div>
-            <h1 className="font-bold text-xl" style={{ color: colors.text }}>Dashboard</h1>
-            <p className="text-sm" style={{ color: colors.textMuted }}>
+          <div className="min-w-0">
+            <h1 className="font-bold text-lg leading-tight" style={{ color: colors.text }}>Dashboard</h1>
+            <p className="text-xs truncate" style={{ color: colors.textMuted, maxWidth: "200px" }}>
               {gym ? `${gym.name} — ${gym.address?.city || ""}` : "Loading gym..."}
             </p>
           </div>
-          <div className="flex items-center gap-3">
-            <div className="relative hidden md:block">
+          <div className="flex items-center gap-2">
+            {/* Search — hidden on mobile */}
+            <div className="od-header-search relative">
               <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: colors.textMuted }} />
-              <input placeholder="Search..." className="pl-9 pr-4 py-2 rounded-lg text-sm outline-none w-48"
+              <input placeholder="Search..." className="pl-9 pr-4 py-2 rounded-lg text-sm outline-none w-44"
                 style={{ background: isDark ? "#111111" : "#F0F2F5", border: `1px solid ${colors.border}`, color: colors.text }} />
             </div>
+
+            {/* Notifications */}
             <button onClick={() => navigate("/owner/notifications")}
-              className="relative w-9 h-9 rounded-lg flex items-center justify-center transition-all"
+              className="relative w-9 h-9 rounded-lg flex items-center justify-center"
               style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` }}>
               <Bell size={16} style={{ color: colors.textMuted }} />
               {unreadCount > 0 && (
@@ -162,13 +207,19 @@ export function OwnerDashboard() {
                 </div>
               )}
             </button>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer"
+
+            {/* User */}
+            <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer"
               style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` }}>
-              <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: "#E3000F" }}>{getUserInitials()}</div>
-              <span className="text-sm hidden md:block" style={{ color: colors.text }}>{getUserName()}</span>
+              <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
+                style={{ background: "#E3000F" }}>{getUserInitials()}</div>
+              <span className="od-username text-sm" style={{ color: colors.text }}>{getUserName()}</span>
               <ChevronDown size={14} style={{ color: colors.textMuted }} />
             </div>
-            <button onClick={handleLogout} className="w-9 h-9 rounded-lg flex items-center justify-center transition-all"
+
+            {/* Logout */}
+            <button onClick={handleLogout}
+              className="w-9 h-9 rounded-lg flex items-center justify-center"
               style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}`, color: colors.textMuted }}
               onMouseEnter={e => { e.currentTarget.style.background = "rgba(227,0,15,0.08)"; e.currentTarget.style.color = "#E3000F"; }}
               onMouseLeave={e => { e.currentTarget.style.background = isDark ? "#1A1A1A" : "#FFFFFF"; e.currentTarget.style.color = colors.textMuted; }}>
@@ -177,49 +228,52 @@ export function OwnerDashboard() {
           </div>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6 space-y-6 relative z-10">
+        {/* Main */}
+        <main className="flex-1 overflow-y-auto od-main relative z-10" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           {loading ? (
             <div className="flex items-center justify-center py-20">
               <Loader size={32} className="animate-spin" style={{ color: "#E3000F" }} />
             </div>
           ) : (
             <>
-              {/* Stats */}
-              <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+              {/* Stats Grid */}
+              <div className="od-stats-grid">
                 {[
-                  { label: "Total Bookings", value: totalBookings.toLocaleString(), icon: <Calendar size={20} />, change: "From your gym" },
-                  { label: "Monthly Revenue", value: `${monthlyRevenue.toLocaleString()} DT`, icon: <DollarSign size={20} />, change: "Paid bookings" },
-                  { label: "Unique Clients", value: uniqueClients.toString(), icon: <Users size={20} />, change: "Recent bookings" },
-                  { label: "Capacity Now", value: `${capacityPct}%`, icon: <TrendingUp size={20} />, change: `${gym?.currentOccupancy || 0} / ${gym?.capacity || "?"} slots` },
+                  { label: "Total Bookings",   value: totalBookings.toLocaleString(),        icon: <Calendar size={18} />,    change: "From your gym" },
+                  { label: "Monthly Revenue",  value: `${monthlyRevenue.toLocaleString()} DT`, icon: <DollarSign size={18} />, change: "Paid bookings" },
+                  { label: "Unique Clients",   value: uniqueClients.toString(),               icon: <Users size={18} />,       change: "Recent bookings" },
+                  { label: "Capacity Now",     value: `${capacityPct}%`,                     icon: <TrendingUp size={18} />,  change: `${gym?.currentOccupancy || 0} / ${gym?.capacity || "?"} slots` },
                 ].map(stat => (
-                  <div key={stat.label} className="p-5 rounded-xl" style={cardStyle}>
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="text-sm" style={{ color: colors.textMuted }}>{stat.label}</span>
-                      <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F" }}>
+                  <div key={stat.label} className="od-stat-pad rounded-xl" style={{ ...cardStyle, padding: "16px" }}>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-xs" style={{ color: colors.textMuted }}>{stat.label}</span>
+                      <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                        style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F" }}>
                         {stat.icon}
                       </div>
                     </div>
-                    <div className="text-2xl font-bold mb-1" style={{ color: colors.text }}>{stat.value}</div>
+                    <div className="od-stat-value font-bold mb-1" style={{ color: colors.text, fontSize: "1.5rem" }}>{stat.value}</div>
                     <div className="text-xs" style={{ color: "#E3000FCC" }}>{stat.change}</div>
                   </div>
                 ))}
               </div>
 
               {/* Charts */}
-              <div className="grid lg:grid-cols-2 gap-4">
-                <div className="p-5 rounded-xl" style={cardStyle}>
-                  <div className="flex items-center gap-2 mb-4">
-                    <h3 className="font-semibold" style={{ color: colors.text }}>Peak vs Low Hours</h3>
-                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
-                      <Sparkles size={10} />AI Graph
+              <div className="od-charts-grid">
+                <div className="p-4 rounded-xl" style={cardStyle}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <h3 className="font-semibold text-sm" style={{ color: colors.text }}>Peak vs Low Hours</h3>
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"
+                      style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
+                      <Sparkles size={10} />AI
                     </div>
                   </div>
-                  <p className="text-xs mb-4" style={{ color: colors.textMuted }}>Today's client traffic analysis</p>
-                  <ResponsiveContainer width="100%" height={200}>
+                  <p className="text-xs mb-3" style={{ color: colors.textMuted }}>Today's client traffic</p>
+                  <ResponsiveContainer width="100%" height={180}>
                     <BarChart data={peakHoursData} barCategoryGap="30%">
                       <CartesianGrid strokeDasharray="3 3" stroke={colors.border} vertical={false} />
-                      <XAxis dataKey="hour" tick={{ fill: colors.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
-                      <YAxis tick={{ fill: colors.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
+                      <XAxis dataKey="hour" tick={{ fill: colors.textMuted, fontSize: 10 }} axisLine={false} tickLine={false} />
+                      <YAxis tick={{ fill: colors.textMuted, fontSize: 10 }} axisLine={false} tickLine={false} />
                       <Tooltip content={<CustomTooltip />} />
                       <Bar dataKey="clients" name="Actual" fill="#E3000F" radius={[4, 4, 0, 0]} />
                       <Bar dataKey="predicted" name="AI Predicted" fill="#E3000F33" radius={[4, 4, 0, 0]} />
@@ -227,27 +281,28 @@ export function OwnerDashboard() {
                   </ResponsiveContainer>
                 </div>
 
-                <div className="p-5 rounded-xl" style={cardStyle}>
-                  <div className="flex items-center gap-2 mb-4">
-                    <h3 className="font-semibold" style={{ color: colors.text }}>Revenue Forecast</h3>
-                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
-                      <Sparkles size={10} />AI Forecast
+                <div className="p-4 rounded-xl" style={cardStyle}>
+                  <div className="flex items-center gap-2 mb-2">
+                    <h3 className="font-semibold text-sm" style={{ color: colors.text }}>Revenue Forecast</h3>
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"
+                      style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
+                      <Sparkles size={10} />AI
                     </div>
                   </div>
-                  <p className="text-xs mb-4" style={{ color: colors.textMuted }}>Actual vs AI-predicted revenue (DT)</p>
+                  <p className="text-xs mb-3" style={{ color: colors.textMuted }}>Actual vs predicted (DT)</p>
                   {revenueData.length > 0 ? (
-                    <ResponsiveContainer width="100%" height={200}>
+                    <ResponsiveContainer width="100%" height={180}>
                       <LineChart data={revenueData}>
                         <CartesianGrid strokeDasharray="3 3" stroke={colors.border} />
-                        <XAxis dataKey="month" tick={{ fill: colors.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
-                        <YAxis tick={{ fill: colors.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
+                        <XAxis dataKey="month" tick={{ fill: colors.textMuted, fontSize: 10 }} axisLine={false} tickLine={false} />
+                        <YAxis tick={{ fill: colors.textMuted, fontSize: 10 }} axisLine={false} tickLine={false} />
                         <Tooltip content={<CustomTooltip />} />
-                        <Line type="monotone" dataKey="actual" name="Actual (DT)" stroke="#E3000F" strokeWidth={2.5} dot={{ fill: "#E3000F", r: 4 }} />
-                        <Line type="monotone" dataKey="forecast" name="AI Forecast (DT)" stroke="#E3000F66" strokeWidth={2} strokeDasharray="6 4" dot={{ fill: "#E3000F66", r: 3 }} />
+                        <Line type="monotone" dataKey="actual" name="Actual (DT)" stroke="#E3000F" strokeWidth={2.5} dot={{ fill: "#E3000F", r: 3 }} />
+                        <Line type="monotone" dataKey="forecast" name="AI Forecast (DT)" stroke="#E3000F66" strokeWidth={2} strokeDasharray="6 4" dot={{ fill: "#E3000F66", r: 2 }} />
                       </LineChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="flex items-center justify-center h-48" style={{ color: colors.textMuted }}>
+                    <div className="flex items-center justify-center h-40" style={{ color: colors.textMuted }}>
                       <p className="text-sm">No revenue data yet</p>
                     </div>
                   )}
@@ -255,32 +310,34 @@ export function OwnerDashboard() {
               </div>
 
               {/* Capacity + Reservations */}
-              <div className="grid lg:grid-cols-3 gap-4">
-                <div className="p-5 rounded-xl" style={cardStyle}>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold" style={{ color: colors.text }}>Live Capacity</h3>
-                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
+              <div className="od-bottom-grid">
+                <div className="p-4 rounded-xl" style={cardStyle}>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-semibold text-sm" style={{ color: colors.text }}>Live Capacity</h3>
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"
+                      style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
                       <Sparkles size={10} />Live
                     </div>
                   </div>
-                  <div className="text-center mb-4">
-                    <div className="text-4xl font-black" style={{ color: colors.text }}>{capacityPct}%</div>
-                    <div className="text-sm mt-1" style={{ color: colors.textMuted }}>
-                      {gym?.currentOccupancy || 0} of {gym?.capacity || "?"} slots occupied
+                  <div className="text-center mb-3">
+                    <div className="text-3xl font-black" style={{ color: colors.text }}>{capacityPct}%</div>
+                    <div className="text-xs mt-1" style={{ color: colors.textMuted }}>
+                      {gym?.currentOccupancy || 0} of {gym?.capacity || "?"} slots
                     </div>
                   </div>
-                  <div className="h-3 rounded-full overflow-hidden mb-3" style={{ background: colors.border }}>
-                    <div className="h-full rounded-full transition-all" style={{ width: `${capacityPct}%`, background: "linear-gradient(to right, #E3000F, #FF4444)" }} />
+                  <div className="h-2.5 rounded-full overflow-hidden mb-3" style={{ background: colors.border }}>
+                    <div className="h-full rounded-full transition-all"
+                      style={{ width: `${capacityPct}%`, background: "linear-gradient(to right, #E3000F, #FF4444)" }} />
                   </div>
-                  <div className="mt-4 p-3 rounded-lg text-xs" style={{ background: "rgba(227,0,15,0.08)", border: "1px solid rgba(227,0,15,0.2)", color: "#E3000F" }}>
+                  <div className="p-3 rounded-lg text-xs" style={{ background: "rgba(227,0,15,0.08)", border: "1px solid rgba(227,0,15,0.2)", color: "#E3000F" }}>
                     <Sparkles size={11} className="inline mr-1" />
-                    Connect AI module for peak hour predictions
+                    Connect AI for peak hour predictions
                   </div>
                 </div>
 
-                <div className="p-5 rounded-xl lg:col-span-2" style={cardStyle}>
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold" style={{ color: colors.text }}>Recent Reservations</h3>
+                <div className="p-4 rounded-xl" style={cardStyle}>
+                  <div className="flex items-center justify-between mb-3">
+                    <h3 className="font-semibold text-sm" style={{ color: colors.text }}>Recent Reservations</h3>
                     <button onClick={() => navigate("/owner/reservations")}
                       className="text-xs px-3 py-1.5 rounded-lg"
                       style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
@@ -293,35 +350,31 @@ export function OwnerDashboard() {
                       <p className="text-sm">No bookings yet</p>
                     </div>
                   ) : (
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-sm">
+                    <div className="od-table-wrap">
+                      <table className="w-full text-sm" style={{ minWidth: "400px" }}>
                         <thead>
                           <tr style={{ borderBottom: `1px solid ${colors.border}` }}>
                             {["Client", "Service", "Date", "Amount", "Status"].map(h => (
-                              <th key={h} className="pb-3 text-left text-xs font-medium" style={{ color: colors.textMuted }}>{h}</th>
+                              <th key={h} className="pb-2 text-left text-xs font-medium" style={{ color: colors.textMuted }}>{h}</th>
                             ))}
                           </tr>
                         </thead>
                         <tbody>
                           {bookings.map((b, i) => {
-                            const style = statusStyle[b.status] || statusStyle.PENDING;
+                            const st = statusStyle[b.status] || statusStyle.PENDING;
                             return (
                               <tr key={b._id} style={{ background: i % 2 === 0 ? "transparent" : (isDark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.02)") }}>
-                                <td className="py-2.5 pr-3 text-xs font-medium" style={{ color: colors.text }}>
+                                <td className="py-2 pr-3 text-xs font-medium" style={{ color: colors.text }}>
                                   {b.clientId?.firstName || "Client"} {b.clientId?.lastName || ""}
                                 </td>
-                                <td className="py-2.5 pr-3 text-xs" style={{ color: colors.textMuted }}>
-                                  {b.serviceId?.name || "Service"}
-                                </td>
-                                <td className="py-2.5 pr-3 text-xs" style={{ color: colors.textMuted }}>
+                                <td className="py-2 pr-3 text-xs" style={{ color: colors.textMuted }}>{b.serviceId?.name || "Service"}</td>
+                                <td className="py-2 pr-3 text-xs" style={{ color: colors.textMuted }}>
                                   {b.slotId?.date ? new Date(b.slotId.date).toLocaleDateString() : "—"}
                                 </td>
-                                <td className="py-2.5 pr-3 text-xs font-medium" style={{ color: colors.text }}>
-                                  {b.totalPrice || 0} DT
-                                </td>
-                                <td className="py-2.5">
+                                <td className="py-2 pr-3 text-xs font-medium" style={{ color: colors.text }}>{b.totalPrice || 0} DT</td>
+                                <td className="py-2">
                                   <span className="px-2 py-0.5 rounded-full text-xs font-medium"
-                                    style={{ background: style.bg, color: style.color, border: `1px solid ${style.border}` }}>
+                                    style={{ background: st.bg, color: st.color, border: `1px solid ${st.border}` }}>
                                     {b.status}
                                   </span>
                                 </td>
