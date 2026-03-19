@@ -338,7 +338,6 @@ export function OwnerDashboard() {
           )}
         </main>
       </div>
-      <AIChat />
     </div>
   );
 }

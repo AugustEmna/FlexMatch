@@ -1,11 +1,17 @@
 import axios from 'axios';
 
 const API_URL = 'http://localhost:5000/api';
+const AI_URL = 'http://localhost:8000';
 
 const api = axios.create({
   baseURL: API_URL,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,
+});
+
+const aiApi = axios.create({
+  baseURL: AI_URL,
+  headers: { 'Content-Type': 'application/json' },
 });
 
 // Attach JWT token to every request
@@ -31,6 +37,11 @@ api.interceptors.response.use(
   }
 );
 
+aiApi.interceptors.response.use(
+  (response) => response.data,
+  (error) => Promise.reject(error.response?.data || error)
+);
+
 // ========== AUTH ==========
 export const authAPI = {
   register: (data) => api.post('/auth/register', data),
@@ -38,10 +49,10 @@ export const authAPI = {
   resendOTP: (email) => api.post('/auth/resend-otp', { email }),
   selectRole: (email, role) => api.post('/auth/select-role', { email, role }),
   setupProfile: (data) => api.post('/auth/setup-profile', data),
-  login: (email, password) => api.post('/auth/login', { email, password }),
-  forgotPassword: (email) => api.post('/auth/forgot-password', { email }),
-  resetPassword: (email, otp, newPassword) =>
-    api.post('/auth/reset-password', { email, otp, newPassword }),
+  login: (data) => api.post('/auth/login', data),
+  forgotPassword: (data) => api.post('/auth/forgot-password', data),
+  resetPassword: (data) => api.post('/auth/reset-password', data),
+  updateProfile: (data) => api.put('/client/profile', data),
   logout: () => api.post('/auth/logout'),
 };
 
@@ -50,7 +61,7 @@ export const gymsAPI = {
   getAllGyms: (filters) => api.get('/gyms', { params: filters }),
   getGymById: (id) => api.get(`/gyms/${id}`),
   createGym: (data) => api.post('/gyms', data),
-  updateGym: (id, data) => api.put(`/gyms/${id}`, data),
+  updateGym: (data) => api.put('/gyms/my-gym', data),
   deleteGym: (id) => api.delete(`/gyms/${id}`),
   getMyGym: () => api.get('/gyms/my-gym'),
 
@@ -59,7 +70,8 @@ export const gymsAPI = {
   deleteService: (gymId, serviceId) => api.delete(`/gyms/${gymId}/services/${serviceId}`),
 
   addTimeSlot: (gymId, serviceId, data) => api.post(`/gyms/${gymId}/services/${serviceId}/timeslots`, data),
-  getTimeSlots: (gymId, serviceId) => api.get(`/gyms/${gymId}/services/${serviceId}/timeslots`),
+  // ✅ FIXED — matches backend route + filters by serviceId
+  getTimeSlots: (gymId, serviceId) => api.get(`/gyms/${gymId}/timeslots`, { params: { serviceId } }),
 };
 
 // ========== BOOKINGS ==========
@@ -71,12 +83,11 @@ export const bookingsAPI = {
   cancelBooking: (bookingId, reason) => api.patch(`/bookings/${bookingId}/cancel`, { cancelReason: reason }),
   confirmBooking: (bookingId) => api.patch(`/bookings/${bookingId}/confirm`),
   completeBooking: (bookingId) => api.patch(`/bookings/${bookingId}/complete`),
-  getPaymentHistory: () => api.get('/bookings/payment-history'),
 };
 
 // ========== NOTIFICATIONS ==========
 export const notificationsAPI = {
-  getNotifications: () => api.get('/notifications'),
+  getMyNotifications: () => api.get('/notifications'),
   getUnreadCount: () => api.get('/notifications/unread-count'),
   markAsRead: (id) => api.patch(`/notifications/${id}/read`),
   markAllAsRead: () => api.patch('/notifications/read-all'),
@@ -100,18 +111,17 @@ export const adminAPI = {
   activateUser: (id) => api.patch(`/admin/users/${id}/activate`),
   deactivateGym: (id) => api.patch(`/admin/gyms/${id}/deactivate`),
   activateGym: (id) => api.patch(`/admin/gyms/${id}/activate`),
-  resetGymOwner: (id) => api.patch(`/admin/gym-owners/${id}/reset`),
   deleteUser: (id) => api.delete(`/admin/users/${id}`),
 };
 
-// ========== AI ==========
+// ========== AI — goes directly to port 8000 ==========
 export const aiAPI = {
-  getPeakHours: (gymId) => api.get(`/ai/peak-hours/${gymId}`),
-  getRevenueForecast: (gymId, periods = 30) => api.get(`/ai/revenue/${gymId}`, { params: { periods } }),
-  getCapacity: (gymId) => api.get(`/ai/capacity/${gymId}`),
-  getPopularClasses: (gymId) => api.get(`/ai/popular/${gymId}`),
-  getRecommendations: (clientId, topN = 5) => api.get(`/ai/recommendations/${clientId}`, { params: { top_n: topN } }),
-  chat: (message, clientId) => api.post('/ai/chat', { message, client_id: clientId }),
+  getPeakHours: (gymId) => aiApi.get(`/ai/peak-hours/${gymId}`),
+  getRevenueForecast: (gymId, periods = 30) => aiApi.get(`/ai/revenue-forecast/${gymId}`, { params: { periods } }),
+  getCapacity: (gymId) => aiApi.get(`/ai/capacity/${gymId}`),
+  getPopularClasses: (gymId) => aiApi.get(`/ai/popular-classes/${gymId}`),
+  getRecommendations: (clientId, topN = 5) => aiApi.get(`/ai/recommendations/${clientId}`, { params: { top_n: topN } }),
+  chat: (message, clientId) => aiApi.post('/ai/chat', { message, client_id: clientId }),
 };
 
 export default api;

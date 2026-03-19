@@ -24,6 +24,8 @@ import { Reservations } from "./pages/Reservations";
 import { Services } from "./pages/Services";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import { AdminLogin } from "./pages/AdminLogin";
+import { ForgotPassword } from "./pages/ForgotPassword.jsx";
+import { ResetPassword } from "./pages/ResetPassword.jsx";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
@@ -39,6 +41,8 @@ createRoot(document.getElementById("root")).render(
           <Route path="/verify-otp" element={<OTPVerification />} />
           <Route path="/select-role" element={<RoleSelection />} />
           <Route path="/setup-profile" element={<ProfileSetup />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* Client */}
           <Route path="/client/dashboard" element={<ClientDashboard />} />

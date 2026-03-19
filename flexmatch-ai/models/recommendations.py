@@ -38,6 +38,10 @@ def recommend_gyms(client_id, top_n=5):
         return {"error": "Client not found"}
 
     fitness_goal = user.get("fitnessGoals", "Stay fit")
+    if isinstance(fitness_goal, list):
+        fitness_goal = fitness_goal[0] if fitness_goal else "Stay fit"
+    if not fitness_goal or fitness_goal not in FITNESS_GOAL_SERVICES:
+        fitness_goal = "Stay fit"
     client_location = user.get("location", {}).get("coordinates", [10.1815, 36.8065])
     client_lng, client_lat = client_location[0], client_location[1]
 

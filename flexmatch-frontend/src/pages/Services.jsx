@@ -400,8 +400,6 @@ export function Services() {
           </div>
         </div>
       )}
-
-      <AIChat />
     </div>
   );
 }
