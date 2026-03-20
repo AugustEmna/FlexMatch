@@ -264,7 +264,6 @@ export function Notifications() {
           </div>
         </main>
       </div>
-      <AIChat />
     </div>
   );
 }

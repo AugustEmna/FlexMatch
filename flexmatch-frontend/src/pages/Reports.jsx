@@ -392,7 +392,6 @@ export function Reports() {
           </div>
         </main>
       </div>
-      <AIChat />
     </div>
   );
 }

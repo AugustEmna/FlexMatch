@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { MessageCircle, X, Send, Loader, Sparkles, Minimize2 } from "lucide-react";
 
-const GROQ_ENDPOINT = "http://localhost:8000/chat";
+const GROQ_ENDPOINT = "http://localhost:8000/ai/chat";
 
 export function AIChat() {
   const [open, setOpen] = useState(false);
@@ -40,8 +40,7 @@ export function AIChat() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           message: text,
-          user_id: user._id || "guest",
-          language: "auto",
+          client_id: user._id || user.id || null,
         }),
       });
 

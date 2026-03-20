@@ -357,7 +357,7 @@ export function Login() {
         return;
       }
 
-      const response = await authAPI.login(email, password);
+      const response = await authAPI.login({ email, password });
 
       localStorage.setItem("flexmatch_token", response.token);
       localStorage.setItem("flexmatch_user", JSON.stringify(response.user));

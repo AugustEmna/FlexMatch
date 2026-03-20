@@ -335,8 +335,6 @@ export function Reservations() {
           </div>
         </div>
       )}
-
-      <AIChat />
     </div>
   );
 }
