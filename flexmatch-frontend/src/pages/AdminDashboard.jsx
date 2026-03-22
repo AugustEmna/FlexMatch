@@ -188,10 +188,34 @@ export function AdminDashboard() {
               <div className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse" />
               All Systems Operational
             </div>
-            <button className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-medium" style={{ background: "#E3000F" }}>
+            <button
+              className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-medium transition-all"
+              style={{ background: "#E3000F" }}
+              onClick={() => {
+                const data = {
+                  totalGyms: stats?.totalGyms,
+                  totalClients: stats?.totalClients,
+                  totalRevenue: stats?.totalRevenue,
+                  totalBookings: stats?.totalBookings,
+                  exportedAt: new Date().toLocaleString(),
+                };
+                const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = `flexmatch-report-${new Date().toISOString().split("T")[0]}.json`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              onMouseEnter={e => (e.currentTarget.style.transform = "translateY(-1px)")}
+              onMouseLeave={e => (e.currentTarget.style.transform = "translateY(0)")}>
               <Download size={15} /> Export Report
             </button>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg" style={{ background: c.card, border: `1px solid ${c.border}` }}>
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all"
+              style={{ background: c.card, border: `1px solid ${c.border}` }}
+              onClick={() => navigate("/admin/profile")}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(227,0,15,0.4)"; e.currentTarget.style.background = "rgba(227,0,15,0.08)"; }}
+              onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.background = c.card; }}>
               <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: "#E3000F" }}>A</div>
               <span className="text-sm hidden md:block" style={{ color: c.text }}>Admin</span>
               <ChevronDown size={14} style={{ color: c.textMuted }} />
@@ -560,29 +584,6 @@ export function AdminDashboard() {
                       </div>
                     </div>
                   ))}
-                </div>
-              </div>
-              <div className="p-5 rounded-xl" style={cardStyle}>
-                <h3 className="font-semibold mb-4" style={{ color: c.text }}>Admin Profile</h3>
-                <div className="flex items-center gap-4 mb-5">
-                  <div className="w-16 h-16 rounded-2xl flex items-center justify-center text-white text-xl font-bold" style={{ background: "#E3000F" }}>A</div>
-                  <div>
-                    <div className="font-semibold" style={{ color: c.text }}>Super Admin</div>
-                    <div className="text-sm" style={{ color: c.textMuted }}>admin@flexmatch.tn</div>
-                    <div className="flex items-center gap-1 mt-1 text-xs" style={{ color: "#E3000F" }}>
-                      <Shield size={11} /> Full platform access
-                    </div>
-                  </div>
-                </div>
-                <div className="flex gap-3">
-                  <button className="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium"
-                    style={{ background: c.cardAlt || "rgba(255,255,255,0.05)", border: `1px solid ${c.border}`, color: c.text }}>
-                    Edit Profile
-                  </button>
-                  <button className="flex-1 px-4 py-2.5 rounded-xl text-sm font-medium"
-                    style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
-                    Change Password
-                  </button>
                 </div>
               </div>
             </div>

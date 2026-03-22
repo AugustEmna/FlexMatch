@@ -463,9 +463,9 @@ export function Login() {
           <p>Demo accounts:</p>
           <div className="login-demo-grid">
             {[
-              { label: "Client", email: "test3@gmail.com", password: "test123456" },
-              { label: "Gym Owner", email: "gymowner@gmail.com", password: "gymowner123" },
-              { label: "Admin", email: "admin@flexmatch.tn", password: "admin123456" },
+              { label: "Client", email: "test3@gmail.com", password: "password123" },
+              { label: "Gym Owner", email: "gymowner1@flexmatch.tn", password: "password123" },
+              { label: "Admin", email: "admin@flexmatch.tn", password: "password123" },
             ].map(p => (
               <button
                 key={p.label}

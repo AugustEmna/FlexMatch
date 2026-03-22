@@ -125,7 +125,7 @@ export function OwnerDashboard() {
   const handleLogout = () => {
     localStorage.removeItem("flexmatch_token");
     localStorage.removeItem("flexmatch_user");
-    navigate("/login");
+    navigate("/");
   };
 
   const totalBookings   = bookings.length;
@@ -209,8 +209,11 @@ export function OwnerDashboard() {
             </button>
 
             {/* User */}
-            <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer"
-              style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` }}>
+            <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer transition-all"
+              style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` }}
+              onClick={() => navigate("/owner/profile")}
+              onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(227,0,15,0.4)"; e.currentTarget.style.background = "rgba(227,0,15,0.08)"; }}
+              onMouseLeave={e => { e.currentTarget.style.borderColor = colors.border; e.currentTarget.style.background = isDark ? "#1A1A1A" : "#FFFFFF"; }}>
               <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
                 style={{ background: "#E3000F" }}>{getUserInitials()}</div>
               <span className="od-username text-sm" style={{ color: colors.text }}>{getUserName()}</span>

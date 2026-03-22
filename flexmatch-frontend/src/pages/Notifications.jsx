@@ -35,8 +35,8 @@ export function Notifications() {
   const fetchNotifications = async () => {
     try {
       setLoading(true);
-      const res = await notificationsAPI.getNotifications();
-      setNotifications(res.notifications || []);
+      const res = await notificationsAPI.getMyNotifications();
+      setNotifications(Array.isArray(res) ? res : res.notifications || []);
     } catch (err) {
       console.error("Failed to load notifications:", err);
     } finally {
@@ -228,18 +228,13 @@ export function Notifications() {
                   ))}
                 </div>
                 <div className="mt-6 pt-4 border-t" style={{ borderColor: colors.border }}>
-                  <div className="text-sm font-medium mb-3" style={{ color: colors.text }}>Delivery Method</div>
-                  <div className="flex items-center gap-2">
-                    {["Push", "Email", "SMS"].map(method => (
-                      <button key={method} className="flex-1 py-2 rounded-lg text-xs font-medium transition-all"
-                        style={{
-                          background: method === "Push" ? "#E3000F" : "transparent",
-                          color: method === "Push" ? "#FFFFFF" : colors.textMuted,
-                          border: method === "Push" ? "none" : `1px solid ${colors.border}`
-                        }}>
-                        {method}
-                      </button>
-                    ))}
+                  <div className="text-sm font-medium mb-2" style={{ color: colors.text }}>Delivery Method</div>
+                  <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg"
+                    style={{ background: "rgba(34,197,94,0.08)", border: "1px solid rgba(34,197,94,0.2)" }}>
+                    <div className="w-2 h-2 rounded-full animate-pulse" style={{ background: "#22C55E" }} />
+                    <span className="text-sm font-medium" style={{ color: colors.text }}>Email Notifications</span>
+                    <span className="text-xs ml-auto px-2 py-0.5 rounded-full"
+                      style={{ background: "rgba(34,197,94,0.1)", color: "#22C55E" }}>Active</span>
                   </div>
                 </div>
               </div>

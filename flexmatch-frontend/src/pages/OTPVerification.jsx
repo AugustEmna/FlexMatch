@@ -63,7 +63,10 @@ export function OTPVerification() {
     setError("");
     setLoading(true);
     try {
-      await authAPI.verifyOTP(email, code);
+      const res = await authAPI.verifyOTP(email, code);
+      // Save token so selectRole protected route works
+      if (res.token) localStorage.setItem("flexmatch_token", res.token);
+      if (res.user) localStorage.setItem("flexmatch_user", JSON.stringify(res.user));
       navigate("/select-role", { state: { email } });
     } catch (err) {
       setError(err?.message || err?.error || "Invalid OTP. Please try again.");

@@ -24,6 +24,7 @@ import { Reservations } from "./pages/Reservations";
 import { Services } from "./pages/Services";
 import { AdminDashboard } from "./pages/AdminDashboard";
 import { AdminLogin } from "./pages/AdminLogin";
+import { AdminProfile } from "./pages/AdminProfile.jsx";
 import { ForgotPassword } from "./pages/ForgotPassword.jsx";
 import { ResetPassword } from "./pages/ResetPassword.jsx";
 
@@ -65,6 +66,7 @@ createRoot(document.getElementById("root")).render(
           {/* Admin */}
           <Route path="/admin" element={<AdminLogin />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/profile" element={<AdminProfile />} />
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/login" replace />} />

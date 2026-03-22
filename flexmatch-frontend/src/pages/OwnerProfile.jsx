@@ -57,7 +57,7 @@ export function OwnerProfile() {
   const handleLogout = () => {
     localStorage.removeItem("flexmatch_token");
     localStorage.removeItem("flexmatch_user");
-    navigate("/login");
+    navigate("/");
   };
 
   const cardStyle = {

@@ -165,7 +165,7 @@ export function ClientDashboard() {
   const totalSpent = allBookings.filter(b => b.paymentStatus === "PAID").reduce((s, b) => s + (b.totalPrice || 0), 0);
   const getUserInitials = () => `${user?.firstName?.[0] || ""}${user?.lastName?.[0] || ""}`.toUpperCase();
   const getUserName = () => user?.firstName || "User";
-  const handleLogout = () => { localStorage.removeItem("flexmatch_token"); localStorage.removeItem("flexmatch_user"); navigate("/login"); };
+  const handleLogout = () => { localStorage.removeItem("flexmatch_token"); localStorage.removeItem("flexmatch_user"); navigate("/"); };
   const getGreeting = () => { const h = new Date().getHours(); return h < 12 ? "Morning" : h < 18 ? "Afternoon" : "Evening"; };
   const mapCenter = userLocation ? [userLocation.lat, userLocation.lng] : [36.8065, 10.1815];
 
