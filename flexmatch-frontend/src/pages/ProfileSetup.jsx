@@ -1,6 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Building2, Users, MapPin, Phone, AlertCircle, Loader, Eye, EyeOff } from "lucide-react";
+import { Building2, Users, MapPin, Phone, AlertCircle, Loader, Camera } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
 import { authAPI } from "../services/api.js";
 
@@ -13,7 +13,6 @@ const GYM_SERVICES = ["Gym", "Boxing", "Yoga", "Swimming", "CrossFit", "Spinning
 
 const inputStyle = { background: "#0A0A0A", border: "1px solid #2E2E2E", color: "#FFFFFF" };
 
-// ── Defined OUTSIDE component to fix focus bug ──
 function InputField({ label, placeholder, type = "text", icon, value, onChange, disabled }) {
   return (
     <div>
@@ -30,83 +29,83 @@ function InputField({ label, placeholder, type = "text", icon, value, onChange, 
   );
 }
 
-function PasswordField({ value, onChange, disabled }) {
-  const [show, setShow] = useState(false);
-  return (
-    <div>
-      <label className="block text-sm font-medium mb-2 text-white">Create Password</label>
-      <div className="relative">
-        <input type={show ? "text" : "password"} placeholder="Min. 6 characters"
-          value={value} onChange={onChange} disabled={disabled}
-          className="w-full rounded-xl py-3 text-sm outline-none transition-all"
-          style={{ ...inputStyle, paddingLeft: "16px", paddingRight: "44px" }}
-          onFocus={e => (e.target.style.borderColor = "#E3000F")}
-          onBlur={e => (e.target.style.borderColor = "#2E2E2E")} />
-        <button type="button" onClick={() => setShow(!show)}
-          className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: "#A0A0A0" }}>
-          {show ? <EyeOff size={15} /> : <Eye size={15} />}
-        </button>
-      </div>
-    </div>
-  );
-}
-
 export function ProfileSetup() {
   const navigate = useNavigate();
   const location = useLocation();
   const email = location.state?.email || "";
   const roleFromState = location.state?.role || "";
+  const fileInputRef = useRef(null);
 
-  const [activeRole, setActiveRole] = useState(roleFromState === "GYM_OWNER" ? "owner" : "client");
+  const [activeRole] = useState(roleFromState === "GYM_OWNER" ? "owner" : "client");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [selectedServices, setSelectedServices] = useState([]);
   const [selectedGoals, setSelectedGoals] = useState([]);
+  const [photoPreview, setPhotoPreview] = useState(null);
+  const [photoBase64, setPhotoBase64] = useState("");
 
-  const [clientForm, setClientForm] = useState({ firstName: "", lastName: "", weight: "", height: "", bio: "", password: "" });
-  const [ownerForm, setOwnerForm] = useState({ firstName: "", lastName: "", gymName: "", address: "", city: "", phone: "", password: "" });
+  // Get name from localStorage (saved at register)
+  const storedUser = JSON.parse(localStorage.getItem("flexmatch_user") || "{}");
+  const displayName = `${storedUser.firstName || ""} ${storedUser.lastName || ""}`.trim();
+
+  const [clientForm, setClientForm] = useState({ weight: "", height: "", bio: "" });
+  const [ownerForm, setOwnerForm] = useState({ gymName: "", address: "", city: "", phone: "" });
 
   useEffect(() => { if (!email) navigate("/register"); }, [email, navigate]);
 
   const toggleService = s => setSelectedServices(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
   const toggleGoal = g => setSelectedGoals(prev => prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g]);
 
+  const handlePhotoChange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      setPhotoPreview(ev.target.result);
+      setPhotoBase64(ev.target.result);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = async () => {
     setError("");
     setLoading(true);
     try {
+      let profileData = {};
+
       if (activeRole === "client") {
-        if (!clientForm.firstName || !clientForm.lastName) { setError("Please enter your first and last name"); setLoading(false); return; }
-        if (!clientForm.password || clientForm.password.length < 6) { setError("Password must be at least 6 characters"); setLoading(false); return; }
-        const profileData = {
-          firstName: clientForm.firstName, lastName: clientForm.lastName, password: clientForm.password,
+        profileData = {
           ...(clientForm.weight && { weight: Number(clientForm.weight) }),
           ...(clientForm.height && { height: Number(clientForm.height) }),
           ...(clientForm.bio && { bio: clientForm.bio }),
           ...(selectedGoals.length > 0 && { fitnessGoals: selectedGoals }),
+          ...(photoBase64 && { profilePhoto: photoBase64 }),
         };
-        const response = await authAPI.setupProfile(profileData);
-        const currentUser = JSON.parse(localStorage.getItem("flexmatch_user") || "{}");
-        localStorage.setItem("flexmatch_user", JSON.stringify({ ...currentUser, ...response.user }));
-        navigate("/client/dashboard"); // ✅ fixed
-
       } else {
-        if (!ownerForm.firstName || !ownerForm.lastName || !ownerForm.gymName || !ownerForm.city) { setError("Please fill in your name, gym name, and city"); setLoading(false); return; }
-        if (!ownerForm.password || ownerForm.password.length < 6) { setError("Password must be at least 6 characters"); setLoading(false); return; }
-        const profileData = {
-          firstName: ownerForm.firstName, lastName: ownerForm.lastName,
-          gymName: ownerForm.gymName, city: ownerForm.city, password: ownerForm.password,
+        if (!ownerForm.gymName || !ownerForm.city) {
+          setError("Please fill in gym name and city");
+          setLoading(false);
+          return;
+        }
+        profileData = {
+          gymName: ownerForm.gymName,
+          city: ownerForm.city,
           ...(ownerForm.address && { address: ownerForm.address }),
           ...(ownerForm.phone && { phone: ownerForm.phone }),
           ...(selectedServices.length > 0 && { services: selectedServices }),
+          ...(photoBase64 && { profilePhoto: photoBase64 }),
         };
-        const response = await authAPI.setupProfile(profileData);
-        const currentUser = JSON.parse(localStorage.getItem("flexmatch_user") || "{}");
-        localStorage.setItem("flexmatch_user", JSON.stringify({
-          ...currentUser, ...response.user, gymId: response.user.gymId || null,
-        }));
-        navigate("/owner/dashboard");
       }
+
+      const response = await authAPI.setupProfile(profileData);
+      const currentUser = JSON.parse(localStorage.getItem("flexmatch_user") || "{}");
+      localStorage.setItem("flexmatch_user", JSON.stringify({
+        ...currentUser,
+        ...response.user,
+        ...(response.user?.gymId && { gymId: response.user.gymId }),
+      }));
+
+      navigate(activeRole === "owner" ? "/owner/dashboard" : "/client/dashboard");
     } catch (err) {
       setError(err?.message || err?.error || "Failed to save profile. Please try again.");
     } finally {
@@ -126,8 +125,10 @@ export function ProfileSetup() {
         <div className="text-center mb-8">
           <img src={logoImg} alt="FlexMatch" className="w-12 h-12 object-contain mx-auto mb-4"
             style={{ filter: "drop-shadow(0 0 12px rgba(227,0,15,0.4))" }} />
-          <h2 className="text-white text-2xl font-bold mb-2">Set up your profile</h2>
-          <p className="text-sm" style={{ color: "#A0A0A0" }}>Tell us about yourself to personalize your FlexMatch experience</p>
+          <h2 className="text-white text-2xl font-bold mb-2">Complete your profile</h2>
+          <p className="text-sm" style={{ color: "#A0A0A0" }}>
+            Welcome {displayName && <span className="text-white font-medium">{displayName}</span>}! Just a few more details.
+          </p>
         </div>
 
         <div className="rounded-2xl p-8" style={{ background: "rgba(26,26,26,0.95)", border: "1px solid #2E2E2E", backdropFilter: "blur(12px)" }}>
@@ -135,7 +136,8 @@ export function ProfileSetup() {
           <div className="flex items-center gap-2 mb-6">
             {["Account Info", "OTP Verify", "Role", "Profile"].map((step, i) => (
               <div key={step} className="flex items-center gap-2 flex-1">
-                <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white" style={{ background: "#E3000F" }}>
+                <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white"
+                  style={{ background: "#E3000F" }}>
                   {i < 3 ? "✓" : i + 1}
                 </div>
                 {i < 3 && <div className="h-px flex-1" style={{ background: "#E3000F" }} />}
@@ -143,15 +145,13 @@ export function ProfileSetup() {
             ))}
           </div>
 
-          {/* Role tabs */}
-          <div className="flex gap-2 mb-6 p-1 rounded-xl" style={{ background: "#0A0A0A", border: "1px solid #2E2E2E" }}>
-            {[{ role: "client", label: "Client", icon: <Users size={15} /> }, { role: "owner", label: "Gym Owner", icon: <Building2 size={15} /> }].map(tab => (
-              <button key={tab.role} onClick={() => !loading && setActiveRole(tab.role)} disabled={loading}
-                className="flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-sm font-medium transition-all"
-                style={{ background: activeRole === tab.role ? "#E3000F" : "transparent", color: activeRole === tab.role ? "#FFFFFF" : "#A0A0A0" }}>
-                {tab.icon}{tab.label}
-              </button>
-            ))}
+          {/* Role badge — not switchable, role already selected */}
+          <div className="flex items-center justify-center gap-2 mb-6 px-4 py-2 rounded-xl"
+            style={{ background: "rgba(227,0,15,0.08)", border: "1px solid rgba(227,0,15,0.2)" }}>
+            {activeRole === "client" ? <Users size={16} style={{ color: "#E3000F" }} /> : <Building2 size={16} style={{ color: "#E3000F" }} />}
+            <span className="text-sm font-medium" style={{ color: "#E3000F" }}>
+              {activeRole === "client" ? "Client Profile" : "Gym Owner Profile"}
+            </span>
           </div>
 
           {error && (
@@ -161,14 +161,33 @@ export function ProfileSetup() {
             </div>
           )}
 
+          {/* Photo upload */}
+          <div className="flex justify-center mb-6">
+            <div className="relative">
+              <div className="w-20 h-20 rounded-full overflow-hidden flex items-center justify-center cursor-pointer"
+                style={{ background: "#1A1A1A", border: "2px solid #2E2E2E" }}
+                onClick={() => fileInputRef.current?.click()}>
+                {photoPreview ? (
+                  <img src={photoPreview} alt="Profile" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="text-white text-2xl font-bold">
+                    {storedUser.firstName?.[0] || "?"}
+                  </div>
+                )}
+              </div>
+              <button type="button" onClick={() => fileInputRef.current?.click()}
+                className="absolute bottom-0 right-0 w-7 h-7 rounded-full flex items-center justify-center"
+                style={{ background: "#E3000F", border: "2px solid #0A0A0A" }}>
+                <Camera size={13} color="white" />
+              </button>
+              <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
+            </div>
+          </div>
+          <p className="text-center text-xs mb-6" style={{ color: "#A0A0A0" }}>Tap to upload profile photo (optional)</p>
+
+          {/* Client form */}
           {activeRole === "client" ? (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <InputField label="First Name" placeholder="John" value={clientForm.firstName} disabled={loading}
-                  onChange={e => setClientForm({ ...clientForm, firstName: e.target.value })} />
-                <InputField label="Last Name" placeholder="Doe" value={clientForm.lastName} disabled={loading}
-                  onChange={e => setClientForm({ ...clientForm, lastName: e.target.value })} />
-              </div>
               <div className="grid grid-cols-2 gap-4">
                 <InputField label="Weight (kg)" placeholder="75" type="number" value={clientForm.weight} disabled={loading}
                   onChange={e => setClientForm({ ...clientForm, weight: e.target.value })} />
@@ -189,25 +208,18 @@ export function ProfileSetup() {
               </div>
               <InputField label="Bio (optional)" placeholder="Tell us about yourself..." value={clientForm.bio} disabled={loading}
                 onChange={e => setClientForm({ ...clientForm, bio: e.target.value })} />
-              <PasswordField value={clientForm.password} disabled={loading}
-                onChange={e => setClientForm({ ...clientForm, password: e.target.value })} />
             </div>
           ) : (
+            /* Owner form */
             <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-3">
-                <InputField label="First Name" placeholder="John" value={ownerForm.firstName} disabled={loading}
-                  onChange={e => setOwnerForm({ ...ownerForm, firstName: e.target.value })} />
-                <InputField label="Last Name" placeholder="Doe" value={ownerForm.lastName} disabled={loading}
-                  onChange={e => setOwnerForm({ ...ownerForm, lastName: e.target.value })} />
-              </div>
-              <InputField label="Gym Name" placeholder="e.g. EliteSport Center" value={ownerForm.gymName} disabled={loading}
+              <InputField label="Gym Name *" placeholder="e.g. EliteSport Center" value={ownerForm.gymName} disabled={loading}
                 onChange={e => setOwnerForm({ ...ownerForm, gymName: e.target.value })} />
               <InputField label="Address" placeholder="Street address" icon={<MapPin size={16} />} value={ownerForm.address} disabled={loading}
                 onChange={e => setOwnerForm({ ...ownerForm, address: e.target.value })} />
               <InputField label="Contact Phone" placeholder="+216 XX XXX XXX" icon={<Phone size={16} />} value={ownerForm.phone} disabled={loading}
                 onChange={e => setOwnerForm({ ...ownerForm, phone: e.target.value })} />
               <div>
-                <label className="block text-sm font-medium mb-2 text-white">City</label>
+                <label className="block text-sm font-medium mb-2 text-white">City *</label>
                 <select value={ownerForm.city} onChange={e => setOwnerForm({ ...ownerForm, city: e.target.value })} disabled={loading}
                   className="w-full rounded-xl px-4 py-3 text-sm outline-none"
                   style={{ background: "#0A0A0A", border: "1px solid #2E2E2E", color: ownerForm.city ? "#FFFFFF" : "#A0A0A0" }}
@@ -229,8 +241,6 @@ export function ProfileSetup() {
                   ))}
                 </div>
               </div>
-              <PasswordField value={ownerForm.password} disabled={loading}
-                onChange={e => setOwnerForm({ ...ownerForm, password: e.target.value })} />
             </div>
           )}
 
@@ -239,8 +249,12 @@ export function ProfileSetup() {
             style={{ background: "#E3000F", boxShadow: "0 0 20px rgba(227,0,15,0.3)", opacity: loading ? 0.7 : 1 }}
             onMouseEnter={e => !loading && (e.currentTarget.style.transform = "translateY(-1px)")}
             onMouseLeave={e => (e.currentTarget.style.transform = "translateY(0)")}>
-            {loading ? <><Loader size={16} className="animate-spin" />Saving...</> : "Complete Profile & Enter FlexMatch"}
+            {loading ? <><Loader size={16} className="animate-spin" />Saving...</> : "Enter FlexMatch 🚀"}
           </button>
+
+          <p className="text-center text-xs mt-4" style={{ color: "#666" }}>
+            You can update these details later from your profile
+          </p>
         </div>
       </div>
     </div>

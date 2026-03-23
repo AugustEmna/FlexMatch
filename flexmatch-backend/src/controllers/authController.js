@@ -8,9 +8,9 @@ const { sendOTPEmail, sendPasswordResetEmail } = require('../utils/emailService'
 // ── POST /api/auth/register ──
 const register = async (req, res, next) => {
   try {
-    const { email } = req.body;
+    const { email, password, firstName, lastName } = req.body;
 
-    if (!email) return next(new AppError('Email is required', 400));
+    if (!email || !password) return next(new AppError('Email and password are required', 400));
 
     const existing = await User.findOne({ email });
     if (existing && existing.isVerified) {
@@ -18,13 +18,20 @@ const register = async (req, res, next) => {
     }
 
     const { code, expiresAt } = generateOTP();
+    const passwordHash = await bcrypt.hash(password, 12);
 
     if (existing && !existing.isVerified) {
       existing.otp = { code, expiresAt };
+      existing.passwordHash = passwordHash;
+      if (firstName) existing.firstName = firstName;
+      if (lastName) existing.lastName = lastName;
       await existing.save();
     } else {
       await User.create({
         email,
+        passwordHash,
+        firstName: firstName || '',
+        lastName: lastName || '',
         otp: { code, expiresAt },
       });
     }
@@ -76,6 +83,8 @@ const verifyOTP = async (req, res, next) => {
         email: user.email,
         role: user.role,
         isVerified: user.isVerified,
+        firstName: user.firstName,
+        lastName: user.lastName,
       },
     });
   } catch (error) {
@@ -87,7 +96,6 @@ const verifyOTP = async (req, res, next) => {
 const resendOTP = async (req, res, next) => {
   try {
     const { email } = req.body;
-
     if (!email) return next(new AppError('Email is required', 400));
 
     const user = await User.findOne({ email });
@@ -133,6 +141,13 @@ const selectRole = async (req, res, next) => {
       message: 'Role selected successfully',
       token,
       role: user.role,
+      user: {
+        id: user._id,
+        email: user.email,
+        role: user.role,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      },
     });
   } catch (error) {
     next(error);
@@ -145,44 +160,46 @@ const setupProfile = async (req, res, next) => {
     const { role } = req.user;
     const Gym = require('../models/Gym');
     let updateData = {};
-    let plainPassword = null;
 
     if (role === 'CLIENT') {
-      const { firstName, lastName, weight, height, fitnessGoals, password } = req.body;
-      updateData = { firstName, lastName, weight, height, fitnessGoals };
-      if (password) plainPassword = password;
+      const { weight, height, fitnessGoals, bio, profilePhoto } = req.body;
+      updateData = {
+        ...(weight && { weight: Number(weight) }),
+        ...(height && { height: Number(height) }),
+        ...(fitnessGoals && { fitnessGoals }),
+        ...(bio && { bio }),
+        ...(profilePhoto && { profilePhoto }),
+      };
 
     } else if (role === 'GYM_OWNER') {
-      const { firstName, lastName, gymName, city, password } = req.body;
-      updateData = { firstName, lastName, gymName };
-      if (password) plainPassword = password;
+      const { gymName, city, phone, address, profilePhoto } = req.body;
+      updateData = {
+        ...(profilePhoto && { profilePhoto }),
+      };
 
-      // Create gym document if it doesn't exist yet
       const existingGym = await Gym.findOne({ gymOwnerId: req.user.id });
       if (!existingGym) {
         await Gym.create({
           gymOwnerId: req.user.id,
-          name: gymName || `${firstName}'s Gym`,
-          address: { city: city || '' },
+          ownerId: req.user.id,
+          name: gymName || 'My Gym',
+          address: {
+            street: address || '',
+            city: city || '',
+          },
+          ...(phone && { phone }),
+          isActive: true,
         });
       }
     }
 
-    if (req.body.profilePhoto) updateData.profilePhoto = req.body.profilePhoto;
-    if (req.body.bio) updateData.bio = req.body.bio;
-
     const user = await User.findById(req.user.id);
     Object.assign(user, updateData);
-
-    if (plainPassword) {
-      user.passwordHash = await bcrypt.hash(plainPassword, 12);
-    }
-
     await user.save({ validateBeforeSave: false });
 
-    // Fetch the gym to return gymId in response
-    const Gym2 = require('../models/Gym');
-    const gym = await Gym2.findOne({ gymOwnerId: req.user.id });
+    const gym = role === 'GYM_OWNER'
+      ? await Gym.findOne({ gymOwnerId: req.user.id })
+      : null;
 
     res.status(200).json({
       success: true,
@@ -193,7 +210,8 @@ const setupProfile = async (req, res, next) => {
         lastName: user.lastName,
         role: user.role,
         email: user.email,
-        gymId: gym?._id || null,
+        profilePhoto: user.profilePhoto || null,
+        ...(gym && { gymId: gym._id }),
       },
     });
   } catch (error) {
@@ -249,15 +267,11 @@ const login = async (req, res, next) => {
 const forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
-
     if (!email) return next(new AppError('Email is required', 400));
 
     const user = await User.findOne({ email });
     if (!user) return next(new AppError('No account found with this email', 404));
-
-    if (!user.isVerified) {
-      return next(new AppError('Account is not verified', 403));
-    }
+    if (!user.isVerified) return next(new AppError('Account is not verified', 403));
 
     const { code, expiresAt } = generateOTP();
     user.otp = { code, expiresAt };
@@ -295,10 +309,7 @@ const resetPassword = async (req, res, next) => {
     user.otp = undefined;
     await user.save({ validateBeforeSave: false });
 
-    res.status(200).json({
-      success: true,
-      message: 'Password reset successfully',
-    });
+    res.status(200).json({ success: true, message: 'Password reset successfully' });
   } catch (error) {
     next(error);
   }
@@ -307,23 +318,13 @@ const resetPassword = async (req, res, next) => {
 // ── POST /api/auth/logout ──
 const logout = async (req, res, next) => {
   try {
-    res.status(200).json({
-      success: true,
-      message: 'Logged out successfully',
-    });
+    res.status(200).json({ success: true, message: 'Logged out successfully' });
   } catch (error) {
     next(error);
   }
 };
 
 module.exports = {
-  register,
-  verifyOTP,
-  resendOTP,
-  selectRole,
-  setupProfile,
-  login,
-  forgotPassword,
-  resetPassword,
-  logout,
+  register, verifyOTP, resendOTP, selectRole,
+  setupProfile, login, forgotPassword, resetPassword, logout,
 };
