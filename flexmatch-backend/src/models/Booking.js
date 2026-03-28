@@ -36,6 +36,14 @@ const bookingSchema = new mongoose.Schema(
       type: Number,
       required: true,
     },
+    isRecurring: {
+      type: Boolean,
+      default: false,
+    },
+    recurringGroupId: {
+      type: String,
+      default: null,
+    },
     cancelledAt: { type: Date },
     cancelReason: { type: String },
   },

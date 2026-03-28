@@ -27,6 +27,7 @@ export function CalendarBooking() {
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [selectedService, setSelectedService] = useState(null);
+  const [bookingDuration, setBookingDuration] = useState('single');
   const [paymentMethod, setPaymentMethod] = useState("stripe");
   const [step, setStep] = useState("select");
   const [confirmedBookingId, setConfirmedBookingId] = useState(null);

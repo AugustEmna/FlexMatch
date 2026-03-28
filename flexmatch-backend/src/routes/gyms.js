@@ -12,6 +12,7 @@ const {
   deleteService,
   addTimeSlot,
   getTimeSlots,
+  getGymTimeSlots,
 } = require('../controllers/gymController');
 const { protect, restrictTo } = require('../middleware/auth');
 
@@ -29,6 +30,7 @@ router.delete('/:id/services/:serviceId', protect, restrictTo('GYM_OWNER'), dele
 router.post('/:id/services/:serviceId/timeslots', protect, restrictTo('GYM_OWNER'), addTimeSlot);
 
 // Public routes with params — must be after /my-gym
+router.get('/:id/timeslots', getGymTimeSlots);
 router.get('/:id', getGymById);
 router.get('/:id/services/:serviceId/timeslots', getTimeSlots);
 

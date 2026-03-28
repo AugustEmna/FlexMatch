@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
-import { Plus, Pencil, Trash2, X, Clock, Users, Loader, CalendarDays, ChevronDown, ChevronUp } from "lucide-react";
+import { Plus, Pencil, Trash2, X, Clock, Users, Loader, CalendarDays, ChevronDown, ChevronUp, RefreshCw, Repeat } from "lucide-react";
 import { Sidebar } from "../components/layout/Sidebar";
-import { AIChat } from "../components/AIChat";
 import { useTheme } from "../contexts/ThemeContext";
 import { gymsAPI } from "../services/api";
 
@@ -12,6 +11,18 @@ const TIME_OPTIONS = [
   "10:00","10:30","11:00","11:30","12:00","12:30","13:00","13:30",
   "14:00","14:30","15:00","15:30","16:00","16:30","17:00","17:30",
   "18:00","18:30","19:00","19:30","20:00","20:30","21:00","21:30","22:00",
+];
+const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+const DAY_SHORT = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+const EMPTY_SCHEDULE = { Mon: [], Tue: [], Wed: [], Thu: [], Fri: [], Sat: [], Sun: [] };
+
+const TIME_PRESETS = [
+  { label: "🌅 Morning (7-11)",    times: ["07:00","08:00","09:00","10:00","11:00"] },
+  { label: "☀️ Afternoon (12-16)", times: ["12:00","13:00","14:00","15:00","16:00"] },
+  { label: "🌆 Evening (17-21)",   times: ["17:00","18:00","19:00","20:00","21:00"] },
+  { label: "⚡ Peak Hours",        times: ["07:00","08:00","09:00","17:00","18:00","19:00","20:00"] },
+  { label: "🕐 All Day",           times: ["07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00"] },
 ];
 
 export function Services() {
@@ -31,7 +42,12 @@ export function Services() {
   const [slots, setSlots] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [showSlotModal, setShowSlotModal] = useState(false);
+  const [slotMode, setSlotMode] = useState("schedule");
   const [savingSlot, setSavingSlot] = useState(false);
+  const [generateProgress, setGenerateProgress] = useState("");
+
+  const [schedule, setSchedule] = useState({ ...EMPTY_SCHEDULE });
+  const [generateMonths, setGenerateMonths] = useState(1);
   const [slotForm, setSlotForm] = useState({ date: "", startTime: "09:00", endTime: "10:00", availableSpots: "" });
 
   useEffect(() => { fetchGymAndServices(); }, []);
@@ -98,7 +114,7 @@ export function Services() {
     setLoadingSlots(true);
     try {
       const res = await gymsAPI.getTimeSlots(gymId, service._id);
-      setSlots(res.timeSlots || []);
+      setSlots(res.timeSlots || res || []);
     } catch (err) {
       setSlots([]);
     } finally {
@@ -107,25 +123,101 @@ export function Services() {
   };
 
   const openAddSlot = () => {
+    setSchedule({ ...EMPTY_SCHEDULE });
+    setGenerateMonths(1);
+    setSlotMode("schedule");
+    setGenerateProgress("");
     const today = new Date().toISOString().split("T")[0];
     setSlotForm({ date: today, startTime: "09:00", endTime: "10:00", availableSpots: String(slotsService?.maxParticipants || 10) });
     setShowSlotModal(true);
   };
 
-  const handleSaveSlot = async () => {
+  const toggleScheduleTime = (dayKey, time) => {
+    setSchedule(prev => ({
+      ...prev,
+      [dayKey]: prev[dayKey].includes(time)
+        ? prev[dayKey].filter(t => t !== time)
+        : [...prev[dayKey], time].sort()
+    }));
+  };
+
+  // Apply time preset to ALL days
+  const applyTimePreset = (times) => {
+    const newSchedule = {};
+    DAY_SHORT.forEach(day => { newSchedule[day] = [...times]; });
+    setSchedule(newSchedule);
+  };
+
+  // Apply day filter (keep current times, change which days)
+  const applyDayFilter = (activeDays) => {
+    const currentTimes = Object.values(schedule).find(t => t.length > 0) || ["09:00", "17:00"];
+    const newSchedule = { ...EMPTY_SCHEDULE };
+    activeDays.forEach(day => { newSchedule[day] = [...currentTimes]; });
+    setSchedule(newSchedule);
+  };
+
+  const getEndTime = (startTime) => {
+    const [h, m] = startTime.split(":").map(Number);
+    const duration = Number(slotsService?.duration || 60);
+    const total = h * 60 + m + duration;
+    return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+  };
+
+  const handleGenerateSchedule = async () => {
+    const hasAnySlot = Object.values(schedule).some(times => times.length > 0);
+    if (!hasAnySlot) { alert("Please select at least one day and time"); return; }
+
+    setSavingSlot(true);
+    setGenerateProgress("Generating slots...");
+
+    const dayMap = { Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6, Sun: 0 };
+    const today = new Date();
+    const endDate = new Date();
+    endDate.setMonth(endDate.getMonth() + generateMonths);
+
+    let created = 0;
+    let errors = 0;
+    const current = new Date(today);
+
+    while (current <= endDate) {
+      const dayOfWeek = current.getDay();
+      const dayKey = Object.keys(dayMap).find(k => dayMap[k] === dayOfWeek);
+      if (dayKey && schedule[dayKey]?.length > 0) {
+        for (const startTime of schedule[dayKey]) {
+          try {
+            await gymsAPI.addTimeSlot(gymId, slotsService._id, {
+              date: current.toISOString().split("T")[0],
+              startTime,
+              endTime: getEndTime(startTime),
+              availableSpots: Number(slotsService?.maxParticipants || 10),
+            });
+            created++;
+          } catch { errors++; }
+        }
+      }
+      current.setDate(current.getDate() + 1);
+    }
+
+    setGenerateProgress(`✅ Created ${created} slots${errors > 0 ? ` (${errors} failed)` : ""}!`);
+    const res = await gymsAPI.getTimeSlots(gymId, slotsService._id);
+    setSlots(res.timeSlots || res || []);
+
+    setTimeout(() => { setShowSlotModal(false); setGenerateProgress(""); }, 2500);
+    setSavingSlot(false);
+  };
+
+  const handleSaveManualSlot = async () => {
     if (!slotForm.date || !slotForm.startTime || !slotForm.endTime || !slotForm.availableSpots) {
-      alert("Please fill all slot fields"); return;
+      alert("Please fill all fields"); return;
     }
     try {
       setSavingSlot(true);
       await gymsAPI.addTimeSlot(gymId, slotsService._id, {
-        date: slotForm.date,
-        startTime: slotForm.startTime,
-        endTime: slotForm.endTime,
-        availableSpots: Number(slotForm.availableSpots),
+        date: slotForm.date, startTime: slotForm.startTime,
+        endTime: slotForm.endTime, availableSpots: Number(slotForm.availableSpots),
       });
       const res = await gymsAPI.getTimeSlots(gymId, slotsService._id);
-      setSlots(res.timeSlots || []);
+      setSlots(res.timeSlots || res || []);
       setShowSlotModal(false);
     } catch (err) {
       alert("Failed to add slot.");
@@ -133,6 +225,9 @@ export function Services() {
       setSavingSlot(false);
     }
   };
+
+  const totalScheduleSlots = Object.values(schedule).reduce((sum, times) => sum + times.length, 0);
+  const estimatedSlots = totalScheduleSlots * generateMonths * 4;
 
   const cardStyle = { background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` };
   const inputStyle = { background: isDark ? "#0A0A0A" : "#F0F2F5", border: `1px solid ${colors.border}`, color: colors.text };
@@ -225,7 +320,7 @@ export function Services() {
                         Time Slots <span className="ml-1 text-xs font-normal" style={{ color: colors.textMuted }}>({slots.length})</span>
                       </h4>
                       <button onClick={openAddSlot} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white" style={{ background: "#E3000F" }}>
-                        <Plus size={12} /> Add Slot
+                        <Plus size={12} /> Add Slots
                       </button>
                     </div>
                     {loadingSlots ? (
@@ -233,11 +328,11 @@ export function Services() {
                     ) : slots.length === 0 ? (
                       <div className="text-center py-6 rounded-lg" style={{ background: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)", border: `1px dashed ${colors.border}` }}>
                         <CalendarDays size={24} className="mx-auto mb-2 opacity-30" style={{ color: colors.textMuted }} />
-                        <p className="text-xs" style={{ color: colors.textMuted }}>No slots yet — add your first time slot</p>
+                        <p className="text-xs" style={{ color: colors.textMuted }}>No slots yet — add your schedule</p>
                       </div>
                     ) : (
-                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
-                        {slots.map(slot => {
+                      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
+                        {slots.slice(0, 20).map(slot => {
                           const spotsLeft = slot.availableSpots - (slot.bookedSpots || 0);
                           const isFull = spotsLeft <= 0;
                           return (
@@ -254,6 +349,12 @@ export function Services() {
                             </div>
                           );
                         })}
+                        {slots.length > 20 && (
+                          <div className="p-3 rounded-lg text-xs flex items-center justify-center"
+                            style={{ background: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)", border: `1px solid ${colors.border}`, color: colors.textMuted }}>
+                            +{slots.length - 20} more
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -264,7 +365,7 @@ export function Services() {
         </main>
       </div>
 
-      {/* Service Modal */}
+      {/* ── Service Modal ── */}
       {showModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.8)" }}>
           <div className="w-full max-w-md rounded-2xl p-6" style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` }}>
@@ -275,12 +376,12 @@ export function Services() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Service Name</label>
-                <input type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })}
+                <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
                   placeholder="e.g. CrossFit HIIT" className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Service Type</label>
-                <select value={form.type} onChange={(e) => setForm({ ...form, type: e.target.value })}
+                <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}
                   className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle}>
                   {SERVICE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
@@ -288,18 +389,18 @@ export function Services() {
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Price (DT)</label>
-                  <input type="number" value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })}
+                  <input type="number" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })}
                     placeholder="55" className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Duration (min)</label>
-                  <input type="number" value={form.duration} onChange={(e) => setForm({ ...form, duration: e.target.value })}
+                  <input type="number" value={form.duration} onChange={e => setForm({ ...form, duration: e.target.value })}
                     placeholder="60" className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
                 </div>
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Max Participants</label>
-                <input type="number" value={form.maxParticipants} onChange={(e) => setForm({ ...form, maxParticipants: e.target.value })}
+                <input type="number" value={form.maxParticipants} onChange={e => setForm({ ...form, maxParticipants: e.target.value })}
                   placeholder="20" className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
               </div>
               <div>
@@ -329,60 +430,228 @@ export function Services() {
         </div>
       )}
 
-      {/* Add Slot Modal */}
+      {/* ── Add Slots Modal ── */}
       {showSlotModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.8)" }}>
-          <div className="w-full max-w-sm rounded-2xl p-6" style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` }}>
-            <div className="flex items-center justify-between mb-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.85)" }}>
+          <div className="w-full max-w-2xl rounded-2xl p-6 max-h-[90vh] overflow-y-auto" style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` }}>
+            <div className="flex items-center justify-between mb-4">
               <div>
-                <h3 className="font-bold text-lg" style={{ color: colors.text }}>Add Time Slot</h3>
-                <p className="text-xs mt-0.5" style={{ color: colors.textMuted }}>{slotsService?.name}</p>
+                <h3 className="font-bold text-lg" style={{ color: colors.text }}>Add Time Slots</h3>
+                <p className="text-xs mt-0.5" style={{ color: colors.textMuted }}>{slotsService?.name} · {slotsService?.duration} min · {slotsService?.maxParticipants} spots</p>
               </div>
               <button onClick={() => setShowSlotModal(false)} style={{ color: colors.textMuted }}><X size={20} /></button>
             </div>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Date</label>
-                <input type="date" value={slotForm.date} onChange={(e) => setSlotForm({ ...slotForm, date: e.target.value })}
-                  className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Start Time</label>
-                  <select value={slotForm.startTime} onChange={(e) => setSlotForm({ ...slotForm, startTime: e.target.value })}
-                    className="w-full rounded-xl px-3 py-3 text-sm outline-none" style={inputStyle}>
-                    {TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>End Time</label>
-                  <select value={slotForm.endTime} onChange={(e) => setSlotForm({ ...slotForm, endTime: e.target.value })}
-                    className="w-full rounded-xl px-3 py-3 text-sm outline-none" style={inputStyle}>
-                    {TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Available Spots</label>
-                <input type="number" value={slotForm.availableSpots} onChange={(e) => setSlotForm({ ...slotForm, availableSpots: e.target.value })}
-                  placeholder="10" className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
-              </div>
-            </div>
-            <div className="flex gap-3 mt-6">
-              <button onClick={() => setShowSlotModal(false)} className="flex-1 py-3 rounded-xl text-sm font-medium"
-                style={{ border: `1px solid ${colors.border}`, color: colors.textMuted, background: "transparent" }}>Cancel</button>
-              <button onClick={handleSaveSlot} disabled={savingSlot}
-                className="flex-1 py-3 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2"
-                style={{ background: "#E3000F", opacity: savingSlot ? 0.7 : 1 }}>
-                {savingSlot && <Loader size={14} className="animate-spin" />}
-                Add Slot
+
+            {/* Mode tabs */}
+            <div className="flex gap-2 mb-5 p-1 rounded-xl" style={{ background: isDark ? "#0A0A0A" : "#F0F2F5" }}>
+              <button onClick={() => setSlotMode("schedule")}
+                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all"
+                style={{ background: slotMode === "schedule" ? "#E3000F" : "transparent", color: slotMode === "schedule" ? "#FFFFFF" : colors.textMuted }}>
+                <Repeat size={15} /> Weekly Schedule
+              </button>
+              <button onClick={() => setSlotMode("manual")}
+                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all"
+                style={{ background: slotMode === "manual" ? "#E3000F" : "transparent", color: slotMode === "manual" ? "#FFFFFF" : colors.textMuted }}>
+                <CalendarDays size={15} /> Manual / Exception
               </button>
             </div>
+
+            {/* ── WEEKLY SCHEDULE ── */}
+            {slotMode === "schedule" && (
+              <div className="space-y-5">
+                <div className="p-3 rounded-lg text-sm" style={{ background: "rgba(227,0,15,0.08)", border: "1px solid rgba(227,0,15,0.2)", color: "#E3000F" }}>
+                  💡 Set your weekly schedule once — we'll generate all slots automatically!
+                </div>
+
+                {/* Generate for how many months */}
+                <div>
+                  <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Generate for</label>
+                  <div className="flex gap-2">
+                    {[1, 2, 3].map(m => (
+                      <button key={m} onClick={() => setGenerateMonths(m)}
+                        className="flex-1 py-2.5 rounded-xl text-sm font-medium transition-all"
+                        style={{ background: generateMonths === m ? "#E3000F" : "transparent", color: generateMonths === m ? "#FFFFFF" : colors.textMuted, border: `1px solid ${generateMonths === m ? "#E3000F" : colors.border}` }}>
+                        {m} {m === 1 ? "Month" : "Months"}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="text-xs mt-1.5" style={{ color: colors.textMuted }}>
+                    Until {new Date(new Date().setMonth(new Date().getMonth() + generateMonths)).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
+                  </p>
+                </div>
+
+                {/* ── QUICK PRESETS ── */}
+                <div>
+                  <p className="text-sm font-medium mb-2" style={{ color: colors.text }}>
+                    Step 1 — Pick a time preset
+                    <span className="ml-2 font-normal text-xs" style={{ color: colors.textMuted }}>(applies to all days)</span>
+                  </p>
+                  <div className="flex flex-wrap gap-2 mb-3">
+                    {TIME_PRESETS.map(preset => (
+                      <button key={preset.label} onClick={() => applyTimePreset(preset.times)}
+                        className="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+                        style={{ background: "rgba(227,0,15,0.08)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}
+                        onMouseEnter={e => (e.currentTarget.style.background = "rgba(227,0,15,0.15)")}
+                        onMouseLeave={e => (e.currentTarget.style.background = "rgba(227,0,15,0.08)")}>
+                        {preset.label}
+                      </button>
+                    ))}
+                    <button onClick={() => setSchedule({ ...EMPTY_SCHEDULE })}
+                      className="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+                      style={{ background: "transparent", color: colors.textMuted, border: `1px solid ${colors.border}` }}>
+                      🗑 Clear All
+                    </button>
+                  </div>
+
+                  <p className="text-sm font-medium mb-2" style={{ color: colors.text }}>
+                    Step 2 — Pick which days
+                  </p>
+                  <div className="flex flex-wrap gap-2 mb-4">
+                    {[
+                      { label: "📅 Every Day",   days: ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"] },
+                      { label: "💼 Weekdays",     days: ["Mon","Tue","Wed","Thu","Fri"] },
+                      { label: "🎉 Weekend",      days: ["Sat","Sun"] },
+                    ].map(preset => (
+                      <button key={preset.label} onClick={() => applyDayFilter(preset.days)}
+                        className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
+                        style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)", color: colors.textMuted, border: `1px solid ${colors.border}` }}
+                        onMouseEnter={e => { e.currentTarget.style.borderColor = "#E3000F"; e.currentTarget.style.color = "#E3000F"; }}
+                        onMouseLeave={e => { e.currentTarget.style.borderColor = colors.border; e.currentTarget.style.color = colors.textMuted; }}>
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <p className="text-sm font-medium mb-2" style={{ color: colors.text }}>
+                    Step 3 — Fine-tune (optional)
+                    <span className="ml-2 font-normal text-xs" style={{ color: colors.textMuted }}>tap individual times to add/remove</span>
+                  </p>
+
+                  {/* Day × Time grid */}
+                  <div className="space-y-2">
+                    {DAY_SHORT.map((dayKey, idx) => {
+                      const isActive = schedule[dayKey]?.length > 0;
+                      return (
+                        <div key={dayKey} className="rounded-xl p-3 transition-all"
+                          style={{ background: isActive ? "rgba(227,0,15,0.05)" : isDark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.02)", border: `1px solid ${isActive ? "rgba(227,0,15,0.2)" : colors.border}` }}>
+                          <div className="flex items-center gap-2 mb-2">
+                            <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: isActive ? "#E3000F" : colors.border }} />
+                            <span className="text-xs font-semibold w-20" style={{ color: isActive ? colors.text : colors.textMuted }}>{DAYS[idx]}</span>
+                            {isActive && (
+                              <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F" }}>
+                                {schedule[dayKey].length} slot{schedule[dayKey].length > 1 ? "s" : ""}
+                              </span>
+                            )}
+                            {isActive && (
+                              <button onClick={() => setSchedule(prev => ({ ...prev, [dayKey]: [] }))}
+                                className="ml-auto text-xs px-2 py-0.5 rounded"
+                                style={{ color: colors.textMuted, background: "transparent" }}>
+                                clear
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            {["06:00","07:00","08:00","09:00","10:00","11:00","12:00","13:00","14:00","15:00","16:00","17:00","18:00","19:00","20:00","21:00"].map(time => {
+                              const selected = schedule[dayKey]?.includes(time);
+                              return (
+                                <button key={time} onClick={() => toggleScheduleTime(dayKey, time)}
+                                  className="px-2 py-1 rounded-lg text-xs font-medium transition-all"
+                                  style={{ background: selected ? "#E3000F" : isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)", color: selected ? "#FFFFFF" : colors.textMuted, border: `1px solid ${selected ? "#E3000F" : colors.border}` }}>
+                                  {time}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Summary */}
+                {totalScheduleSlots > 0 && (
+                  <div className="p-4 rounded-xl" style={{ background: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)", border: `1px solid ${colors.border}` }}>
+                    <p className="text-sm font-semibold mb-2" style={{ color: colors.text }}>📋 Schedule Summary</p>
+                    {DAY_SHORT.map((day, idx) => schedule[day]?.length > 0 && (
+                      <p key={day} className="text-xs mb-0.5" style={{ color: colors.textMuted }}>
+                        <span className="font-medium" style={{ color: colors.text }}>{DAYS[idx]}:</span> {schedule[day].join("  ·  ")}
+                      </p>
+                    ))}
+                    <div className="mt-3 pt-3 border-t flex items-center justify-between" style={{ borderColor: colors.border }}>
+                      <span className="text-xs" style={{ color: colors.textMuted }}>Estimated total slots</span>
+                      <span className="text-sm font-bold" style={{ color: "#E3000F" }}>≈ {estimatedSlots} slots</span>
+                    </div>
+                  </div>
+                )}
+
+                {generateProgress && (
+                  <div className="p-3 rounded-lg text-sm text-center font-medium"
+                    style={{ background: "rgba(34,197,94,0.1)", border: "1px solid rgba(34,197,94,0.3)", color: "#22C55E" }}>
+                    {generateProgress}
+                  </div>
+                )}
+
+                <div className="flex gap-3">
+                  <button onClick={() => setShowSlotModal(false)} className="flex-1 py-3 rounded-xl text-sm font-medium"
+                    style={{ border: `1px solid ${colors.border}`, color: colors.textMuted, background: "transparent" }}>Cancel</button>
+                  <button onClick={handleGenerateSchedule} disabled={savingSlot || totalScheduleSlots === 0}
+                    className="flex-1 py-3 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2"
+                    style={{ background: totalScheduleSlots > 0 ? "#E3000F" : colors.border, opacity: savingSlot ? 0.7 : 1, cursor: totalScheduleSlots === 0 ? "not-allowed" : "pointer" }}>
+                    {savingSlot ? <><Loader size={14} className="animate-spin" />Generating...</> : <><RefreshCw size={14} />Generate {estimatedSlots > 0 ? `~${estimatedSlots}` : ""} Slots</>}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ── MANUAL MODE ── */}
+            {slotMode === "manual" && (
+              <div className="space-y-4">
+                <div className="p-3 rounded-lg text-sm" style={{ background: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)", border: `1px solid ${colors.border}`, color: colors.textMuted }}>
+                  Use this for special events, holidays, or one-time sessions.
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Date</label>
+                  <input type="date" value={slotForm.date} onChange={e => setSlotForm({ ...slotForm, date: e.target.value })}
+                    className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Start Time</label>
+                    <select value={slotForm.startTime} onChange={e => setSlotForm({ ...slotForm, startTime: e.target.value })}
+                      className="w-full rounded-xl px-3 py-3 text-sm outline-none" style={inputStyle}>
+                      {TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>End Time</label>
+                    <select value={slotForm.endTime} onChange={e => setSlotForm({ ...slotForm, endTime: e.target.value })}
+                      className="w-full rounded-xl px-3 py-3 text-sm outline-none" style={inputStyle}>
+                      {TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Available Spots</label>
+                  <input type="number" value={slotForm.availableSpots} onChange={e => setSlotForm({ ...slotForm, availableSpots: e.target.value })}
+                    placeholder={String(slotsService?.maxParticipants || 10)} className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
+                </div>
+                <div className="flex gap-3">
+                  <button onClick={() => setShowSlotModal(false)} className="flex-1 py-3 rounded-xl text-sm font-medium"
+                    style={{ border: `1px solid ${colors.border}`, color: colors.textMuted, background: "transparent" }}>Cancel</button>
+                  <button onClick={handleSaveManualSlot} disabled={savingSlot}
+                    className="flex-1 py-3 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2"
+                    style={{ background: "#E3000F", opacity: savingSlot ? 0.7 : 1 }}>
+                    {savingSlot && <Loader size={14} className="animate-spin" />}
+                    Add Slot
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
 
-      {/* Delete Confirm */}
+      {/* ── Delete Confirm ── */}
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.8)" }}>
           <div className="w-full max-w-sm rounded-2xl p-6" style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` }}>

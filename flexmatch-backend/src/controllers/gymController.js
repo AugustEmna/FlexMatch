@@ -247,7 +247,7 @@ const addTimeSlot = async (req, res, next) => {
   }
 };
 
-// ── GET /api/gyms/:id/services/:serviceId/timeslots ── Get timeslots
+// ── GET /api/gyms/:id/services/:serviceId/timeslots ── Get timeslots for a service
 const getTimeSlots = async (req, res, next) => {
   try {
     const { date } = req.query;
@@ -272,6 +272,35 @@ const getTimeSlots = async (req, res, next) => {
   }
 };
 
+// ── GET /api/gyms/:id/timeslots ── Get timeslots for a gym (optionally filtered by serviceId)
+const getGymTimeSlots = async (req, res, next) => {
+  try {
+    const { serviceId, date } = req.query;
+    let query = { gymId: req.params.id };
+
+    if (serviceId) {
+      query.serviceId = serviceId;
+    }
+
+    if (date) {
+      const start = new Date(date);
+      const end = new Date(date);
+      end.setDate(end.getDate() + 1);
+      query.date = { $gte: start, $lt: end };
+    }
+
+    const timeSlots = await TimeSlot.find(query).populate('serviceId', 'name type');
+
+    res.status(200).json({
+      success: true,
+      count: timeSlots.length,
+      timeSlots,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createGym,
   getMyGym,
@@ -284,4 +313,5 @@ module.exports = {
   deleteService,
   addTimeSlot,
   getTimeSlots,
+  getGymTimeSlots,
 };
