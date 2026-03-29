@@ -39,7 +39,7 @@ export function GymDetail() {
         const data = await gymsAPI.getGymById(id);
         const gymData = data.gym || data;
         setGym(gymData);
-        setServices(gymData.services || []);
+        setServices(data.services || gymData.services || []);
       } catch (err) {
         setError("Failed to load gym details.");
       } finally {
@@ -116,18 +116,6 @@ export function GymDetail() {
               {gym?.description && (
                 <p className="text-sm mt-3" style={{ color: "#A0A0A0" }}>{gym.description}</p>
               )}
-            </div>
-            <div className="flex flex-col gap-2 flex-shrink-0">
-              <button onClick={() => navigate(`/client/booking/${id}`)}
-                className="px-6 py-3 rounded-xl text-white font-semibold transition-all"
-                style={{ background: "#E3000F", boxShadow: "0 0 15px rgba(227,0,15,0.3)" }}
-                onMouseEnter={e => (e.currentTarget.style.transform = "translateY(-1px)")}
-                onMouseLeave={e => (e.currentTarget.style.transform = "translateY(0)")}>
-                Book Now
-              </button>
-              <div className="text-center text-xs" style={{ color: "#A0A0A0" }}>
-                From {services[0]?.price || "?"} DT/session
-              </div>
             </div>
           </div>
 
