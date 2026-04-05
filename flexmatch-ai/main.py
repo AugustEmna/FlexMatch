@@ -7,7 +7,14 @@ from dotenv import load_dotenv
 from typing import Optional
 # Import AI models
 from models.peak_hours import get_peak_hours
-from models.revenue_forecast import forecast_revenue
+try:
+    from models.revenue_forecast import forecast_revenue
+    REVENUE_FORECAST_AVAILABLE = True
+except ImportError:
+    REVENUE_FORECAST_AVAILABLE = False
+    def forecast_revenue(gym_id, periods=30):
+        return {"error": "Revenue forecast not available - prophet library not installed"}
+
 from models.recommendations import recommend_gyms
 from models.capacity_estimation import estimate_capacity
 from models.popular_classes import get_popular_classes

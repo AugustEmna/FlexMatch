@@ -14,7 +14,7 @@ def get_peak_hours(gym_id: str):
 
     # Get all timeslots for this gym
     timeslots = list(db.timeslots.find(
-        {"gymId": {"$oid": gym_id} if isinstance(gym_id, str) else gym_id},
+        {"gymId": gym_id},
         {"startTime": 1, "bookedSpots": 1, "availableSpots": 1, "date": 1}
     ))
 

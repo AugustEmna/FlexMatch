@@ -4,11 +4,14 @@ from datetime import datetime, timedelta
 from dotenv import load_dotenv
 import random
 import os
+import bcrypt
 from bson import ObjectId
 
 load_dotenv()
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch_test")
+SEED_PASSWORD = os.getenv("SEED_PASSWORD", "password123").encode("utf-8")
+PASSWORD_HASH = bcrypt.hashpw(SEED_PASSWORD, bcrypt.gensalt()).decode()
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch")
 
 # ── Tunisian Data ──
 TUNISIAN_CITIES = ["Tunis", "Sfax", "Sousse", "Bizerte", "Nabeul", "Monastir", "Gabès", "Le Kef"]
@@ -114,6 +117,10 @@ async def seed():
     await db.bookings.delete_many({"isSeedData": True})
     await db.payments.delete_many({"isSeedData": True})
 
+    # Remove any old generated test accounts that may already exist in flexmatch DB
+    existing_seed_emails = [f"gymowner{i+1}@flexmatch.tn" for i in range(15)] + [f"client{i+1}@flexmatch.tn" for i in range(100)]
+    await db.users.delete_many({"email": {"$in": existing_seed_emails}})
+
     # ── Create Gym Owners ──
     print("👤 Creating gym owners...")
     gym_owner_ids = []
@@ -123,7 +130,7 @@ async def seed():
         await db.users.insert_one({
             "_id": owner_id,
             "email": f"gymowner{i+1}@flexmatch.tn",
-            "passwordHash": "$2b$12$placeholder",
+            "passwordHash": PASSWORD_HASH,
             "role": "GYM_OWNER",
             "isVerified": True,
             "isActive": True,
@@ -220,7 +227,7 @@ async def seed():
         await db.users.insert_one({
             "_id": client_id,
             "email": f"client{i+1}@flexmatch.tn",
-            "passwordHash": "$2b$12$placeholder",
+            "passwordHash": PASSWORD_HASH,
             "role": "CLIENT",
             "isVerified": True,
             "isActive": True,
