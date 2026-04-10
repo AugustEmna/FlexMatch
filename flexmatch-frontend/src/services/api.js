@@ -77,6 +77,7 @@ export const gymsAPI = {
 // ========== BOOKINGS ==========
 export const bookingsAPI = {
   createBooking: (data) => api.post('/bookings', data),
+  createRecurringBooking: (data) => api.post('/bookings/recurring', data),
   getMyBookings: () => api.get('/bookings/my-bookings'),
   getGymBookings: () => api.get('/bookings/gym-bookings'),
   getBookingById: (id) => api.get(`/bookings/${id}`),

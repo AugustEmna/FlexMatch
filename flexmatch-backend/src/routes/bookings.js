@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const {
   createBooking,
+  createRecurringBooking,
   getMyBookings,
   getGymBookings,
   getBookingById,
@@ -17,6 +18,7 @@ router.use(protect);
 
 // Client routes
 router.post('/', restrictTo('CLIENT'), createBooking);
+router.post('/recurring', restrictTo('CLIENT'), createRecurringBooking);
 router.get('/my-bookings', restrictTo('CLIENT'), getMyBookings);
 router.get('/payment-history', restrictTo('CLIENT'), getPaymentHistory);
 

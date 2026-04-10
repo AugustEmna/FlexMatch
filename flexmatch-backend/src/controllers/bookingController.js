@@ -259,8 +259,119 @@ const getPaymentHistory = async (req, res, next) => {
   }
 };
 
+// ── POST /api/bookings/recurring ── Create recurring booking
+const createRecurringBooking = async (req, res, next) => {
+  try {
+    const { gymId, serviceId, slotId, duration } = req.body; // duration: '1m', '2m', '3m'
+
+    // Validate duration
+    const validDurations = { '1m': 1, '2m': 2, '3m': 3 };
+    if (!validDurations[duration]) {
+      return next(new AppError('Invalid duration. Use 1m, 2m, or 3m', 400));
+    }
+
+    // Check gym and service
+    const gym = await Gym.findById(gymId);
+    if (!gym) return next(new AppError('Gym not found', 404));
+
+    const service = await Service.findById(serviceId);
+    if (!service) return next(new AppError('Service not found', 404));
+
+    // Get the original slot
+    const originalSlot = await TimeSlot.findById(slotId);
+    if (!originalSlot) return next(new AppError('Time slot not found', 404));
+
+    // Calculate date range
+    const startDate = new Date(originalSlot.date);
+    const endDate = new Date(startDate);
+    endDate.setMonth(endDate.getMonth() + validDurations[duration]);
+
+    // Find all matching slots (same day of week, same time, same service)
+    const dayOfWeek = startDate.getDay();
+    
+    // Get all slots for this service in the date range
+    const allSlots = await TimeSlot.find({
+      serviceId,
+      date: { $gte: startDate, $lte: endDate },
+      startTime: originalSlot.startTime,
+      endTime: originalSlot.endTime,
+      status: 'ACTIVE',
+    });
+
+    // Filter to same day of week
+    const matchingSlots = allSlots.filter(slot => {
+      const slotDate = new Date(slot.date);
+      return slotDate.getDay() === dayOfWeek;
+    });
+
+    if (matchingSlots.length === 0) {
+      return next(new AppError('No matching slots available for the selected duration', 400));
+    }
+
+    // Check which slots user already booked
+    const existingBookings = await Booking.find({
+      clientId: req.user.id,
+      slotId: { $in: matchingSlots.map(s => s._id) },
+      status: { $nin: ['CANCELLED'] },
+    });
+    const bookedSlotIds = existingBookings.map(b => b.slotId.toString());
+
+    // Filter out slots that are full or already booked
+    const availableSlots = matchingSlots.filter(slot => 
+      slot.bookedSpots < slot.availableSpots && 
+      !bookedSlotIds.includes(slot._id.toString())
+    );
+
+    if (availableSlots.length === 0) {
+      return next(new AppError('All matching slots are already booked or full', 400));
+    }
+
+    // Create bookings for all available slots
+    const bookings = [];
+    const payments = [];
+    let totalPrice = 0;
+
+    for (const slot of availableSlots) {
+      const booking = await Booking.create({
+        clientId: req.user.id,
+        gymId,
+        serviceId,
+        slotId: slot._id,
+        totalPrice: service.price,
+        isRecurring: true,
+        recurringGroupId: `${req.user.id}-${serviceId}-${Date.now()}`,
+      });
+
+      slot.bookedSpots += 1;
+      await slot.save();
+
+      const payment = await Payment.create({
+        bookingId: booking._id,
+        clientId: req.user.id,
+        gymId,
+        amount: service.price,
+      });
+
+      bookings.push(booking);
+      payments.push(payment);
+      totalPrice += service.price;
+    }
+
+    res.status(201).json({
+      success: true,
+      message: `Created ${bookings.length} recurring bookings`,
+      count: bookings.length,
+      totalPrice,
+      bookings,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createBooking,
+  createRecurringBooking,
   getMyBookings,
   getGymBookings,
   getBookingById,
