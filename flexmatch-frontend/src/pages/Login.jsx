@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Mail, AlertCircle, Loader } from "lucide-react";
+import { Eye, EyeOff, Mail, AlertCircle, Loader, Google } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
 import { authAPI } from "../services/api.js";
 
@@ -344,6 +344,84 @@ export function Login() {
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [googleReady, setGoogleReady] = useState(false);
+
+  useEffect(() => {
+    const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
+    if (!clientId) return;
+
+    const initializeGoogle = () => {
+      if (window.google?.accounts?.id) {
+        window.google.accounts.id.initialize({
+          client_id: clientId,
+          callback: handleGoogleCredentialResponse,
+          ux_mode: "popup",
+        });
+
+        const container = document.getElementById("google-signin-button");
+        if (container) {
+          container.innerHTML = "";
+          window.google.accounts.id.renderButton(container, {
+            theme: "outline",
+            size: "large",
+            width: "100%",
+            shape: "rectangular",
+            text: "signin_with",
+            logo_alignment: "left",
+          });
+        }
+
+        setGoogleReady(true);
+      }
+    };
+
+    const existingScript = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+    if (existingScript) {
+      initializeGoogle();
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://accounts.google.com/gsi/client";
+    script.async = true;
+    script.defer = true;
+    script.onload = initializeGoogle;
+    document.body.appendChild(script);
+  }, []);
+
+  const handleGoogleCredentialResponse = async (credentialResponse) => {
+    if (!credentialResponse?.credential) {
+      setError("Google authentication failed. Please try again.");
+      return;
+    }
+
+    setError("");
+    setLoading(true);
+    try {
+      const response = await authAPI.google(credentialResponse.credential);
+      localStorage.setItem("flexmatch_token", response.token);
+      localStorage.setItem("flexmatch_user", JSON.stringify(response.user));
+
+      if (response.requiresRoleSelection) {
+        navigate("/select-role", { state: { email: response.user.email } });
+        return;
+      }
+
+      const role = response.user?.role;
+      if (role === "GYM_OWNER") {
+        navigate("/owner/dashboard");
+      } else if (role === "ADMIN") {
+        navigate("/admin/dashboard");
+      } else {
+        navigate("/client/dashboard");
+      }
+    } catch (err) {
+      console.error("Google Login error:", err);
+      setError(err?.message || err?.error || "Google login failed. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -407,6 +485,21 @@ export function Login() {
               <p>{error}</p>
             </div>
           )}
+
+          <div className="mb-4">
+            <div id="google-signin-button" />
+            {!googleReady && (
+              <button
+                type="button"
+                onClick={() => setError("Google sign-in is loading. Please wait.")}
+                disabled={loading}
+                className="login-submit"
+                style={{ background: "#4285F4" }}
+              >
+                <Google size={16} /> Sign in with Google
+              </button>
+            )}
+          </div>
 
           <form className="login-form" onSubmit={handleLogin}>
             {/* Email */}

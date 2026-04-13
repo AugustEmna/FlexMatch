@@ -50,6 +50,7 @@ export const authAPI = {
   selectRole: (email, role) => api.post('/auth/select-role', { email, role }),
   setupProfile: (data) => api.post('/auth/setup-profile', data),
   login: (data) => api.post('/auth/login', data),
+  google: (idToken) => api.post('/auth/google', { idToken }),
   forgotPassword: (data) => api.post('/auth/forgot-password', data),
   resetPassword: (data) => api.post('/auth/reset-password', data),
   updateProfile: (data) => api.put('/client/profile', data),
