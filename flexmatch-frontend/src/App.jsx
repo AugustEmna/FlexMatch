@@ -21,6 +21,8 @@ import { Notifications } from "./pages/Notifications.jsx";
 import { OwnerProfile } from "./pages/OwnerProfile.jsx";
 import { AdminLogin } from "./pages/AdminLogin.jsx";
 import { AdminDashboard } from "./pages/AdminDashboard.jsx";
+import { PrivacyPolicy } from "./pages/PrivacyPolicy.jsx";
+import { TermsOfService } from "./pages/TermsOfService.jsx";
 
 function App() {
   return (
@@ -29,6 +31,10 @@ function App() {
         <Routes>
           {/* Default redirect */}
           <Route path="/" element={<Navigate to="/login" replace />} />
+
+          {/* Public pages */}
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-of-service" element={<TermsOfService />} />
 
           {/* Auth flow */}
           <Route path="/login" element={<Login />} />

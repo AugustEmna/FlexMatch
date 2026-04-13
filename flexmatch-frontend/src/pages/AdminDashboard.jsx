@@ -42,6 +42,8 @@ export function AdminDashboard() {
   const [searchGyms, setSearchGyms] = useState("");
   const [searchClients, setSearchClients] = useState("");
   const [loading, setLoading] = useState(true);
+  const [user, setUser] = useState(null);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const [stats, setStats] = useState(null);
   const [gymsList, setGymsList] = useState([]);
@@ -51,6 +53,11 @@ export function AdminDashboard() {
   const [pieData, setPieData] = useState([]);
 
   const c = colors;
+
+  useEffect(() => {
+    const storedUser = localStorage.getItem("flexmatch_user");
+    if (storedUser) setUser(JSON.parse(storedUser));
+  }, []);
 
   useEffect(() => { fetchAll(); }, []);
 
@@ -171,9 +178,9 @@ export function AdminDashboard() {
 
   return (
     <div className="flex min-h-screen" style={{ background: c.bg }}>
-      <Sidebar role="admin" />
+      <Sidebar role="admin" isOpen={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} user={user} />
 
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <div className="flex-1 flex flex-col overflow-hidden" style={{ marginLeft: window.innerWidth >= 768 ? (sidebarOpen ? "224px" : "64px") : "0" }}>
         <header className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0"
           style={{ background: c.headerBg, borderColor: c.border, backdropFilter: "blur(12px)" }}>
           <div>

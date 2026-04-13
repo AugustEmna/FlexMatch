@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Search, MapPin, Star, Calendar, Clock, Bell,
-  Grid3x3, Map as MapIcon, Navigation, Sun, Moon, LogOut, Loader,
+  Grid3x3, Map as MapIcon, Navigation, Sun, Moon, LogOut, Loader, Menu,
   X, Sparkles, ChevronRight, Filter, Flame, ArrowRight, Zap,
 } from "lucide-react";
+import { Sidebar } from "../components/layout/Sidebar.jsx";
 import { AIChat } from "../components/AIChat.jsx";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
 import { useTheme } from "../contexts/ThemeContext.jsx";
@@ -63,6 +64,7 @@ export function ClientDashboard() {
   const navigate = useNavigate();
   const { colors, toggleTheme, isDark } = useTheme();
 
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [viewMode, setViewMode] = useState("grid");
   const [searchQuery, setSearchQuery] = useState("");
   const [mapSearch, setMapSearch] = useState("");
@@ -182,7 +184,10 @@ export function ClientDashboard() {
   );
 
   return (
-    <div className="min-h-screen" style={{ background: colors.bg }}>
+    <div className="flex min-h-screen" style={{ background: colors.bg }}>
+      <Sidebar role="client" isOpen={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} user={user} />
+      
+      <div className="flex-1 flex flex-col overflow-hidden" style={{ marginLeft: window.innerWidth >= 768 ? (sidebarOpen ? "224px" : "64px") : "0" }}>
       <style>{`
         @keyframes pulse{0%{transform:translate(-50%,-50%) scale(1);opacity:.6}100%{transform:translate(-50%,-50%) scale(2.5);opacity:0}}
         .leaflet-popup-content-wrapper{background:rgba(12,12,12,0.98)!important;border:1px solid rgba(227,0,15,0.25)!important;border-radius:14px!important;box-shadow:0 16px 40px rgba(0,0,0,.6)!important;padding:0!important}
@@ -232,20 +237,25 @@ export function ClientDashboard() {
         }
       `}</style>
 
-      {/* ── NAVBAR ── */}
-      <nav className="sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b"
-        style={{ background: isDark ? "rgba(8,8,8,0.95)" : "rgba(255,255,255,0.97)", borderColor: colors.border, backdropFilter: "blur(20px)" }}>
-        <div className="flex items-center gap-2 cursor-pointer" onClick={() => navigate("/")}>
-          <img src={logoImg} alt="FlexMatch" className="w-7 h-7 object-contain" style={{ filter: "drop-shadow(0 0 6px rgba(227,0,15,0.4))" }} />
-          <span className="font-bold text-sm" style={{ color: colors.text }}>FlexMatch</span>
-        </div>
-        <div className="flex items-center gap-1">
-          <button onClick={toggleTheme} className="w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{ color: colors.textMuted }}>{isDark ? <Sun size={15} /> : <Moon size={15} />}</button>
-          <button onClick={() => navigate("/client/notifications")} className="relative w-8 h-8 rounded-lg flex items-center justify-center"
-            style={{ color: colors.textMuted }}>
-            <Bell size={15} />
-            {unreadCount > 0 && <div className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full flex items-center justify-center text-white" style={{ background: "#E3000F", fontSize: "8px" }}>{unreadCount}</div>}
+        {/* ── NAVBAR ── */}
+        <nav className="sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b"
+          style={{ background: isDark ? "rgba(8,8,8,0.95)" : "rgba(255,255,255,0.97)", borderColor: colors.border, backdropFilter: "blur(20px)" }}>
+          <div className="flex items-center gap-2">
+            <button onClick={() => setSidebarOpen(!sidebarOpen)} className="md:hidden flex items-center justify-center text-lg" style={{ color: colors.textMuted }}>
+              {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+            <div onClick={() => navigate("/")} className="flex items-center gap-2 cursor-pointer flex-1 md:flex-none">
+              <img src={logoImg} alt="FlexMatch" className="w-7 h-7 object-contain" style={{ filter: "drop-shadow(0 0 6px rgba(227,0,15,0.4))" }} />
+              <span className="font-bold text-sm" style={{ color: colors.text }}>FlexMatch</span>
+            </div>
+          </div>
+          <div className="flex items-center gap-1">
+            <button onClick={toggleTheme} className="w-8 h-8 rounded-lg flex items-center justify-center"
+              style={{ color: colors.textMuted }}>{isDark ? <Sun size={15} /> : <Moon size={15} />}</button>
+            <button onClick={() => navigate("/client/notifications")} className="relative w-8 h-8 rounded-lg flex items-center justify-center"
+              style={{ color: colors.textMuted }}>
+              <Bell size={15} />
+              {unreadCount > 0 && <div className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full flex items-center justify-center text-white" style={{ background: "#E3000F", fontSize: "8px" }}>{unreadCount}</div>}
           </button>
           <div className="flex items-center gap-2 pl-2 border-l cursor-pointer" style={{ borderColor: colors.border }} onClick={() => navigate("/client/profile")}>
             <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0" style={{ background: "#E3000F" }}>{getUserInitials()}</div>
@@ -588,6 +598,7 @@ export function ClientDashboard() {
         )}
       </div>
       <AIChat />
+      </div>
     </div>
   );
 }

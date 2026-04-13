@@ -508,7 +508,30 @@ export function Register() {
             <label className="reg-checkbox-row">
               <input type="checkbox" required />
               <span>
-                I agree to the <span className="reg-link">Terms of Service</span> and <span className="reg-link">Privacy Policy</span>
+                I agree to the{" "}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    navigate("/terms-of-service");
+                  }}
+                  style={{ background: "none", border: "none", color: "#E3000F", cursor: "pointer", padding: 0, textDecoration: "underline", font: "inherit" }}
+                >
+                  Terms of Service
+                </button>
+                {" "}and{" "}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    navigate("/privacy-policy");
+                  }}
+                  style={{ background: "none", border: "none", color: "#E3000F", cursor: "pointer", padding: 0, textDecoration: "underline", font: "inherit" }}
+                >
+                  Privacy Policy
+                </button>
               </span>
             </label>
 

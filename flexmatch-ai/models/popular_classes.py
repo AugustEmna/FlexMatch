@@ -1,21 +1,23 @@
 import pandas as pd
 import numpy as np
 from pymongo import MongoClient
+from bson import ObjectId
 from dotenv import load_dotenv
 from datetime import datetime, timedelta
 import os
 
 load_dotenv()
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch_test")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch")
 
 def get_popular_classes(gym_id):
     client = MongoClient(MONGO_URI)
     db = client.get_default_database()
 
     # Get all completed/confirmed bookings for this gym
+    gym_object_id = ObjectId(gym_id) if isinstance(gym_id, str) else gym_id
     bookings = list(db.bookings.find(
-        {"gymId": gym_id, "status": {"$in": ["COMPLETED", "CONFIRMED"]}},
+        {"gymId": gym_object_id, "status": {"$in": ["COMPLETED", "CONFIRMED"]}},
         {"serviceId": 1, "createdAt": 1}
     ))
 

@@ -324,7 +324,87 @@ const logout = async (req, res, next) => {
   }
 };
 
+// ── POST /api/auth/google ──
+const googleAuth = async (req, res, next) => {
+  try {
+    const { idToken } = req.body;
+    if (!idToken) return next(new AppError('ID token is required', 400));
+
+    const { OAuth2Client } = require('google-auth-library');
+    const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+    const ticket = await client.verifyIdToken({
+      idToken,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+    const { email, given_name, family_name, picture } = payload;
+
+    let user = await User.findOne({ email });
+
+    if (!user) {
+      // Create new user from Google data
+      user = await User.create({
+        email,
+        firstName: given_name || '',
+        lastName: family_name || '',
+        profilePhoto: picture || '',
+        isVerified: true, // Google-verified
+        passwordHash: Math.random().toString(36), // Dummy password for OAuth users
+      });
+    } else if (!user.isVerified) {
+      // Verify existing unverified user
+      user.isVerified = true;
+      user.firstName = given_name || user.firstName;
+      user.lastName = family_name || user.lastName;
+      user.profilePhoto = picture || user.profilePhoto;
+      await user.save();
+    }
+
+    // If user doesn't have a role yet, return partial token for role selection
+    if (!user.role) {
+      const token = generateToken(user._id, null);
+      return res.status(200).json({
+        success: true,
+        message: 'Select a role to continue',
+        token,
+        requiresRoleSelection: true,
+        user: {
+          id: user._id,
+          email: user.email,
+          firstName: user.firstName,
+          lastName: user.lastName,
+          profilePhoto: user.profilePhoto,
+        },
+      });
+    }
+
+    // User has role, full login
+    const token = generateToken(user._id, user.role);
+    const refreshToken = generateRefreshToken(user._id);
+
+    res.status(200).json({
+      success: true,
+      message: 'Google login successful',
+      token,
+      refreshToken,
+      user: {
+        id: user._id,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        email: user.email,
+        role: user.role,
+        profilePhoto: user.profilePhoto,
+      },
+    });
+  } catch (error) {
+    console.error('Google auth error:', error);
+    next(new AppError('Google authentication failed', 401));
+  }
+};
+
 module.exports = {
   register, verifyOTP, resendOTP, selectRole,
-  setupProfile, login, forgotPassword, resetPassword, logout,
+  setupProfile, login, forgotPassword, resetPassword, logout, googleAuth,
 };

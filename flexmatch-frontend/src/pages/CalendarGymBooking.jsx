@@ -1,42 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Search, ChevronDown, Bell, CheckCircle, XCircle, Clock, Eye, Calendar, User, Sparkles, AlertTriangle, DollarSign } from "lucide-react";
 import { Sidebar } from "../components/layout/Sidebar.jsx";
 import { AIChat } from "../components/AIChat.jsx";
 import { useTheme } from "../contexts/ThemeContext.jsx";
+import { bookingsAPI, paymentsAPI } from "../services/api.js";
 
 const RESERVATIONS_BG = "https://images.unsplash.com/photo-1637681241471-de08fe750e94?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxkYXJrJTIwY29uY3JldGUlMjB0ZXh0dXJlJTIwY2FyYm9uJTIwZmliZXIlMjBmaXRuZXNzfGVufDF8fHx8MTc3MTUzNzY1MXww&ixlib=rb-4.1.0&q=80&w=1080";
 
-// ── Will come from GET /api/bookings/gym-bookings ──
-const initialBookings = [
-  { id: "B-001", client: "Sara Trabelsi", clientEmail: "sara@gmail.com", service: "Yoga Class", serviceType: "Group", date: "18 Feb 2026", time: "10:00 AM", duration: 45, amount: 45, status: "PENDING", avatar: "S", cancelReason: null },
-  { id: "B-002", client: "Ahmed Ben Ali", clientEmail: "ahmed@gmail.com", service: "CrossFit HIIT", serviceType: "Group", date: "18 Feb 2026", time: "06:00 AM", duration: 60, amount: 55, status: "CONFIRMED", avatar: "A", cancelReason: null },
-  { id: "B-003", client: "Amira Khalil", clientEmail: "amira@gmail.com", service: "Personal Training", serviceType: "1-on-1", date: "17 Feb 2026", time: "17:00 PM", duration: 60, amount: 120, status: "CANCELLED", avatar: "A", cancelReason: "Cancelled by client" },
-  { id: "B-004", client: "Mohamed Jemaa", clientEmail: "med@gmail.com", service: "Boxing Training", serviceType: "1-on-1", date: "17 Feb 2026", time: "09:00 AM", duration: 60, amount: 80, status: "COMPLETED", avatar: "M", cancelReason: null },
-  { id: "B-005", client: "Karim Ben Salem", clientEmail: "karim@gmail.com", service: "Yoga Class", serviceType: "Group", date: "16 Feb 2026", time: "10:00 AM", duration: 45, amount: 45, status: "CONFIRMED", avatar: "K", cancelReason: null },
-  { id: "B-006", client: "Nour Trabelsi", clientEmail: "nour@gmail.com", service: "CrossFit HIIT", serviceType: "Group", date: "16 Feb 2026", time: "07:00 AM", duration: 55, amount: 55, status: "PENDING", avatar: "N", cancelReason: null },
-  { id: "B-007", client: "Youssef Ahmed", clientEmail: "youssef@gmail.com", service: "Swimming", serviceType: "Group", date: "15 Feb 2026", time: "14:00 PM", duration: 45, amount: 40, status: "COMPLETED", avatar: "Y", cancelReason: null },
-  { id: "B-008", client: "Rim Mansouri", clientEmail: "rim@gmail.com", service: "Personal Training", serviceType: "1-on-1", date: "15 Feb 2026", time: "11:00 AM", duration: 60, amount: 120, status: "CANCELLED", avatar: "R", cancelReason: "Cancelled by client" },
-];
-
-// ── Will come from GET /api/bookings/payment-history ──
-const paymentHistory = [
-  { id: "PMT-001", bookingId: "B-004", client: "Mohamed Jemaa", amount: 80, status: "PAID", date: "17 Feb 2026" },
-  { id: "PMT-002", bookingId: "B-007", client: "Youssef Ahmed", amount: 40, status: "PAID", date: "15 Feb 2026" },
-  { id: "PMT-003", bookingId: "B-003", client: "Amira Khalil", amount: 120, status: "REFUNDED", date: "17 Feb 2026" },
-  { id: "PMT-004", bookingId: "B-008", client: "Rim Mansouri", amount: 120, status: "REFUNDED", date: "15 Feb 2026" },
-];
-
-const statusConfig = {
-  PENDING: { label: "Pending", bg: "rgba(234,179,8,0.1)", color: "#EAB308", border: "rgba(234,179,8,0.3)", icon: <Clock size={12} /> },
-  CONFIRMED: { label: "Confirmed", bg: "rgba(34,197,94,0.1)", color: "#22C55E", border: "rgba(34,197,94,0.3)", icon: <CheckCircle size={12} /> },
-  CANCELLED: { label: "Cancelled", bg: "rgba(227,0,15,0.1)", color: "#E3000F", border: "rgba(227,0,15,0.3)", icon: <XCircle size={12} /> },
-  COMPLETED: { label: "Completed", bg: "rgba(160,160,160,0.1)", color: "#A0A0A0", border: "#2E2E2E", icon: <CheckCircle size={12} /> },
-};
-
-const paymentStatusConfig = {
-  PAID: { bg: "rgba(34,197,94,0.1)", color: "#22C55E", border: "rgba(34,197,94,0.3)" },
-  REFUNDED: { bg: "rgba(160,160,160,0.1)", color: "#A0A0A0", border: "#2E2E2E" },
-};
+const RESERVATIONS_BG = "https://images.unsplash.com/photo-1637681241471-de08fe750e94?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxkYXJrJTIwY29uY3JldGUlMjB0ZXh0dXJlJTIwY2FyYm9uJTIwZmliZXIlMjBmaXRuZXNzfGVufDF8fHx8MTc3MTUzNzY1MXww&ixlib=rb-4.1.0&q=80&w=1080";
 
 export function CalendarGymBooking() {
   const { colors, isDark } = useTheme();
@@ -44,10 +15,74 @@ export function CalendarGymBooking() {
   const [activeView, setActiveView] = useState("bookings"); // bookings | payments
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBooking, setSelectedBooking] = useState(null);
-  const [bookingList, setBookingList] = useState(initialBookings);
+  const [bookingList, setBookingList] = useState([]);
+  const [paymentHistory, setPaymentHistory] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [cancelModal, setCancelModal] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
   const [cancelTargetId, setCancelTargetId] = useState(null);
+
+  const statusConfig = {
+    PENDING: { label: "Pending", bg: "rgba(234,179,8,0.1)", color: "#EAB308", border: "rgba(234,179,8,0.3)", icon: <Clock size={12} /> },
+    CONFIRMED: { label: "Confirmed", bg: "rgba(34,197,94,0.1)", color: "#22C55E", border: "rgba(34,197,94,0.3)", icon: <CheckCircle size={12} /> },
+    CANCELLED: { label: "Cancelled", bg: "rgba(227,0,15,0.1)", color: "#E3000F", border: "rgba(227,0,15,0.3)", icon: <XCircle size={12} /> },
+    COMPLETED: { label: "Completed", bg: "rgba(160,160,160,0.1)", color: "#A0A0A0", border: "#2E2E2E", icon: <CheckCircle size={12} /> },
+  };
+
+  const paymentStatusConfig = {
+    PAID: { bg: "rgba(34,197,94,0.1)", color: "#22C55E", border: "rgba(34,197,94,0.3)" },
+    REFUNDED: { bg: "rgba(160,160,160,0.1)", color: "#A0A0A0", border: "#2E2E2E" },
+  };
+
+  // Fetch bookings and payment history
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        setLoading(true);
+        const [bookingsRes, paymentsRes] = await Promise.all([
+          bookingsAPI.getGymBookings(),
+          paymentsAPI.getGymPaymentHistory()
+        ]);
+
+        // Transform bookings data to match frontend format
+        const transformedBookings = bookingsRes.bookings.map(booking => ({
+          id: booking._id,
+          client: `${booking.clientId.firstName} ${booking.clientId.lastName}`,
+          clientEmail: booking.clientId.email,
+          service: booking.serviceId.name,
+          serviceType: booking.serviceId.type,
+          date: new Date(booking.slotId.date).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+          time: booking.slotId.startTime,
+          duration: booking.serviceId.duration,
+          amount: booking.totalPrice,
+          status: booking.status,
+          avatar: booking.clientId.firstName.charAt(0).toUpperCase(),
+          cancelReason: booking.cancelReason || null,
+        }));
+
+        // Transform payments data to match frontend format
+        const transformedPayments = paymentsRes.payments.map(payment => ({
+          id: payment._id,
+          bookingId: payment.bookingId._id,
+          client: `${payment.clientId.firstName} ${payment.clientId.lastName}`,
+          amount: payment.amount,
+          status: payment.status,
+          date: new Date(payment.createdAt).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }),
+        }));
+
+        setBookingList(transformedBookings);
+        setPaymentHistory(transformedPayments);
+      } catch (err) {
+        setError(err.message || 'Failed to fetch data');
+        console.error('Error fetching gym bookings:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchData();
+  }, []);
 
   const filteredBookings = bookingList.filter(b => {
     if (activeTab !== "ALL" && b.status !== activeTab) return false;
@@ -56,28 +91,46 @@ export function CalendarGymBooking() {
     return true;
   });
 
-  // ── Will call PATCH /api/bookings/:id/confirm ──
-  const handleConfirm = (id) => {
-    setBookingList(prev => prev.map(b => b.id === id ? { ...b, status: "CONFIRMED" } : b));
-    if (selectedBooking?.id === id) setSelectedBooking(prev => ({ ...prev, status: "CONFIRMED" }));
+  // ── PATCH /api/bookings/:id/confirm ──
+  const handleConfirm = async (id) => {
+    try {
+      await bookingsAPI.confirmBooking(id);
+      setBookingList(prev => prev.map(b => b.id === id ? { ...b, status: "CONFIRMED" } : b));
+      if (selectedBooking?.id === id) setSelectedBooking(prev => ({ ...prev, status: "CONFIRMED" }));
+    } catch (err) {
+      setError(err.message || 'Failed to confirm booking');
+      console.error('Error confirming booking:', err);
+    }
   };
 
-  // ── Will call PATCH /api/bookings/:id/complete ──
-  const handleComplete = (id) => {
-    setBookingList(prev => prev.map(b => b.id === id ? { ...b, status: "COMPLETED" } : b));
-    if (selectedBooking?.id === id) setSelectedBooking(prev => ({ ...prev, status: "COMPLETED" }));
+  // ── PATCH /api/bookings/:id/complete ──
+  const handleComplete = async (id) => {
+    try {
+      await bookingsAPI.completeBooking(id);
+      setBookingList(prev => prev.map(b => b.id === id ? { ...b, status: "COMPLETED" } : b));
+      if (selectedBooking?.id === id) setSelectedBooking(prev => ({ ...prev, status: "COMPLETED" }));
+    } catch (err) {
+      setError(err.message || 'Failed to complete booking');
+      console.error('Error completing booking:', err);
+    }
   };
 
-  // ── Will call PATCH /api/bookings/:id/cancel ──
-  const handleCancel = () => {
+  // ── PATCH /api/bookings/:id/cancel-by-owner ──
+  const handleCancel = async () => {
     if (!cancelReason.trim()) return;
-    setBookingList(prev => prev.map(b =>
-      b.id === cancelTargetId ? { ...b, status: "CANCELLED", cancelReason } : b
-    ));
-    if (selectedBooking?.id === cancelTargetId) setSelectedBooking(prev => ({ ...prev, status: "CANCELLED", cancelReason }));
-    setCancelModal(false);
-    setCancelReason("");
-    setCancelTargetId(null);
+    try {
+      await bookingsAPI.cancelBookingByOwner(cancelTargetId, cancelReason);
+      setBookingList(prev => prev.map(b =>
+        b.id === cancelTargetId ? { ...b, status: "CANCELLED", cancelReason } : b
+      ));
+      if (selectedBooking?.id === cancelTargetId) setSelectedBooking(prev => ({ ...prev, status: "CANCELLED", cancelReason }));
+      setCancelModal(false);
+      setCancelReason("");
+      setCancelTargetId(null);
+    } catch (err) {
+      setError(err.message || 'Failed to cancel booking');
+      console.error('Error cancelling booking:', err);
+    }
   };
 
   const openCancelModal = (id) => {
@@ -137,6 +190,28 @@ export function CalendarGymBooking() {
         </header>
 
         <main className="flex-1 overflow-y-auto p-6 space-y-5">
+          {/* Error Display */}
+          {error && (
+            <div className="p-4 rounded-xl border"
+              style={{ background: "rgba(227,0,15,0.06)", borderColor: "rgba(227,0,15,0.15)", color: "#E3000F" }}>
+              <div className="flex items-center gap-2">
+                <AlertTriangle size={16} />
+                <span className="font-medium">Error:</span>
+                <span>{error}</span>
+                <button onClick={() => setError(null)} className="ml-auto text-sm underline">Dismiss</button>
+              </div>
+            </div>
+          )}
+
+          {/* Loading State */}
+          {loading ? (
+            <div className="flex items-center justify-center py-20">
+              <div className="text-center">
+                <div className="w-8 h-8 border-2 border-t-transparent rounded-full animate-spin mx-auto mb-3" style={{ borderColor: "#E3000F", borderTopColor: "transparent" }} />
+                <p style={{ color: colors.textMuted }}>Loading reservations...</p>
+              </div>
+            </div>
+          ) : (
           {/* Stats */}
           <div className="grid grid-cols-4 gap-4">
             {stats.map(stat => (
@@ -397,6 +472,7 @@ export function CalendarGymBooking() {
                 </tbody>
               </table>
             </div>
+          )}
           )}
         </main>
       </div>

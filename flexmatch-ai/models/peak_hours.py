@@ -1,20 +1,22 @@
 import pandas as pd
 import numpy as np
 from pymongo import MongoClient
+from bson import ObjectId
 from dotenv import load_dotenv
 import os
 
 load_dotenv()
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch_test")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch")
 
 def get_peak_hours(gym_id: str):
     client = MongoClient(MONGO_URI)
     db = client.get_default_database()
 
     # Get all timeslots for this gym
+    gym_object_id = ObjectId(gym_id) if isinstance(gym_id, str) else gym_id
     timeslots = list(db.timeslots.find(
-        {"gymId": {"$oid": gym_id} if isinstance(gym_id, str) else gym_id},
+        {"gymId": gym_object_id},
         {"startTime": 1, "bookedSpots": 1, "availableSpots": 1, "date": 1}
     ))
 

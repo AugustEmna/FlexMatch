@@ -8,7 +8,7 @@ import os
 
 load_dotenv()
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch_test")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch")
 
 FITNESS_GOAL_SERVICES = {
     "Lose weight":          ["Zumba", "CrossFit", "Spinning", "Swimming", "Aqua Aerobics"],

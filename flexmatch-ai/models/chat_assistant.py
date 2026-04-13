@@ -8,7 +8,7 @@ import json
 
 load_dotenv()
 
-MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch_test")
+MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
 
 # Initialize Groq client

@@ -1,7 +1,6 @@
 import { useState, useRef, useEffect } from "react";
 import { MessageCircle, X, Send, Loader, Sparkles, Minimize2 } from "lucide-react";
-
-const GROQ_ENDPOINT = "http://localhost:8000/ai/chat";
+import api from "../services/api";
 
 export function AIChat() {
   const [open, setOpen] = useState(false);
@@ -35,17 +34,8 @@ export function AIChat() {
 
     try {
       const user = JSON.parse(localStorage.getItem("flexmatch_user") || "{}");
-      const res = await fetch(GROQ_ENDPOINT, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: text,
-          client_id: user._id || user.id || null,
-        }),
-      });
-
-      const data = await res.json();
-      const reply = data.response || data.message || "Sorry, I couldn't process that.";
+      const response = await api.ai.chat(text, user._id || user.id || null);
+      const reply = response.data.response || response.data.message || "Sorry, I couldn't process that.";
       setMessages(prev => [...prev, { role: "assistant", content: reply }]);
     } catch {
       setMessages(prev => [...prev, {

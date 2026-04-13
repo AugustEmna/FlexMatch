@@ -244,72 +244,120 @@ async def seed():
         if not services:
             continue
 
-        for day_offset in range(180):
-            date = datetime.now() - timedelta(days=day_offset)
+        # Create memberships first (longer-term bookings)
+        membership_services = [s for s in services if s["type"] == "MEMBERSHIP"]
+        if membership_services:
+            # Each gym gets some membership clients
+            membership_clients = random.sample(client_ids, random.randint(5, 15))
+            for client_id in membership_clients:
+                membership = random.choice(membership_services)
+                # Create membership booking for 1-3 months
+                membership_months = random.randint(1, 3)
+                start_date = random_date_in_past(90)
+                end_date = start_date + timedelta(days=30 * membership_months)
 
-            for hour in range(6, 23):
-                if random.random() > 0.3:
-                    continue
-
-                service = random.choice(services)
-                slot_id = ObjectId()
-
-                peak_weight = get_peak_weight(hour)
-                booked = int(service["maxParticipants"] * peak_weight * random.uniform(0.5, 1.2))
-                booked = min(booked, service["maxParticipants"])
-
-                await db.timeslots.insert_one({
-                    "_id": slot_id,
-                    "serviceId": service["id"],
+                booking_id = ObjectId()
+                await db.bookings.insert_one({
+                    "_id": booking_id,
+                    "clientId": client_id,
                     "gymId": gym_id,
-                    "date": date.replace(hour=hour, minute=0, second=0),
-                    "startTime": f"{hour:02d}:00",
-                    "endTime": f"{(hour+1):02d}:00",
-                    "availableSpots": service["maxParticipants"],
-                    "bookedSpots": booked,
+                    "serviceId": membership["id"],
+                    "status": "COMPLETED",
+                    "paymentStatus": "PAID",
+                    "totalPrice": membership["price"] * membership_months,
+                    "startDate": start_date,
+                    "endDate": end_date,
+                    "membershipMonths": membership_months,
                     "isSeedData": True,
-                    "createdAt": datetime.now(),
-                    "updatedAt": datetime.now(),
+                    "createdAt": start_date,
+                    "updatedAt": start_date,
                 })
 
-                bookers = random.sample(client_ids, min(booked, len(client_ids)))
-                for client_id in bookers:
-                    booking_id = ObjectId()
-                    status = random.choices(
-                        ["COMPLETED", "CONFIRMED", "CANCELLED"],
-                        weights=[0.7, 0.2, 0.1]
-                    )[0]
-                    payment_status = "PAID" if status == "COMPLETED" else "UNPAID"
+                # Create payment for membership
+                await db.payments.insert_one({
+                    "bookingId": booking_id,
+                    "clientId": client_id,
+                    "gymId": gym_id,
+                    "amount": membership["price"] * membership_months,
+                    "currency": "DT",
+                    "status": "PAID",
+                    "method": random.choice(["CASH", "STRIPE"]),
+                    "paidAt": start_date,
+                    "isSeedData": True,
+                    "createdAt": start_date,
+                    "updatedAt": start_date,
+                })
+                booking_count += 1
 
-                    await db.bookings.insert_one({
-                        "_id": booking_id,
-                        "clientId": client_id,
-                        "gymId": gym_id,
+        # Create class bookings (individual sessions)
+        class_services = [s for s in services if s["type"] in ["CLASS", "PERSONAL_TRAINING"]]
+        if class_services:
+            for day_offset in range(90):  # Last 3 months for classes
+                date = datetime.now() - timedelta(days=day_offset)
+
+                for hour in range(6, 23):
+                    if random.random() > 0.4:  # Less frequent class bookings
+                        continue
+
+                    service = random.choice(class_services)
+                    slot_id = ObjectId()
+
+                    peak_weight = get_peak_weight(hour)
+                    booked = int(service["maxParticipants"] * peak_weight * random.uniform(0.3, 0.8))
+                    booked = min(booked, service["maxParticipants"])
+
+                    await db.timeslots.insert_one({
+                        "_id": slot_id,
                         "serviceId": service["id"],
-                        "slotId": slot_id,
-                        "status": status,
-                        "paymentStatus": payment_status,
-                        "totalPrice": service["price"],
+                        "gymId": gym_id,
+                        "date": date.replace(hour=hour, minute=0, second=0),
+                        "startTime": f"{hour:02d}:00",
+                        "endTime": f"{(hour+1):02d}:00",
+                        "availableSpots": service["maxParticipants"],
+                        "bookedSpots": booked,
                         "isSeedData": True,
-                        "createdAt": date.replace(hour=hour),
-                        "updatedAt": date.replace(hour=hour),
+                        "createdAt": datetime.now(),
+                        "updatedAt": datetime.now(),
                     })
 
-                    if payment_status == "PAID":
-                        await db.payments.insert_one({
-                            "bookingId": booking_id,
+                    bookers = random.sample(client_ids, min(booked, len(client_ids)))
+                    for client_id in bookers:
+                        booking_id = ObjectId()
+                        status = random.choices(
+                            ["COMPLETED", "CONFIRMED", "CANCELLED"],
+                            weights=[0.7, 0.2, 0.1]
+                        )[0]
+                        payment_status = "PAID" if status == "COMPLETED" else "UNPAID"
+
+                        await db.bookings.insert_one({
+                            "_id": booking_id,
                             "clientId": client_id,
                             "gymId": gym_id,
-                            "amount": service["price"],
-                            "currency": "DT",
-                            "status": "PAID",
-                            "method": random.choice(["CASH", "STRIPE"]),
-                            "paidAt": date.replace(hour=hour),
+                            "serviceId": service["id"],
+                            "slotId": slot_id,
+                            "status": status,
+                            "paymentStatus": payment_status,
+                            "totalPrice": service["price"],
                             "isSeedData": True,
                             "createdAt": date.replace(hour=hour),
                             "updatedAt": date.replace(hour=hour),
                         })
-                        booking_count += 1
+
+                        if payment_status == "PAID":
+                            await db.payments.insert_one({
+                                "bookingId": booking_id,
+                                "clientId": client_id,
+                                "gymId": gym_id,
+                                "amount": service["price"],
+                                "currency": "DT",
+                                "status": "PAID",
+                                "method": random.choice(["CASH", "STRIPE"]),
+                                "paidAt": date.replace(hour=hour),
+                                "isSeedData": True,
+                                "createdAt": date.replace(hour=hour),
+                                "updatedAt": date.replace(hour=hour),
+                            })
+                            booking_count += 1
 
     print(f"✅ Seed complete!")
     print(f"   👤 15 gym owners")
@@ -317,7 +365,9 @@ async def seed():
     print(f"   🏊 Sicca Fitness Le Kef has swimming pool services")
     print(f"   🎯 {len(service_ids)} services")
     print(f"   👥 100 clients")
-    print(f"   💰 ~{booking_count} paid bookings over 6 months")
+    print(f"   � ~{booking_count} bookings (memberships + classes)")
+    print(f"   📅 Memberships: 1-3 months duration")
+    print(f"   🏃 Classes: Individual sessions over 3 months")
 
     client.close()
 

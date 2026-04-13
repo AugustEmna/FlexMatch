@@ -70,8 +70,8 @@ export const gymsAPI = {
   deleteService: (gymId, serviceId) => api.delete(`/gyms/${gymId}/services/${serviceId}`),
 
   addTimeSlot: (gymId, serviceId, data) => api.post(`/gyms/${gymId}/services/${serviceId}/timeslots`, data),
-  // ✅ FIXED — matches backend route + filters by serviceId
-  getTimeSlots: (gymId, serviceId) => api.get(`/gyms/${gymId}/timeslots`, { params: { serviceId } }),
+  // ✅ FIXED — matches backend route
+  getTimeSlots: (gymId, serviceId) => api.get(`/gyms/${gymId}/services/${serviceId}/timeslots`),
 };
 
 // ========== BOOKINGS ==========
@@ -80,8 +80,10 @@ export const bookingsAPI = {
   createRecurringBooking: (data) => api.post('/bookings/recurring', data),
   getMyBookings: () => api.get('/bookings/my-bookings'),
   getGymBookings: () => api.get('/bookings/gym-bookings'),
+  getGymPaymentHistory: () => api.get('/bookings/gym-payment-history'),
   getBookingById: (id) => api.get(`/bookings/${id}`),
   cancelBooking: (bookingId, reason) => api.patch(`/bookings/${bookingId}/cancel`, { cancelReason: reason }),
+  cancelBookingByOwner: (bookingId, reason) => api.patch(`/bookings/${bookingId}/cancel-by-owner`, { reason }),
   confirmBooking: (bookingId) => api.patch(`/bookings/${bookingId}/confirm`),
   completeBooking: (bookingId) => api.patch(`/bookings/${bookingId}/complete`),
 };
@@ -95,10 +97,12 @@ export const notificationsAPI = {
   deleteNotification: (id) => api.delete(`/notifications/${id}`),
 };
 
-// ========== CLIENT ==========
-export const clientAPI = {
-  getProfile: () => api.get('/client/profile'),
-  updateProfile: (data) => api.put('/client/profile', data),
+// ========== PAYMENTS ==========
+export const paymentsAPI = {
+  initiatePayment: (data) => api.post('/payments/initiate', data),
+  verifyPayment: (paymentId) => api.get(`/payments/verify/${paymentId}`),
+  getMyPaymentHistory: () => api.get('/payments/my-history'),
+  getGymPaymentHistory: () => api.get('/payments/gym-history'),
 };
 
 // ========== ADMIN ==========

@@ -27,6 +27,8 @@ import { AdminLogin } from "./pages/AdminLogin";
 import { AdminProfile } from "./pages/AdminProfile.jsx";
 import { ForgotPassword } from "./pages/ForgotPassword.jsx";
 import { ResetPassword } from "./pages/ResetPassword.jsx";
+import { PrivacyPolicy } from "./pages/PrivacyPolicy.jsx";
+import { TermsOfService } from "./pages/TermsOfService.jsx";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>
@@ -67,6 +69,10 @@ createRoot(document.getElementById("root")).render(
           <Route path="/admin" element={<AdminLogin />} />
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/profile" element={<AdminProfile />} />
+
+          {/* Legal Pages */}
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms-of-service" element={<TermsOfService />} />
 
           {/* Fallback */}
           <Route path="*" element={<Navigate to="/login" replace />} />

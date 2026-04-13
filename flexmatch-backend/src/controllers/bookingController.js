@@ -241,12 +241,80 @@ const completeBooking = async (req, res, next) => {
   }
 };
 
+// ── PATCH /api/bookings/:id/cancel-by-owner ── Cancel booking (gym owner)
+const cancelBookingByOwner = async (req, res, next) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) return next(new AppError('Booking not found', 404));
+
+    const gym = await Gym.findOne({ gymOwnerId: req.user.id });
+    if (!gym || gym._id.toString() !== booking.gymId.toString()) {
+      return next(new AppError('Not authorized to cancel this booking', 403));
+    }
+
+    if (booking.status === 'CANCELLED') {
+      return next(new AppError('Booking is already cancelled', 400));
+    }
+
+    if (booking.status === 'COMPLETED') {
+      return next(new AppError('Cannot cancel a completed booking', 400));
+    }
+
+    // Free the slot
+    const slot = await TimeSlot.findById(booking.slotId);
+    if (slot && slot.bookedSpots > 0) {
+      slot.bookedSpots -= 1;
+      await slot.save();
+    }
+
+    booking.status = 'CANCELLED';
+    booking.cancelledAt = new Date();
+    booking.cancelReason = req.body.reason || 'Cancelled by gym owner';
+    await booking.save();
+
+    // Update payment status to refunded
+    await Payment.findOneAndUpdate(
+      { bookingId: booking._id },
+      { status: 'REFUNDED' }
+    );
+
+    res.status(200).json({
+      success: true,
+      message: 'Booking cancelled successfully',
+      booking,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 // ── GET /api/bookings/payment-history ── Get client payment history
 const getPaymentHistory = async (req, res, next) => {
   try {
     const payments = await Payment.find({ clientId: req.user.id })
       .populate('bookingId')
       .populate('gymId', 'name address')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: payments.length,
+      payments,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+// ── GET /api/bookings/gym-payment-history ── Get gym owner payment history
+const getGymPaymentHistory = async (req, res, next) => {
+  try {
+    const gym = await Gym.findOne({ gymOwnerId: req.user.id });
+    if (!gym) return next(new AppError('No gym found for this owner', 404));
+
+    const payments = await Payment.find({ gymId: gym._id })
+      .populate('bookingId')
+      .populate('clientId', 'firstName lastName email')
       .sort({ createdAt: -1 });
 
     res.status(200).json({
@@ -378,5 +446,7 @@ module.exports = {
   cancelBooking,
   confirmBooking,
   completeBooking,
+  cancelBookingByOwner,
   getPaymentHistory,
+  getGymPaymentHistory,
 };

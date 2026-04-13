@@ -4,7 +4,7 @@ import { MapPin, Star, Users, Clock, ArrowLeft, Sparkles, Loader } from "lucide-
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { AIChat } from "../components/AIChat.jsx";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
-import { gymsAPI } from "../services/api.js";
+import { gymsAPI, aiAPI } from "../services/api.js";
 
 const GYM_HERO = "https://images.unsplash.com/photo-1668889995007-0ec1f4c9cb0c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBneW0lMjBmaXRuZXNzJTIwZGFyayUyMGludGVyaW9yfGVufDF8fHx8MTc3MTQ5ODEwNnww&ixlib=rb-4.1.0&q=80&w=1080";
 
@@ -18,12 +18,6 @@ const CustomTooltip = ({ active, payload, label }) => {
   );
 };
 
-const bestHoursData = [
-  { hour: "6AM", crowd: 20 }, { hour: "8AM", crowd: 70 }, { hour: "10AM", crowd: 45 },
-  { hour: "12PM", crowd: 80 }, { hour: "2PM", crowd: 35 }, { hour: "4PM", crowd: 55 },
-  { hour: "6PM", crowd: 95 }, { hour: "8PM", crowd: 65 }, { hour: "10PM", crowd: 25 },
-];
-
 export function GymDetail() {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -32,6 +26,7 @@ export function GymDetail() {
   const [services, setServices] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [bestHoursData, setBestHoursData] = useState([]);
 
   useEffect(() => {
     const fetchGym = async () => {
@@ -40,6 +35,25 @@ export function GymDetail() {
         const gymData = data.gym || data;
         setGym(gymData);
         setServices(gymData.services || []);
+
+        // Fetch AI peak hours data
+        try {
+          const peakHoursRes = await aiAPI.getPeakHours(id);
+          const hourlyData = peakHoursRes.hourly_predictions || [];
+          const chartData = hourlyData.map(h => ({
+            hour: h.hour.replace(':00', ''),
+            crowd: Math.round(h.predicted_occupancy * 100 / (gymData.capacity || 20))
+          }));
+          setBestHoursData(chartData);
+        } catch (aiErr) {
+          console.log("AI peak hours not available, using default data");
+          // Fallback to default data if AI fails
+          setBestHoursData([
+            { hour: "6AM", crowd: 20 }, { hour: "8AM", crowd: 70 }, { hour: "10AM", crowd: 45 },
+            { hour: "12PM", crowd: 80 }, { hour: "2PM", crowd: 35 }, { hour: "4PM", crowd: 55 },
+            { hour: "6PM", crowd: 95 }, { hour: "8PM", crowd: 65 }, { hour: "10PM", crowd: 25 },
+          ]);
+        }
       } catch (err) {
         setError("Failed to load gym details.");
       } finally {

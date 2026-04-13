@@ -158,16 +158,9 @@ export function OwnerDashboard() {
     <div className="flex min-h-screen" style={{ background: colors.bg }}>
       <style>{mobileStyles}</style>
 
-      {/* Mobile sidebar overlay */}
-      {sidebarOpen && (
-        <div className="fixed inset-0 z-50 flex">
-          <div className="flex-1" onClick={() => setSidebarOpen(false)} style={{ background: "rgba(0,0,0,0.5)" }} />
-        </div>
-      )}
+      <Sidebar role="owner" isOpen={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} user={user} />
 
-      <Sidebar role="owner" />
-
-      <div className="flex-1 flex flex-col overflow-hidden relative">
+      <div className="flex-1 flex flex-col overflow-hidden relative" style={{ marginLeft: window.innerWidth >= 768 ? (sidebarOpen ? "224px" : "64px") : "0" }}>
         {/* BG */}
         <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 0 }}>
           <img src={OWNER_BG} alt="" className="w-full h-full object-cover"
@@ -181,11 +174,16 @@ export function OwnerDashboard() {
         {/* Header */}
         <header className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0 relative z-10"
           style={{ background: isDark ? "rgba(10,10,10,0.85)" : "rgba(255,255,255,0.9)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
-          <div className="min-w-0">
-            <h1 className="font-bold text-lg leading-tight" style={{ color: colors.text }}>Dashboard</h1>
-            <p className="text-xs truncate" style={{ color: colors.textMuted, maxWidth: "200px" }}>
-              {gym ? `${gym.name} — ${gym.address?.city || ""}` : "Loading gym..."}
-            </p>
+          <div className="min-w-0 flex items-center gap-3">
+            <button onClick={() => setSidebarOpen(!sidebarOpen)} className="md:hidden flex items-center justify-center text-lg" style={{ color: colors.textMuted }}>
+              {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+            <div>
+              <h1 className="font-bold text-lg leading-tight" style={{ color: colors.text }}>Dashboard</h1>
+              <p className="text-xs truncate" style={{ color: colors.textMuted, maxWidth: "200px" }}>
+                {gym ? `${gym.name} — ${gym.address?.city || ""}` : "Loading gym..."}
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-2">
             {/* Search — hidden on mobile */}

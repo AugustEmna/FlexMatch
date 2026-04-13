@@ -328,14 +328,22 @@ const getStyles = (isDark) => {
 
   .fm-footer {
     border-top: 1px solid ${d ? "#151515" : "#E0E0E0"};
-    padding: 28px 56px; display: flex; align-items: center; justify-content: space-between;
+    padding: 60px 56px 40px; display: flex; flex-direction: column; gap: 40px;
     background: ${d ? "#080808" : "#F7F7F7"};
   }
-  .fm-footer-logo { display: flex; align-items: center; gap: 9px; font-family: 'Bebas Neue', sans-serif; font-size: 17px; letter-spacing: 3px; color: ${d ? "#FFF" : "#111"}; }
-  .fm-footer-logo img { width: 22px; height: 22px; filter: drop-shadow(0 0 5px rgba(255,26,46,0.35)); }
+  .fm-footer-top { display: grid; grid-template-columns: repeat(4, 1fr); gap: 40px; max-width: 1200px; margin: 0 auto; width: 100%; }
+  .fm-footer-col h4 { font-family: 'Barlow Condensed', sans-serif; font-size: 14px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; color: ${d ? "#FFF" : "#111"}; margin-bottom: 18px; }
+  .fm-footer-col a, .fm-footer-col button { display: block; font-size: 13px; color: ${d ? "#666" : "#888"}; text-decoration: none; margin-bottom: 10px; background: none; border: none; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: color 0.2s; }
+  .fm-footer-col a:hover, .fm-footer-col button:hover { color: #FF1A2E; }
+  .fm-footer-brand { display: flex; flex-direction: column; gap: 14px; }
+  .fm-footer-logo { display: flex; align-items: center; gap: 9px; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 3px; color: ${d ? "#FFF" : "#111"}; }
+  .fm-footer-logo img { width: 24px; height: 24px; filter: drop-shadow(0 0 5px rgba(255,26,46,0.35)); }
+  .fm-footer-desc { font-size: 13px; color: ${d ? "#555" : "#999"}; line-height: 1.6; }
+  .fm-footer-bottom { border-top: 1px solid ${d ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.08)"}; padding-top: 28px; display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto; width: 100%; }
   .fm-footer-copy { font-size: 12px; color: ${d ? "#444" : "#BBB"}; }
-  .fm-admin-btn { font-size: 11px; font-weight: 500; color: ${d ? "rgba(255,255,255,0.15)" : "rgba(0,0,0,0.2)"}; background: none; border: 1px solid ${d ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.07)"}; padding: 5px 13px; border-radius: 6px; cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif; }
-  .fm-admin-btn:hover { color: #FF1A2E; border-color: rgba(255,26,46,0.25); }
+  .fm-footer-bottom-links { display: flex; gap: 24px; }
+  .fm-footer-link { font-size: 12px; color: ${d ? "#666" : "#999"}; text-decoration: none; transition: color 0.2s; }
+  .fm-footer-link:hover { color: #FF1A2E; }
 
   @keyframes fadeUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
   @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-50%); } }
@@ -347,7 +355,10 @@ const getStyles = (isDark) => {
     .fm-section { padding: 72px 20px; }
     .fm-community { padding: 72px 20px; }
     .fm-cta-section { margin: 0 20px 60px; padding: 60px 24px; }
-    .fm-footer { padding: 24px 20px; flex-direction: column; gap: 14px; text-align: center; }
+    .fm-footer { padding: 48px 20px 32px; }
+    .fm-footer-top { grid-template-columns: 1fr; gap: 32px; }
+    .fm-footer-bottom { flex-direction: column; gap: 20px; text-align: center; }
+    .fm-footer-bottom-links { flex-wrap: wrap; justify-content: center; }
     .fm-hero-stats { flex-direction: column; }
     .fm-stat { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.07); }
     .fm-stat:last-child { border-bottom: none; }
@@ -523,12 +534,53 @@ export function Landing() {
 
       {/* FOOTER */}
       <footer className="fm-footer">
-        <div className="fm-footer-logo">
-          <img src={logoImg} alt="FlexMatch" />
-          <span>FlexMatch</span>
+        <div className="fm-footer-top">
+          {/* Brand */}
+          <div className="fm-footer-brand">
+            <div className="fm-footer-logo">
+              <img src={logoImg} alt="FlexMatch" />
+              <span>FlexMatch</span>
+            </div>
+            <p className="fm-footer-desc">AI-powered gym management platform connecting fitness enthusiasts across Tunisia.</p>
+          </div>
+
+          {/* Product */}
+          <div className="fm-footer-col">
+            <h4>Product</h4>
+            <button onClick={() => document.getElementById("features")?.scrollIntoView({ behavior: "smooth" })}>Features</button>
+            <button onClick={() => document.getElementById("how-it-works")?.scrollIntoView({ behavior: "smooth" })}>How it Works</button>
+            <button onClick={() => document.getElementById("community")?.scrollIntoView({ behavior: "smooth" })}>Community</button>
+            <button onClick={() => navigate("/admin")}>Admin Portal</button>
+          </div>
+
+          {/* Company */}
+          <div className="fm-footer-col">
+            <h4>Company</h4>
+            <a href="/privacy-policy">Privacy Policy</a>
+            <a href="/terms-of-service">Terms of Service</a>
+            <a href="mailto:support@flexmatch.tn">Contact Support</a>
+            <a href="mailto:legal@flexmatch.tn">Legal</a>
+          </div>
+
+          {/* Contact */}
+          <div className="fm-footer-col">
+            <h4>Get in Touch</h4>
+            <a href="tel:+21670123456">+216 (70) 123-456</a>
+            <a href="mailto:support@flexmatch.tn">support@flexmatch.tn</a>
+            <a href="https://instagram.com/flexmatch.tn" target="_blank" rel="noopener noreferrer">Instagram</a>
+            <a href="https://facebook.com/flexmatch.tn" target="_blank" rel="noopener noreferrer">Facebook</a>
+          </div>
         </div>
-        <span className="fm-footer-copy">© 2026 FlexMatch Tunisia. All rights reserved.</span>
-        <button className="fm-admin-btn" onClick={() => navigate("/admin")}>Admin Portal</button>
+
+        {/* Bottom */}
+        <div className="fm-footer-bottom">
+          <span className="fm-footer-copy">© 2026 FlexMatch Tunisia. All rights reserved.</span>
+          <div className="fm-footer-bottom-links">
+            <a href="/privacy-policy" className="fm-footer-link">Privacy</a>
+            <a href="/terms-of-service" className="fm-footer-link">Terms</a>
+            <a href="mailto:legal@flexmatch.tn" className="fm-footer-link">Legal</a>
+          </div>
+        </div>
       </footer>
     </div>
   );
