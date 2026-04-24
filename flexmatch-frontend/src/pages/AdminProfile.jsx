@@ -70,8 +70,8 @@ export function AdminProfile() {
   return (
     <div className="min-h-screen" style={{ background: colors.bg }}>
       {/* Header */}
-      <div className="flex items-center gap-3 px-6 py-4 border-b"
-        style={{ background: isDark ? "rgba(10,10,10,0.88)" : "rgba(255,255,255,0.92)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
+      <div className="flex items-center gap-3 px-5 border-b"
+        style={{ height: 56, background: isDark ? "rgba(10,10,10,0.88)" : "rgba(255,255,255,0.92)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
         <button onClick={() => navigate("/admin/dashboard")}
           className="w-9 h-9 rounded-lg flex items-center justify-center transition-all"
           style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` }}>

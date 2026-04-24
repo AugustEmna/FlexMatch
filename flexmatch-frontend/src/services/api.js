@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const API_URL = 'http://localhost:5000/api';
-const AI_URL = 'http://localhost:8000';
+const ASSIST_URL = 'http://localhost:8000';
 
 const api = axios.create({
   baseURL: API_URL,
@@ -9,8 +9,8 @@ const api = axios.create({
   withCredentials: true,
 });
 
-const aiApi = axios.create({
-  baseURL: AI_URL,
+const assistApi = axios.create({
+  baseURL: ASSIST_URL,
   headers: { 'Content-Type': 'application/json' },
 });
 
@@ -37,7 +37,7 @@ api.interceptors.response.use(
   }
 );
 
-aiApi.interceptors.response.use(
+assistApi.interceptors.response.use(
   (response) => response.data,
   (error) => Promise.reject(error.response?.data || error)
 );
@@ -120,14 +120,14 @@ export const adminAPI = {
   deleteUser: (id) => api.delete(`/admin/users/${id}`),
 };
 
-// ========== AI — goes directly to port 8000 ==========
-export const aiAPI = {
-  getPeakHours: (gymId) => aiApi.get(`/ai/peak-hours/${gymId}`),
-  getRevenueForecast: (gymId, periods = 30) => aiApi.get(`/ai/revenue-forecast/${gymId}`, { params: { periods } }),
-  getCapacity: (gymId) => aiApi.get(`/ai/capacity/${gymId}`),
-  getPopularClasses: (gymId) => aiApi.get(`/ai/popular-classes/${gymId}`),
-  getRecommendations: (clientId, topN = 5) => aiApi.get(`/ai/recommendations/${clientId}`, { params: { top_n: topN } }),
-  chat: (message, clientId) => aiApi.post('/ai/chat', { message, client_id: clientId }),
+// ========== Assist service — goes directly to port 8000 ==========
+export const assistAPI = {
+  getPeakHours: (gymId) => assistApi.get(`/ai/peak-hours/${gymId}`),
+  getRevenueForecast: (gymId, periods = 30) => assistApi.get(`/ai/revenue-forecast/${gymId}`, { params: { periods } }),
+  getCapacity: (gymId) => assistApi.get(`/ai/capacity/${gymId}`),
+  getPopularClasses: (gymId) => assistApi.get(`/ai/popular-classes/${gymId}`),
+  getRecommendations: (clientId, topN = 5) => assistApi.get(`/ai/recommendations/${clientId}`, { params: { top_n: topN } }),
+  chat: (message, clientId) => assistApi.post('/ai/chat', { message, client_id: clientId }),
 };
 
 export default api;

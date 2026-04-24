@@ -1,13 +1,13 @@
 import { useState, useRef, useEffect } from "react";
 import { MessageCircle, X, Send, Loader, Sparkles, Minimize2 } from "lucide-react";
-import api from "../services/api";
+import { assistAPI } from "../services/api";
 
-export function AIChat() {
+export function AssistChat() {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
       role: "assistant",
-      content: "Hi! I'm FlexMatch AI 💪 I can help you find gyms, check availability, and answer questions about services. How can I help?",
+      content: "Hi! I'm FlexMatch Assist. I can help you find gyms, check availability, and answer questions about services.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -34,13 +34,13 @@ export function AIChat() {
 
     try {
       const user = JSON.parse(localStorage.getItem("flexmatch_user") || "{}");
-      const response = await api.ai.chat(text, user._id || user.id || null);
-      const reply = response.data.response || response.data.message || "Sorry, I couldn't process that.";
+      const response = await assistAPI.chat(text, user._id || user.id || null);
+      const reply = response.response || response.message || "Sorry, I couldn't process that.";
       setMessages(prev => [...prev, { role: "assistant", content: reply }]);
     } catch {
       setMessages(prev => [...prev, {
         role: "assistant",
-        content: "I'm having trouble connecting right now. Make sure the AI server is running (`uvicorn main:app --reload`).",
+        content: "I'm having trouble connecting right now. Please check your connection and try again.",
       }]);
     } finally {
       setLoading(false);
@@ -68,17 +68,15 @@ export function AIChat() {
           onClick={() => setOpen(true)}
           className="fixed bottom-6 right-6 z-50 w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all"
           style={{ background: "#E3000F", boxShadow: "0 0 24px rgba(227,0,15,0.5)" }}
+          title="Open assistant"
           onMouseEnter={e => (e.currentTarget.style.transform = "scale(1.1)")}
-          onMouseLeave={e => (e.currentTarget.style.transform = "scale(1)")}>
+          onMouseLeave={e => (e.currentTarget.style.transform = "scale(1)")}> 
           <MessageCircle size={24} color="#FFFFFF" />
-          <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center"
-            style={{ background: "#22C55E", fontSize: "9px", color: "#fff", fontWeight: "bold" }}>
-            AI
-          </div>
+          <div className="absolute -top-1 -right-1 w-3 h-3 rounded-full"
+            style={{ background: "#22C55E", boxShadow: "0 0 0 6px rgba(34,197,94,0.2)" }} />
         </button>
       )}
 
-      {/* Chat window */}
       {open && (
         <div
           className="fixed bottom-6 right-6 z-50 flex flex-col rounded-2xl overflow-hidden shadow-2xl"
@@ -98,7 +96,7 @@ export function AIChat() {
                 <Sparkles size={14} style={{ color: "#E3000F" }} />
               </div>
               <div>
-                <div className="text-white text-sm font-semibold">FlexMatch AI</div>
+                <div className="text-white text-sm font-semibold">FlexMatch Assist</div>
                 <div className="flex items-center gap-1">
                   <div className="w-1.5 h-1.5 rounded-full" style={{ background: "#22C55E" }} />
                   <span className="text-xs" style={{ color: "#A0A0A0" }}>Online</span>
@@ -199,7 +197,7 @@ export function AIChat() {
               </button>
             </div>
             <p className="text-xs mt-2 text-center" style={{ color: "#444" }}>
-              Powered by FlexMatch AI · Groq
+              Powered by FlexMatch Support · Groq
             </p>
           </div>
         </div>

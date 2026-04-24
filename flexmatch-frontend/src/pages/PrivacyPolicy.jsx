@@ -46,7 +46,7 @@ Please read this Privacy Policy carefully. If you do not agree with our policies
 - **Payment Processing:** Processing payments through Flouci and other payment providers
 - **Personalization:** Customizing your experience, recommending gyms and fitness classes based on preferences
 - **Communication:** Sending transactional emails (booking confirmations, receipts), newsletters, and announcements
-- **AI Analytics:** Training machine learning models for popular class recommendations, peak hours analysis, and revenue forecasting (done on aggregated, anonymized data)
+- **Advanced Analytics:** Training models for popular class recommendations, peak hours analysis, and revenue forecasting (done on aggregated, anonymized data)
 - **Improvement:** Analyzing usage patterns to enhance features and fix bugs
 - **Safety and Security:** Detecting fraud, preventing abuse, and protecting user accounts
 - **Legal Compliance:** Meeting regulatory requirements in Tunisia and other jurisdictions

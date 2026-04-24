@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Building2, Users, MapPin, Phone, AlertCircle, Loader, Camera } from "lucide-react";
+import { Building2, Users, MapPin, Phone, AlertCircle, Loader, Camera, Sun, Moon } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
+import { useTheme } from "../contexts/ThemeContext.jsx";
 import { authAPI } from "../services/api.js";
 
 const logoImg = "/logo.png";
@@ -11,19 +12,24 @@ const TUNISIAN_CITIES = ["Tunis", "Sfax", "Sousse", "Monastir", "Bizerte", "Nabe
 const FITNESS_GOALS = ["Weight Loss", "Muscle Gain", "Cardio Fitness", "Flexibility", "Athletic Performance", "General Health"];
 const GYM_SERVICES = ["Gym", "Boxing", "Yoga", "Swimming", "CrossFit", "Spinning", "Pilates", "Sauna"];
 
-const inputStyle = { background: "#0A0A0A", border: "1px solid #2E2E2E", color: "#FFFFFF" };
+const getInputStyle = (isDark) => ({
+  background: isDark ? "#0A0A0A" : "#F8FAFC",
+  border: `1px solid ${isDark ? "#2E2E2E" : "#D5DEE9"}`,
+  color: isDark ? "#FFFFFF" : "#0F172A",
+});
 
-function InputField({ label, placeholder, type = "text", icon, value, onChange, disabled }) {
+function InputField({ label, placeholder, type = "text", icon, value, onChange, disabled, isDark }) {
+  const inputStyle = getInputStyle(isDark);
   return (
     <div>
-      <label className="block text-sm font-medium mb-2 text-white">{label}</label>
+      <label className="block text-sm font-medium mb-2" style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}>{label}</label>
       <div className="relative">
-        {icon && <div className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#A0A0A0" }}>{icon}</div>}
+        {icon && <div className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: isDark ? "#A0A0A0" : "#64748B" }}>{icon}</div>}
         <input type={type} placeholder={placeholder} value={value} onChange={onChange} disabled={disabled}
           className="w-full rounded-xl py-3 text-sm outline-none transition-all"
           style={{ ...inputStyle, paddingLeft: icon ? "40px" : "16px", paddingRight: "16px" }}
           onFocus={e => (e.target.style.borderColor = "#E3000F")}
-          onBlur={e => (e.target.style.borderColor = "#2E2E2E")} />
+          onBlur={e => (e.target.style.borderColor = isDark ? "#2E2E2E" : "#D5DEE9")} />
       </div>
     </div>
   );
@@ -31,6 +37,7 @@ function InputField({ label, placeholder, type = "text", icon, value, onChange, 
 
 export function ProfileSetup() {
   const navigate = useNavigate();
+  const { isDark, toggleTheme } = useTheme();
   const location = useLocation();
   const email = location.state?.email || "";
   const roleFromState = location.state?.role || "";
@@ -114,24 +121,31 @@ export function ProfileSetup() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden" style={{ background: "#0A0A0A" }}>
+    <div className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden" style={{ background: isDark ? "#0A0A0A" : "#F4F6FA" }}>
       <div className="absolute inset-0">
         <ImageWithFallback src={AUTH_BG} alt="" className="w-full h-full object-cover"
-          style={{ filter: "blur(10px) brightness(0.25)", transform: "scale(1.05)" }} />
-        <div className="absolute inset-0" style={{ background: "rgba(10,10,10,0.7)" }} />
+          style={{ filter: isDark ? "blur(10px) brightness(0.25)" : "blur(10px) brightness(0.6) saturate(0.85)", transform: "scale(1.05)" }} />
+        <div className="absolute inset-0" style={{ background: isDark ? "rgba(10,10,10,0.7)" : "rgba(244,246,250,0.78)" }} />
       </div>
+      <button
+        onClick={toggleTheme}
+        className="absolute top-5 right-5 z-20 w-9 h-9 rounded-lg flex items-center justify-center transition-all"
+        style={{ background: isDark ? "rgba(26,26,26,0.9)" : "rgba(255,255,255,0.95)", border: `1px solid ${isDark ? "#2E2E2E" : "#D5DEE9"}`, color: isDark ? "#A0A0A0" : "#64748B", backdropFilter: "blur(8px)" }}
+      >
+        {isDark ? <Sun size={16} /> : <Moon size={16} />}
+      </button>
 
       <div className="w-full max-w-lg relative z-10">
         <div className="text-center mb-8">
           <img src={logoImg} alt="FlexMatch" className="w-12 h-12 object-contain mx-auto mb-4"
             style={{ filter: "drop-shadow(0 0 12px rgba(227,0,15,0.4))" }} />
-          <h2 className="text-white text-2xl font-bold mb-2">Complete your profile</h2>
-          <p className="text-sm" style={{ color: "#A0A0A0" }}>
-            Welcome {displayName && <span className="text-white font-medium">{displayName}</span>}! Just a few more details.
+          <h2 className="text-2xl font-bold mb-2" style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}>Complete your profile</h2>
+          <p className="text-sm" style={{ color: isDark ? "#A0A0A0" : "#64748B" }}>
+            Welcome {displayName && <span style={{ color: isDark ? "#FFFFFF" : "#0F172A", fontWeight: 600 }}>{displayName}</span>}! Just a few more details.
           </p>
         </div>
 
-        <div className="rounded-2xl p-8" style={{ background: "rgba(26,26,26,0.95)", border: "1px solid #2E2E2E", backdropFilter: "blur(12px)" }}>
+        <div className="rounded-2xl p-8" style={{ background: isDark ? "rgba(26,26,26,0.95)" : "rgba(255,255,255,0.95)", border: `1px solid ${isDark ? "#2E2E2E" : "#DCE3EE"}`, backdropFilter: "blur(12px)" }}>
           {/* Steps */}
           <div className="flex items-center gap-2 mb-6">
             {["Account Info", "OTP Verify", "Role", "Profile"].map((step, i) => (
@@ -165,77 +179,77 @@ export function ProfileSetup() {
           <div className="flex justify-center mb-6">
             <div className="relative">
               <div className="w-20 h-20 rounded-full overflow-hidden flex items-center justify-center cursor-pointer"
-                style={{ background: "#1A1A1A", border: "2px solid #2E2E2E" }}
+                style={{ background: isDark ? "#1A1A1A" : "#F8FAFC", border: `2px solid ${isDark ? "#2E2E2E" : "#D5DEE9"}` }}
                 onClick={() => fileInputRef.current?.click()}>
                 {photoPreview ? (
                   <img src={photoPreview} alt="Profile" className="w-full h-full object-cover" />
                 ) : (
-                  <div className="text-white text-2xl font-bold">
+                  <div className="text-2xl font-bold" style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}>
                     {storedUser.firstName?.[0] || "?"}
                   </div>
                 )}
               </div>
               <button type="button" onClick={() => fileInputRef.current?.click()}
                 className="absolute bottom-0 right-0 w-7 h-7 rounded-full flex items-center justify-center"
-                style={{ background: "#E3000F", border: "2px solid #0A0A0A" }}>
+                style={{ background: "#E3000F", border: `2px solid ${isDark ? "#0A0A0A" : "#FFFFFF"}` }}>
                 <Camera size={13} color="white" />
               </button>
               <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoChange} />
             </div>
           </div>
-          <p className="text-center text-xs mb-6" style={{ color: "#A0A0A0" }}>Tap to upload profile photo (optional)</p>
+          <p className="text-center text-xs mb-6" style={{ color: isDark ? "#A0A0A0" : "#64748B" }}>Tap to upload profile photo (optional)</p>
 
           {/* Client form */}
           {activeRole === "client" ? (
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <InputField label="Weight (kg)" placeholder="75" type="number" value={clientForm.weight} disabled={loading}
-                  onChange={e => setClientForm({ ...clientForm, weight: e.target.value })} />
+                  onChange={e => setClientForm({ ...clientForm, weight: e.target.value })} isDark={isDark} />
                 <InputField label="Height (cm)" placeholder="175" type="number" value={clientForm.height} disabled={loading}
-                  onChange={e => setClientForm({ ...clientForm, height: e.target.value })} />
+                  onChange={e => setClientForm({ ...clientForm, height: e.target.value })} isDark={isDark} />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2 text-white">Fitness Goals</label>
+                <label className="block text-sm font-medium mb-2" style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}>Fitness Goals</label>
                 <div className="flex flex-wrap gap-2">
                   {FITNESS_GOALS.map(goal => (
                     <button key={goal} type="button" onClick={() => toggleGoal(goal)} disabled={loading}
                       className="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
-                      style={{ border: `1px solid ${selectedGoals.includes(goal) ? "#E3000F" : "#2E2E2E"}`, color: selectedGoals.includes(goal) ? "#E3000F" : "#A0A0A0", background: selectedGoals.includes(goal) ? "rgba(227,0,15,0.1)" : "transparent" }}>
+                      style={{ border: `1px solid ${selectedGoals.includes(goal) ? "#E3000F" : (isDark ? "#2E2E2E" : "#D5DEE9")}`, color: selectedGoals.includes(goal) ? "#E3000F" : (isDark ? "#A0A0A0" : "#64748B"), background: selectedGoals.includes(goal) ? "rgba(227,0,15,0.1)" : "transparent" }}>
                       {goal}
                     </button>
                   ))}
                 </div>
               </div>
               <InputField label="Bio (optional)" placeholder="Tell us about yourself..." value={clientForm.bio} disabled={loading}
-                onChange={e => setClientForm({ ...clientForm, bio: e.target.value })} />
+                onChange={e => setClientForm({ ...clientForm, bio: e.target.value })} isDark={isDark} />
             </div>
           ) : (
             /* Owner form */
             <div className="space-y-4">
               <InputField label="Gym Name *" placeholder="e.g. EliteSport Center" value={ownerForm.gymName} disabled={loading}
-                onChange={e => setOwnerForm({ ...ownerForm, gymName: e.target.value })} />
+                onChange={e => setOwnerForm({ ...ownerForm, gymName: e.target.value })} isDark={isDark} />
               <InputField label="Address" placeholder="Street address" icon={<MapPin size={16} />} value={ownerForm.address} disabled={loading}
-                onChange={e => setOwnerForm({ ...ownerForm, address: e.target.value })} />
+                onChange={e => setOwnerForm({ ...ownerForm, address: e.target.value })} isDark={isDark} />
               <InputField label="Contact Phone" placeholder="+216 XX XXX XXX" icon={<Phone size={16} />} value={ownerForm.phone} disabled={loading}
-                onChange={e => setOwnerForm({ ...ownerForm, phone: e.target.value })} />
+                onChange={e => setOwnerForm({ ...ownerForm, phone: e.target.value })} isDark={isDark} />
               <div>
-                <label className="block text-sm font-medium mb-2 text-white">City *</label>
+                <label className="block text-sm font-medium mb-2" style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}>City *</label>
                 <select value={ownerForm.city} onChange={e => setOwnerForm({ ...ownerForm, city: e.target.value })} disabled={loading}
                   className="w-full rounded-xl px-4 py-3 text-sm outline-none"
-                  style={{ background: "#0A0A0A", border: "1px solid #2E2E2E", color: ownerForm.city ? "#FFFFFF" : "#A0A0A0" }}
+                  style={{ background: isDark ? "#0A0A0A" : "#F8FAFC", border: `1px solid ${isDark ? "#2E2E2E" : "#D5DEE9"}`, color: ownerForm.city ? (isDark ? "#FFFFFF" : "#0F172A") : (isDark ? "#A0A0A0" : "#64748B") }}
                   onFocus={e => (e.target.style.borderColor = "#E3000F")}
-                  onBlur={e => (e.target.style.borderColor = "#2E2E2E")}>
+                  onBlur={e => (e.target.style.borderColor = isDark ? "#2E2E2E" : "#D5DEE9")}>
                   <option value="">Select City</option>
                   {TUNISIAN_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
                 </select>
               </div>
               <div>
-                <label className="block text-sm font-medium mb-2 text-white">Services Offered</label>
+                <label className="block text-sm font-medium mb-2" style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}>Services Offered</label>
                 <div className="flex flex-wrap gap-2">
                   {GYM_SERVICES.map(s => (
                     <button key={s} type="button" onClick={() => toggleService(s)} disabled={loading}
                       className="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
-                      style={{ border: `1px solid ${selectedServices.includes(s) ? "#E3000F" : "#2E2E2E"}`, color: selectedServices.includes(s) ? "#E3000F" : "#A0A0A0", background: selectedServices.includes(s) ? "rgba(227,0,15,0.1)" : "transparent" }}>
+                      style={{ border: `1px solid ${selectedServices.includes(s) ? "#E3000F" : (isDark ? "#2E2E2E" : "#D5DEE9")}`, color: selectedServices.includes(s) ? "#E3000F" : (isDark ? "#A0A0A0" : "#64748B"), background: selectedServices.includes(s) ? "rgba(227,0,15,0.1)" : "transparent" }}>
                       {s}
                     </button>
                   ))}
@@ -249,10 +263,10 @@ export function ProfileSetup() {
             style={{ background: "#E3000F", boxShadow: "0 0 20px rgba(227,0,15,0.3)", opacity: loading ? 0.7 : 1 }}
             onMouseEnter={e => !loading && (e.currentTarget.style.transform = "translateY(-1px)")}
             onMouseLeave={e => (e.currentTarget.style.transform = "translateY(0)")}>
-            {loading ? <><Loader size={16} className="animate-spin" />Saving...</> : "Enter FlexMatch 🚀"}
+            {loading ? <><Loader size={16} className="animate-spin" />Saving...</> : "Enter FlexMatch"}
           </button>
 
-          <p className="text-center text-xs mt-4" style={{ color: "#666" }}>
+          <p className="text-center text-xs mt-4" style={{ color: isDark ? "#666" : "#64748B" }}>
             You can update these details later from your profile
           </p>
         </div>

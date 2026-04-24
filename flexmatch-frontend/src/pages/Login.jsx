@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Mail, AlertCircle, Loader, Google } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, Mail, AlertCircle, Loader, Sun, Moon } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
+import { useTheme } from "../contexts/ThemeContext.jsx";
 import { authAPI } from "../services/api.js";
 
 const logoImg = "/logo.png";
 const AUTH_BG = "https://images.unsplash.com/photo-1700784795176-7ff886439d79?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhdGhsZXRlJTIwc2lsaG91ZXR0ZSUyMGd5bSUyMGRhcmslMjBkcmFtYXRpYyUyMGxpZ2h0aW5nfGVufDF8fHx8MTc3MTUzNzY1Mnww&ixlib=rb-4.1.0&q=80&w=1080";
 
-const styles = `
+const getStyles = (isDark) => `
   .login-root {
     min-height: 100vh;
     display: flex;
@@ -16,7 +17,7 @@ const styles = `
     padding: 16px;
     position: relative;
     overflow: hidden;
-    background: #0A0A0A;
+    background: ${isDark ? "#0A0A0A" : "#F4F6FA"};
   }
 
   .login-bg {
@@ -28,14 +29,14 @@ const styles = `
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: blur(10px) brightness(0.25);
+    filter: ${isDark ? "blur(10px) brightness(0.25)" : "blur(10px) brightness(0.6) saturate(0.85)"};
     transform: scale(1.05);
   }
 
   .login-bg-overlay {
     position: absolute;
     inset: 0;
-    background: rgba(10,10,10,0.7);
+    background: ${isDark ? "rgba(10,10,10,0.7)" : "rgba(244,246,250,0.78)"};
   }
 
   .login-glow {
@@ -48,7 +49,7 @@ const styles = `
     border-radius: 50%;
     pointer-events: none;
     z-index: 0;
-    background: radial-gradient(circle, rgba(227,0,15,0.08) 0%, transparent 70%);
+    background: radial-gradient(circle, rgba(227,0,15,${isDark ? "0.08" : "0.1"}) 0%, transparent 70%);
   }
 
   .login-container {
@@ -78,13 +79,13 @@ const styles = `
   }
 
   .login-logo span {
-    color: white;
+    color: ${isDark ? "white" : "#121826"};
     font-size: 22px;
     font-weight: 700;
   }
 
   .login-subtitle {
-    color: #A0A0A0;
+    color: ${isDark ? "#A0A0A0" : "#64748B"};
     font-size: 13px;
     margin-top: 10px;
   }
@@ -92,8 +93,8 @@ const styles = `
   .login-card {
     border-radius: 20px;
     padding: 28px;
-    background: rgba(26,26,26,0.95);
-    border: 1px solid #2E2E2E;
+    background: ${isDark ? "rgba(26,26,26,0.95)" : "rgba(255,255,255,0.95)"};
+    border: 1px solid ${isDark ? "#2E2E2E" : "#DCE3EE"};
     backdrop-filter: blur(12px);
   }
 
@@ -124,7 +125,7 @@ const styles = `
     font-size: 13px;
     font-weight: 500;
     margin-bottom: 8px;
-    color: white;
+    color: ${isDark ? "white" : "#0F172A"};
   }
 
   .login-input-wrap {
@@ -136,7 +137,7 @@ const styles = `
     left: 12px;
     top: 50%;
     transform: translateY(-50%);
-    color: #A0A0A0;
+    color: ${isDark ? "#A0A0A0" : "#64748B"};
   }
 
   .login-input {
@@ -146,9 +147,9 @@ const styles = `
     font-size: 14px;
     outline: none;
     transition: border-color 0.2s;
-    background: #111111;
-    border: 1px solid #2E2E2E;
-    color: #FFFFFF;
+    background: ${isDark ? "#111111" : "#F8FAFC"};
+    border: 1px solid ${isDark ? "#2E2E2E" : "#D5DEE9"};
+    color: ${isDark ? "#FFFFFF" : "#0F172A"};
     -webkit-appearance: none;
   }
 
@@ -166,7 +167,7 @@ const styles = `
     right: 12px;
     top: 50%;
     transform: translateY(-50%);
-    color: #A0A0A0;
+    color: ${isDark ? "#A0A0A0" : "#64748B"};
     background: none;
     border: none;
     cursor: pointer;
@@ -245,8 +246,8 @@ const styles = `
     margin-top: 16px;
     border-radius: 14px;
     padding: 16px;
-    background: rgba(17,17,17,0.95);
-    border: 1px solid #2E2E2E;
+    background: ${isDark ? "rgba(17,17,17,0.95)" : "rgba(255,255,255,0.94)"};
+    border: 1px solid ${isDark ? "#2E2E2E" : "#DCE3EE"};
     backdrop-filter: blur(8px);
   }
 
@@ -254,7 +255,7 @@ const styles = `
     font-size: 12px;
     text-align: center;
     margin-bottom: 10px;
-    color: #A0A0A0;
+    color: ${isDark ? "#A0A0A0" : "#64748B"};
   }
 
   .login-demo-grid {
@@ -270,8 +271,8 @@ const styles = `
     font-weight: 500;
     cursor: pointer;
     transition: all 0.2s;
-    border: 1px solid #2E2E2E;
-    color: #A0A0A0;
+    border: 1px solid ${isDark ? "#2E2E2E" : "#D5DEE9"};
+    color: ${isDark ? "#A0A0A0" : "#64748B"};
     background: transparent;
   }
 
@@ -339,6 +340,7 @@ const styles = `
 
 export function Login() {
   const navigate = useNavigate();
+  const { isDark, toggleTheme } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPass, setShowPass] = useState(false);
@@ -458,7 +460,7 @@ export function Login() {
 
   return (
     <div className="login-root">
-      <style>{styles}</style>
+      <style>{getStyles(isDark)}</style>
 
       <div className="login-bg">
         <ImageWithFallback src={AUTH_BG} alt="" />
@@ -466,6 +468,13 @@ export function Login() {
       </div>
 
       <div className="login-glow" />
+      <button
+        onClick={toggleTheme}
+        className="absolute top-5 right-5 z-20 w-9 h-9 rounded-lg flex items-center justify-center transition-all"
+        style={{ background: isDark ? "rgba(26,26,26,0.9)" : "rgba(255,255,255,0.95)", border: `1px solid ${isDark ? "#2E2E2E" : "#D5DEE9"}`, color: isDark ? "#A0A0A0" : "#64748B", backdropFilter: "blur(8px)" }}
+      >
+        {isDark ? <Sun size={16} /> : <Moon size={16} />}
+      </button>
 
       <div className="login-container">
         {/* Header */}
@@ -496,7 +505,7 @@ export function Login() {
                 className="login-submit"
                 style={{ background: "#4285F4" }}
               >
-                <Google size={16} /> Sign in with Google
+                <ArrowRight size={16} /> Sign in with Google
               </button>
             )}
           </div>

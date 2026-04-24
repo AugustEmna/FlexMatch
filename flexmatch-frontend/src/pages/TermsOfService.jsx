@@ -17,11 +17,8 @@ FlexMatch reserves the right to modify these Terms of Service at any time withou
     {
       id: "description",
       title: "2. Service Description",
-      content: `FlexMatch is an AI-powered gym management platform that allows:
-- Clients to discover gyms, book fitness classes, and manage their bookings
-- Gym owners to manage their facilities, services, and members
-- Administrators to oversee the platform
-
+      content: `FlexMatch is a professional gym management platform that allows:
+- Athletes to discover gyms, book fitness classes, and manage their bookings
 The Service is provided on an "as-is" basis without warranties or conditions of any kind. We reserve the right to modify, suspend, or discontinue the Service at any time.`
     },
     {
@@ -123,21 +120,21 @@ FlexMatch is not responsible for disputes between gym owners and clients beyond 
 Clients who violate these terms may be banned from the gym or platform.`
     },
     {
-      id: "ai",
-      title: "8. AI Analytics and Services",
-      content: `FlexMatch uses artificial intelligence to provide:
+      id: "insights",
+      title: "8. Analytics and Performance Services",
+      content: `FlexMatch uses advanced analytics to provide:
 - Popular class recommendations
 - Peak hours analysis
 - Capacity estimation
 - Revenue forecasting
 - Personalized gym recommendations
 
-**Terms for AI Services:**
+**Terms for Analytics Services:**
 - Predictions are estimates based on historical data and are not guaranteed
-- AI models are trained on aggregated, anonymized data
-- Individual data is not used to train AI models without explicit consent
-- We reserve the right to improve or modify AI algorithms
-- AI recommendations are provided for informational purposes only`
+- Models are trained on aggregated, anonymized data
+- Individual data is not used to train models without explicit consent
+- We reserve the right to improve or modify our analytics algorithms
+- Recommendations are provided for informational purposes only`
     },
     {
       id: "liability",

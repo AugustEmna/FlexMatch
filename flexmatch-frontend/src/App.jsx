@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { ThemeProvider } from "./contexts/ThemeContext.jsx";
+import ToastContainer from "./components/ToastContainer.jsx";
 
 import { Login } from "./pages/Login.jsx";
 import { Register } from "./pages/Register.jsx";
@@ -28,6 +29,7 @@ function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
+        <ToastContainer />
         <Routes>
           {/* Default redirect */}
           <Route path="/" element={<Navigate to="/login" replace />} />
@@ -51,7 +53,8 @@ function App() {
           <Route path="/client/dashboard" element={<ClientDashboard />} />
           <Route path="/client/gym/:id" element={<GymDetail />} />
           <Route path="/client/booking/:id" element={<CalendarBooking />} />
-          <Route path="/client/payments" element={<Payments role="client" />} />
+          <Route path="/client/bookings" element={<Payments role="client" />} />
+          <Route path="/client/payments" element={<Payments role="client" mode="payments" />} />
           <Route path="/client/notifications" element={<ClientNotifications />} />
           <Route path="/client/profile" element={<ClientProfile />} />
 

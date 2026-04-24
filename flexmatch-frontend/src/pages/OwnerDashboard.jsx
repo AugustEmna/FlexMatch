@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Sparkles, TrendingUp, Users, Calendar, DollarSign, Bell, Search, ChevronDown, LogOut, Loader, Menu, X } from "lucide-react";
 import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Sidebar } from "../components/layout/Sidebar.jsx";
-import { AIChat } from "../components/AIChat.jsx";
+import { AssistChat } from "../components/AssistChat.jsx";
 import { useTheme } from "../contexts/ThemeContext.jsx";
 import { gymsAPI, bookingsAPI, notificationsAPI } from "../services/api.js";
 
@@ -12,12 +12,13 @@ const OWNER_BG = "https://images.unsplash.com/photo-1693214674451-2111f7690877?c
 const statusStyle = {
   CONFIRMED: { bg: "rgba(34,197,94,0.1)",  color: "#22C55E", border: "rgba(34,197,94,0.3)" },
   PENDING:   { bg: "rgba(250,204,21,0.1)", color: "#FACC15", border: "rgba(250,204,21,0.3)" },
-  CANCELLED: { bg: "rgba(227,0,15,0.08)",  color: "#E3000F", border: "rgba(227,0,15,0.2)" },
+  CANCELLED: { bg: "var(--color-accent-subtle)",  color: "var(--color-accent)", border: "var(--color-accent-muted)" },
   COMPLETED: { bg: "rgba(99,102,241,0.1)", color: "#6366F1", border: "rgba(99,102,241,0.3)" },
 };
 
 const mobileStyles = `
   .od-main { padding: 24px; }
+  .od-content { max-width: 1280px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 24px; }
   .od-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
   .od-charts-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
   .od-bottom-grid { display: grid; grid-template-columns: 1fr 2fr; gap: 16px; }
@@ -148,10 +149,11 @@ export function OwnerDashboard() {
   };
 
   const cardStyle = {
-    background: isDark ? "rgba(26,26,26,0.85)" : "rgba(255,255,255,0.9)",
+    background: isDark ? "rgba(23,23,23,0.9)" : "rgba(255,255,255,0.96)",
     border: `1px solid ${colors.border}`,
-    borderRadius: "12px",
+    borderRadius: "16px",
     backdropFilter: "blur(8px)",
+    boxShadow: "var(--elevation-1)",
   };
 
   return (
@@ -160,20 +162,22 @@ export function OwnerDashboard() {
 
       <Sidebar role="owner" isOpen={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} user={user} />
 
-      <div className="flex-1 flex flex-col overflow-hidden relative" style={{ marginLeft: window.innerWidth >= 768 ? (sidebarOpen ? "224px" : "64px") : "0" }}>
+      <div className="flex-1 flex flex-col overflow-hidden relative" style={{ marginLeft: window.innerWidth >= 768 ? (sidebarOpen ? "240px" : "64px") : "0" }}>
         {/* BG */}
         <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 0 }}>
           <img src={OWNER_BG} alt="" className="w-full h-full object-cover"
-            style={{ filter: isDark ? "brightness(0.22) saturate(0.7)" : "brightness(0.5) saturate(0.85)" }} />
+            style={{ filter: isDark ? "brightness(0.2) saturate(0.7)" : "brightness(0.72) saturate(0.75)" }} />
           <div className="absolute inset-0"
             style={{ background: isDark
-              ? "linear-gradient(135deg, rgba(10,10,10,0.55) 0%, rgba(10,10,10,0.3) 100%)"
-              : "linear-gradient(135deg, rgba(240,242,245,0.55) 0%, rgba(240,242,245,0.45) 100%)" }} />
+              ? "linear-gradient(135deg, rgba(10,10,10,0.58) 0%, rgba(10,10,10,0.36) 100%)"
+              : "linear-gradient(135deg, rgba(255,255,255,0.82) 0%, rgba(248,248,248,0.78) 100%)" }} />
         </div>
 
         {/* Header */}
-        <header className="flex items-center justify-between px-4 py-3 border-b flex-shrink-0 relative z-10"
-          style={{ background: isDark ? "rgba(10,10,10,0.85)" : "rgba(255,255,255,0.9)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
+        <header
+          className="flex items-center justify-between px-5 border-b flex-shrink-0 relative z-10"
+          style={{ height: 56, background: isDark ? "rgba(10,10,10,0.85)" : "rgba(255,255,255,0.9)", borderColor: colors.border, backdropFilter: "blur(12px)" }}
+        >
           <div className="min-w-0 flex items-center gap-3">
             <button onClick={() => setSidebarOpen(!sidebarOpen)} className="md:hidden flex items-center justify-center text-lg" style={{ color: colors.textMuted }}>
               {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
@@ -200,29 +204,17 @@ export function OwnerDashboard() {
               <Bell size={16} style={{ color: colors.textMuted }} />
               {unreadCount > 0 && (
                 <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full flex items-center justify-center text-white font-bold"
-                  style={{ background: "#E3000F", fontSize: "9px" }}>
+                  style={{ background: "var(--color-accent)", fontSize: "9px" }}>
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </div>
               )}
             </button>
 
-            {/* User */}
-            <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer transition-all"
-              style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` }}
-              onClick={() => navigate("/owner/profile")}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(227,0,15,0.4)"; e.currentTarget.style.background = "rgba(227,0,15,0.08)"; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = colors.border; e.currentTarget.style.background = isDark ? "#1A1A1A" : "#FFFFFF"; }}>
-              <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                style={{ background: "#E3000F" }}>{getUserInitials()}</div>
-              <span className="od-username text-sm" style={{ color: colors.text }}>{getUserName()}</span>
-              <ChevronDown size={14} style={{ color: colors.textMuted }} />
-            </div>
-
             {/* Logout */}
             <button onClick={handleLogout}
               className="w-9 h-9 rounded-lg flex items-center justify-center"
               style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}`, color: colors.textMuted }}
-              onMouseEnter={e => { e.currentTarget.style.background = "rgba(227,0,15,0.08)"; e.currentTarget.style.color = "#E3000F"; }}
+              onMouseEnter={e => { e.currentTarget.style.background = "var(--color-accent-subtle)"; e.currentTarget.style.color = "var(--color-accent)"; }}
               onMouseLeave={e => { e.currentTarget.style.background = isDark ? "#1A1A1A" : "#FFFFFF"; e.currentTarget.style.color = colors.textMuted; }}>
               <LogOut size={16} />
             </button>
@@ -230,13 +222,13 @@ export function OwnerDashboard() {
         </header>
 
         {/* Main */}
-        <main className="flex-1 overflow-y-auto od-main relative z-10" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+        <main className="flex-1 overflow-y-auto od-main relative z-10">
           {loading ? (
             <div className="flex items-center justify-center py-20">
-              <Loader size={32} className="animate-spin" style={{ color: "#E3000F" }} />
+              <Loader size={32} className="animate-spin" style={{ color: "var(--color-accent)" }} />
             </div>
           ) : (
-            <>
+            <div className="od-content">
               {/* Stats Grid */}
               <div className="od-stats-grid">
                 {[
@@ -249,12 +241,12 @@ export function OwnerDashboard() {
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-xs" style={{ color: colors.textMuted }}>{stat.label}</span>
                       <div className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
-                        style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F" }}>
+                        style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)" }}>
                         {stat.icon}
                       </div>
                     </div>
                     <div className="od-stat-value font-bold mb-1" style={{ color: colors.text, fontSize: "1.5rem" }}>{stat.value}</div>
-                    <div className="text-xs" style={{ color: "#E3000FCC" }}>{stat.change}</div>
+                    <div className="text-xs" style={{ color: "var(--color-accent)" }}>{stat.change}</div>
                   </div>
                 ))}
               </div>
@@ -265,8 +257,8 @@ export function OwnerDashboard() {
                   <div className="flex items-center gap-2 mb-2">
                     <h3 className="font-semibold text-sm" style={{ color: colors.text }}>Peak vs Low Hours</h3>
                     <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"
-                      style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
-                      <Sparkles size={10} />AI
+                      style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
+                      <Sparkles size={10} />Predictive
                     </div>
                   </div>
                   <p className="text-xs mb-3" style={{ color: colors.textMuted }}>Today's client traffic</p>
@@ -276,8 +268,8 @@ export function OwnerDashboard() {
                       <XAxis dataKey="hour" tick={{ fill: colors.textMuted, fontSize: 10 }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fill: colors.textMuted, fontSize: 10 }} axisLine={false} tickLine={false} />
                       <Tooltip content={<CustomTooltip />} />
-                      <Bar dataKey="clients" name="Actual" fill="#E3000F" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="predicted" name="AI Predicted" fill="#E3000F33" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="clients" name="Actual" fill="var(--color-accent)" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="predicted" name="Predicted" fill="rgba(220,38,38,0.35)" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -286,8 +278,8 @@ export function OwnerDashboard() {
                   <div className="flex items-center gap-2 mb-2">
                     <h3 className="font-semibold text-sm" style={{ color: colors.text }}>Revenue Forecast</h3>
                     <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"
-                      style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
-                      <Sparkles size={10} />AI
+                      style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
+                      <Sparkles size={10} />Predictive
                     </div>
                   </div>
                   <p className="text-xs mb-3" style={{ color: colors.textMuted }}>Actual vs predicted (DT)</p>
@@ -298,8 +290,8 @@ export function OwnerDashboard() {
                         <XAxis dataKey="month" tick={{ fill: colors.textMuted, fontSize: 10 }} axisLine={false} tickLine={false} />
                         <YAxis tick={{ fill: colors.textMuted, fontSize: 10 }} axisLine={false} tickLine={false} />
                         <Tooltip content={<CustomTooltip />} />
-                        <Line type="monotone" dataKey="actual" name="Actual (DT)" stroke="#E3000F" strokeWidth={2.5} dot={{ fill: "#E3000F", r: 3 }} />
-                        <Line type="monotone" dataKey="forecast" name="AI Forecast (DT)" stroke="#E3000F66" strokeWidth={2} strokeDasharray="6 4" dot={{ fill: "#E3000F66", r: 2 }} />
+                        <Line type="monotone" dataKey="actual" name="Actual (DT)" stroke="var(--color-accent)" strokeWidth={2.5} dot={{ fill: "var(--color-accent)", r: 3 }} />
+                        <Line type="monotone" dataKey="forecast" name="Forecast (DT)" stroke="rgba(220,38,38,0.45)" strokeWidth={2} strokeDasharray="6 4" dot={{ fill: "rgba(220,38,38,0.45)", r: 2 }} />
                       </LineChart>
                     </ResponsiveContainer>
                   ) : (
@@ -316,7 +308,7 @@ export function OwnerDashboard() {
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="font-semibold text-sm" style={{ color: colors.text }}>Live Capacity</h3>
                     <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"
-                      style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
+                      style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
                       <Sparkles size={10} />Live
                     </div>
                   </div>
@@ -328,11 +320,11 @@ export function OwnerDashboard() {
                   </div>
                   <div className="h-2.5 rounded-full overflow-hidden mb-3" style={{ background: colors.border }}>
                     <div className="h-full rounded-full transition-all"
-                      style={{ width: `${capacityPct}%`, background: "linear-gradient(to right, #E3000F, #FF4444)" }} />
+                      style={{ width: `${capacityPct}%`, background: "linear-gradient(to right, var(--color-accent), var(--color-accent-hover))" }} />
                   </div>
-                  <div className="p-3 rounded-lg text-xs" style={{ background: "rgba(227,0,15,0.08)", border: "1px solid rgba(227,0,15,0.2)", color: "#E3000F" }}>
+                  <div className="p-3 rounded-lg text-xs" style={{ background: "var(--color-accent-subtle)", border: "1px solid var(--color-accent-muted)", color: "var(--color-accent)" }}>
                     <Sparkles size={11} className="inline mr-1" />
-                    Connect AI for peak hour predictions
+                    Connect predictive analytics for peak hour forecasts
                   </div>
                 </div>
 
@@ -340,8 +332,8 @@ export function OwnerDashboard() {
                   <div className="flex items-center justify-between mb-3">
                     <h3 className="font-semibold text-sm" style={{ color: colors.text }}>Recent Reservations</h3>
                     <button onClick={() => navigate("/owner/reservations")}
-                      className="text-xs px-3 py-1.5 rounded-lg"
-                      style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
+                      className="ds-btn-md text-xs"
+                      style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
                       View All
                     </button>
                   </div>
@@ -388,7 +380,7 @@ export function OwnerDashboard() {
                   )}
                 </div>
               </div>
-            </>
+            </div>
           )}
         </main>
       </div>

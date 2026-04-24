@@ -198,7 +198,7 @@ export function Services() {
       current.setDate(current.getDate() + 1);
     }
 
-    setGenerateProgress(`✅ Created ${created} slots${errors > 0 ? ` (${errors} failed)` : ""}!`);
+    setGenerateProgress(`Created ${created} slots${errors > 0 ? ` (${errors} failed)` : ""}.`);
     const res = await gymsAPI.getTimeSlots(gymId, slotsService._id);
     setSlots(res.timeSlots || res || []);
 
@@ -229,18 +229,18 @@ export function Services() {
   const totalScheduleSlots = Object.values(schedule).reduce((sum, times) => sum + times.length, 0);
   const estimatedSlots = totalScheduleSlots * generateMonths * 4;
 
-  const cardStyle = { background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` };
+  const cardStyle = { background: isDark ? "rgba(23,23,23,0.9)" : "rgba(255,255,255,0.96)", border: `1px solid ${colors.border}`, boxShadow: "var(--elevation-1)" };
   const inputStyle = { background: isDark ? "#0A0A0A" : "#F0F2F5", border: `1px solid ${colors.border}`, color: colors.text };
 
   if (loading) return (
     <div className="flex min-h-screen items-center justify-center" style={{ background: colors.bg }}>
-      <Loader size={32} className="animate-spin" style={{ color: "#E3000F" }} />
+      <Loader size={32} className="animate-spin" style={{ color: "var(--color-accent)" }} />
     </div>
   );
 
   if (error) return (
     <div className="flex min-h-screen items-center justify-center" style={{ background: colors.bg }}>
-      <p style={{ color: "#E3000F" }}>{error}</p>
+      <p style={{ color: "var(--color-accent)" }}>{error}</p>
     </div>
   );
 
@@ -248,25 +248,25 @@ export function Services() {
     <div className="flex min-h-screen relative" style={{ background: colors.bg }}>
       <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 0 }}>
         <img src={SERVICES_BG} alt="" className="w-full h-full object-cover"
-          style={{ filter: isDark ? "brightness(0.18) saturate(0.6)" : "brightness(0.5) saturate(0.85)" }} />
-        <div className="absolute inset-0" style={{ background: isDark ? "rgba(10,10,10,0.65)" : "rgba(240,242,245,0.55)" }} />
+          style={{ filter: isDark ? "brightness(0.18) saturate(0.6)" : "brightness(0.72) saturate(0.75)" }} />
+        <div className="absolute inset-0" style={{ background: isDark ? "rgba(10,10,10,0.65)" : "rgba(255,255,255,0.8)" }} />
       </div>
 
-      <Sidebar role="owner" />
+      <Sidebar role="owner" isOpen={true} />
 
-      <div className="flex-1 flex flex-col relative z-10">
-        <header className="flex items-center justify-between px-6 py-4 border-b"
-          style={{ background: isDark ? "rgba(10,10,10,0.9)" : "rgba(255,255,255,0.92)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
+      <div className="flex-1 flex flex-col relative z-10" style={{ marginLeft: window.innerWidth >= 768 ? "240px" : "0" }}>
+        <header className="flex items-center justify-between px-5 border-b"
+          style={{ height: 56, background: isDark ? "rgba(10,10,10,0.9)" : "rgba(255,255,255,0.92)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
           <div>
             <h1 className="font-bold text-xl" style={{ color: colors.text }}>Services Management</h1>
             <p className="text-sm" style={{ color: colors.textMuted }}>Manage services and available time slots</p>
           </div>
-          <button onClick={openAdd} className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-medium" style={{ background: "#E3000F" }}>
+          <button onClick={openAdd} className="ds-btn-md flex items-center gap-2 text-white text-sm font-medium" style={{ background: "var(--color-accent)" }}>
             <Plus size={16} /> Add Service
           </button>
         </header>
 
-        <main className="flex-1 overflow-y-auto p-6 space-y-3">
+        <main className="flex-1 overflow-y-auto p-6 space-y-4">
           {services.length === 0 ? (
             <div className="text-center py-16 rounded-xl" style={cardStyle}>
               <p className="text-sm" style={{ color: colors.textMuted }}>No services yet. Add your first service!</p>
@@ -294,14 +294,14 @@ export function Services() {
                   </div>
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <button onClick={() => openSlots(service)}
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium"
-                      style={{ background: slotsService?._id === service._id ? "rgba(227,0,15,0.15)" : "rgba(227,0,15,0.08)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
+                      className="ds-btn-md flex items-center gap-1.5 px-3 rounded-lg text-xs font-medium"
+                      style={{ background: slotsService?._id === service._id ? "var(--color-accent-muted)" : "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
                       <CalendarDays size={13} /> Slots
                       {slotsService?._id === service._id ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                     </button>
                     <button onClick={() => openEdit(service)}
                       className="w-8 h-8 rounded-lg flex items-center justify-center"
-                      style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
+                      style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
                       <Pencil size={13} />
                     </button>
                     <button onClick={() => setDeleteConfirm(service._id)}
@@ -319,12 +319,12 @@ export function Services() {
                       <h4 className="text-sm font-semibold" style={{ color: colors.text }}>
                         Time Slots <span className="ml-1 text-xs font-normal" style={{ color: colors.textMuted }}>({slots.length})</span>
                       </h4>
-                      <button onClick={openAddSlot} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-white" style={{ background: "#E3000F" }}>
+                      <button onClick={openAddSlot} className="ds-btn-md flex items-center gap-1.5 text-xs font-medium text-white" style={{ background: "var(--color-accent)" }}>
                         <Plus size={12} /> Add Slots
                       </button>
                     </div>
                     {loadingSlots ? (
-                      <div className="flex justify-center py-4"><Loader size={20} className="animate-spin" style={{ color: "#E3000F" }} /></div>
+                      <div className="flex justify-center py-4"><Loader size={20} className="animate-spin" style={{ color: "var(--color-accent)" }} /></div>
                     ) : slots.length === 0 ? (
                       <div className="text-center py-6 rounded-lg" style={{ background: isDark ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.03)", border: `1px dashed ${colors.border}` }}>
                         <CalendarDays size={24} className="mx-auto mb-2 opacity-30" style={{ color: colors.textMuted }} />
@@ -343,7 +343,7 @@ export function Services() {
                               </div>
                               <div style={{ color: colors.textMuted }}>{slot.startTime} – {slot.endTime}</div>
                               <div className="mt-1.5 flex items-center justify-between">
-                                <span style={{ color: isFull ? "#E3000F" : "#22C55E" }}>{isFull ? "Full" : `${spotsLeft} left`}</span>
+                                <span style={{ color: isFull ? "var(--color-accent)" : "#22C55E" }}>{isFull ? "Full" : `${spotsLeft} left`}</span>
                                 <span style={{ color: colors.textMuted }}>{slot.bookedSpots || 0}/{slot.availableSpots}</span>
                               </div>
                             </div>
@@ -377,12 +377,12 @@ export function Services() {
               <div>
                 <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Service Name</label>
                 <input type="text" value={form.name} onChange={e => setForm({ ...form, name: e.target.value })}
-                  placeholder="e.g. CrossFit HIIT" className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
+                  placeholder="e.g. CrossFit HIIT" className="ds-input-md w-full rounded-xl px-4 text-sm outline-none" style={inputStyle} />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Service Type</label>
                 <select value={form.type} onChange={e => setForm({ ...form, type: e.target.value })}
-                  className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle}>
+                  className="ds-input-md w-full rounded-xl px-4 text-sm outline-none" style={inputStyle}>
                   {SERVICE_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                 </select>
               </div>
@@ -390,26 +390,26 @@ export function Services() {
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Price (DT)</label>
                   <input type="number" value={form.price} onChange={e => setForm({ ...form, price: e.target.value })}
-                    placeholder="55" className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
+                    placeholder="55" className="ds-input-md w-full rounded-xl px-4 text-sm outline-none" style={inputStyle} />
                 </div>
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Duration (min)</label>
                   <input type="number" value={form.duration} onChange={e => setForm({ ...form, duration: e.target.value })}
-                    placeholder="60" className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
+                    placeholder="60" className="ds-input-md w-full rounded-xl px-4 text-sm outline-none" style={inputStyle} />
                 </div>
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Max Participants</label>
                 <input type="number" value={form.maxParticipants} onChange={e => setForm({ ...form, maxParticipants: e.target.value })}
-                  placeholder="20" className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
+                  placeholder="20" className="ds-input-md w-full rounded-xl px-4 text-sm outline-none" style={inputStyle} />
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Status</label>
                 <div className="flex gap-2">
                   {[{ label: "Active", value: true }, { label: "Inactive", value: false }].map(s => (
                     <button key={s.label} onClick={() => setForm({ ...form, isActive: s.value })}
-                      className="flex-1 py-2.5 rounded-xl text-sm font-medium"
-                      style={{ background: form.isActive === s.value ? "rgba(227,0,15,0.15)" : "transparent", border: `1px solid ${form.isActive === s.value ? "#E3000F" : colors.border}`, color: form.isActive === s.value ? "#E3000F" : colors.textMuted }}>
+                      className="ds-btn-md flex-1 rounded-xl text-sm font-medium"
+                      style={{ background: form.isActive === s.value ? "var(--color-accent-muted)" : "transparent", border: `1px solid ${form.isActive === s.value ? "var(--color-accent)" : colors.border}`, color: form.isActive === s.value ? "var(--color-accent)" : colors.textMuted }}>
                       {s.label}
                     </button>
                   ))}
@@ -417,11 +417,11 @@ export function Services() {
               </div>
             </div>
             <div className="flex gap-3 mt-6">
-              <button onClick={() => setShowModal(false)} className="flex-1 py-3 rounded-xl text-sm font-medium"
+              <button onClick={() => setShowModal(false)} className="ds-btn-md flex-1 rounded-xl text-sm font-medium"
                 style={{ border: `1px solid ${colors.border}`, color: colors.textMuted, background: "transparent" }}>Cancel</button>
               <button onClick={handleSave} disabled={saving}
-                className="flex-1 py-3 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2"
-                style={{ background: "#E3000F", opacity: saving ? 0.7 : 1 }}>
+                className="ds-btn-md flex-1 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2"
+                style={{ background: "var(--color-accent)", opacity: saving ? 0.7 : 1 }}>
                 {saving && <Loader size={14} className="animate-spin" />}
                 {editingService ? "Save Changes" : "Add Service"}
               </button>
@@ -445,13 +445,13 @@ export function Services() {
             {/* Mode tabs */}
             <div className="flex gap-2 mb-5 p-1 rounded-xl" style={{ background: isDark ? "#0A0A0A" : "#F0F2F5" }}>
               <button onClick={() => setSlotMode("schedule")}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all"
-                style={{ background: slotMode === "schedule" ? "#E3000F" : "transparent", color: slotMode === "schedule" ? "#FFFFFF" : colors.textMuted }}>
+                className="ds-btn-md flex-1 flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-all"
+                style={{ background: slotMode === "schedule" ? "var(--color-accent)" : "transparent", color: slotMode === "schedule" ? "#FFFFFF" : colors.textMuted }}>
                 <Repeat size={15} /> Weekly Schedule
               </button>
               <button onClick={() => setSlotMode("manual")}
-                className="flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all"
-                style={{ background: slotMode === "manual" ? "#E3000F" : "transparent", color: slotMode === "manual" ? "#FFFFFF" : colors.textMuted }}>
+                className="ds-btn-md flex-1 flex items-center justify-center gap-2 rounded-lg text-sm font-medium transition-all"
+                style={{ background: slotMode === "manual" ? "var(--color-accent)" : "transparent", color: slotMode === "manual" ? "#FFFFFF" : colors.textMuted }}>
                 <CalendarDays size={15} /> Manual / Exception
               </button>
             </div>
@@ -459,8 +459,8 @@ export function Services() {
             {/* ── WEEKLY SCHEDULE ── */}
             {slotMode === "schedule" && (
               <div className="space-y-5">
-                <div className="p-3 rounded-lg text-sm" style={{ background: "rgba(227,0,15,0.08)", border: "1px solid rgba(227,0,15,0.2)", color: "#E3000F" }}>
-                  💡 Set your weekly schedule once — we'll generate all slots automatically!
+                <div className="p-3 rounded-lg text-sm" style={{ background: "var(--color-accent-subtle)", border: "1px solid var(--color-accent-muted)", color: "var(--color-accent)" }}>
+                  Set your weekly schedule once — we'll generate all slots automatically.
                 </div>
 
                 {/* Generate for how many months */}
@@ -469,8 +469,8 @@ export function Services() {
                   <div className="flex gap-2">
                     {[1, 2, 3].map(m => (
                       <button key={m} onClick={() => setGenerateMonths(m)}
-                        className="flex-1 py-2.5 rounded-xl text-sm font-medium transition-all"
-                        style={{ background: generateMonths === m ? "#E3000F" : "transparent", color: generateMonths === m ? "#FFFFFF" : colors.textMuted, border: `1px solid ${generateMonths === m ? "#E3000F" : colors.border}` }}>
+                        className="ds-btn-md flex-1 rounded-xl text-sm font-medium transition-all"
+                        style={{ background: generateMonths === m ? "var(--color-accent)" : "transparent", color: generateMonths === m ? "#FFFFFF" : colors.textMuted, border: `1px solid ${generateMonths === m ? "var(--color-accent)" : colors.border}` }}>
                         {m} {m === 1 ? "Month" : "Months"}
                       </button>
                     ))}
@@ -488,16 +488,16 @@ export function Services() {
                   </p>
                   <div className="flex flex-wrap gap-2 mb-3">
                     {TIME_PRESETS.map(preset => (
-                      <button key={preset.label} onClick={() => applyTimePreset(preset.times)}
-                        className="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
-                        style={{ background: "rgba(227,0,15,0.08)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}
-                        onMouseEnter={e => (e.currentTarget.style.background = "rgba(227,0,15,0.15)")}
-                        onMouseLeave={e => (e.currentTarget.style.background = "rgba(227,0,15,0.08)")}>
+                        <button key={preset.label} onClick={() => applyTimePreset(preset.times)}
+                        className="ds-btn-md px-3 rounded-full text-xs font-medium transition-all"
+                        style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}
+                        onMouseEnter={e => (e.currentTarget.style.background = "var(--color-accent-muted)")}
+                        onMouseLeave={e => (e.currentTarget.style.background = "var(--color-accent-subtle)")}>
                         {preset.label}
                       </button>
                     ))}
                     <button onClick={() => setSchedule({ ...EMPTY_SCHEDULE })}
-                      className="px-3 py-1.5 rounded-full text-xs font-medium transition-all"
+                      className="ds-btn-md px-3 rounded-full text-xs font-medium transition-all"
                       style={{ background: "transparent", color: colors.textMuted, border: `1px solid ${colors.border}` }}>
                       🗑 Clear All
                     </button>
@@ -513,9 +513,9 @@ export function Services() {
                       { label: "🎉 Weekend",      days: ["Sat","Sun"] },
                     ].map(preset => (
                       <button key={preset.label} onClick={() => applyDayFilter(preset.days)}
-                        className="px-3 py-1.5 rounded-lg text-xs font-medium transition-all"
+                        className="ds-btn-md px-3 rounded-lg text-xs font-medium transition-all"
                         style={{ background: isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)", color: colors.textMuted, border: `1px solid ${colors.border}` }}
-                        onMouseEnter={e => { e.currentTarget.style.borderColor = "#E3000F"; e.currentTarget.style.color = "#E3000F"; }}
+                        onMouseEnter={e => { e.currentTarget.style.borderColor = "var(--color-accent)"; e.currentTarget.style.color = "var(--color-accent)"; }}
                         onMouseLeave={e => { e.currentTarget.style.borderColor = colors.border; e.currentTarget.style.color = colors.textMuted; }}>
                         {preset.label}
                       </button>
@@ -533,12 +533,12 @@ export function Services() {
                       const isActive = schedule[dayKey]?.length > 0;
                       return (
                         <div key={dayKey} className="rounded-xl p-3 transition-all"
-                          style={{ background: isActive ? "rgba(227,0,15,0.05)" : isDark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.02)", border: `1px solid ${isActive ? "rgba(227,0,15,0.2)" : colors.border}` }}>
+                          style={{ background: isActive ? "var(--color-accent-subtle)" : isDark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.02)", border: `1px solid ${isActive ? "var(--color-accent-muted)" : colors.border}` }}>
                           <div className="flex items-center gap-2 mb-2">
-                            <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: isActive ? "#E3000F" : colors.border }} />
+                            <div className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: isActive ? "var(--color-accent)" : colors.border }} />
                             <span className="text-xs font-semibold w-20" style={{ color: isActive ? colors.text : colors.textMuted }}>{DAYS[idx]}</span>
                             {isActive && (
-                              <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F" }}>
+                              <span className="text-xs px-1.5 py-0.5 rounded" style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)" }}>
                                 {schedule[dayKey].length} slot{schedule[dayKey].length > 1 ? "s" : ""}
                               </span>
                             )}
@@ -556,7 +556,7 @@ export function Services() {
                               return (
                                 <button key={time} onClick={() => toggleScheduleTime(dayKey, time)}
                                   className="px-2 py-1 rounded-lg text-xs font-medium transition-all"
-                                  style={{ background: selected ? "#E3000F" : isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)", color: selected ? "#FFFFFF" : colors.textMuted, border: `1px solid ${selected ? "#E3000F" : colors.border}` }}>
+                                  style={{ background: selected ? "var(--color-accent)" : isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)", color: selected ? "#FFFFFF" : colors.textMuted, border: `1px solid ${selected ? "var(--color-accent)" : colors.border}` }}>
                                   {time}
                                 </button>
                               );
@@ -579,7 +579,7 @@ export function Services() {
                     ))}
                     <div className="mt-3 pt-3 border-t flex items-center justify-between" style={{ borderColor: colors.border }}>
                       <span className="text-xs" style={{ color: colors.textMuted }}>Estimated total slots</span>
-                      <span className="text-sm font-bold" style={{ color: "#E3000F" }}>≈ {estimatedSlots} slots</span>
+                      <span className="text-sm font-bold" style={{ color: "var(--color-accent)" }}>≈ {estimatedSlots} slots</span>
                     </div>
                   </div>
                 )}
@@ -592,11 +592,11 @@ export function Services() {
                 )}
 
                 <div className="flex gap-3">
-                  <button onClick={() => setShowSlotModal(false)} className="flex-1 py-3 rounded-xl text-sm font-medium"
+                  <button onClick={() => setShowSlotModal(false)} className="ds-btn-md flex-1 rounded-xl text-sm font-medium"
                     style={{ border: `1px solid ${colors.border}`, color: colors.textMuted, background: "transparent" }}>Cancel</button>
                   <button onClick={handleGenerateSchedule} disabled={savingSlot || totalScheduleSlots === 0}
-                    className="flex-1 py-3 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2"
-                    style={{ background: totalScheduleSlots > 0 ? "#E3000F" : colors.border, opacity: savingSlot ? 0.7 : 1, cursor: totalScheduleSlots === 0 ? "not-allowed" : "pointer" }}>
+                    className="ds-btn-md flex-1 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2"
+                    style={{ background: totalScheduleSlots > 0 ? "var(--color-accent)" : colors.border, opacity: savingSlot ? 0.7 : 1, cursor: totalScheduleSlots === 0 ? "not-allowed" : "pointer" }}>
                     {savingSlot ? <><Loader size={14} className="animate-spin" />Generating...</> : <><RefreshCw size={14} />Generate {estimatedSlots > 0 ? `~${estimatedSlots}` : ""} Slots</>}
                   </button>
                 </div>
@@ -612,20 +612,20 @@ export function Services() {
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Date</label>
                   <input type="date" value={slotForm.date} onChange={e => setSlotForm({ ...slotForm, date: e.target.value })}
-                    className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
+                    className="ds-input-md w-full rounded-xl px-4 text-sm outline-none" style={inputStyle} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Start Time</label>
                     <select value={slotForm.startTime} onChange={e => setSlotForm({ ...slotForm, startTime: e.target.value })}
-                      className="w-full rounded-xl px-3 py-3 text-sm outline-none" style={inputStyle}>
+                      className="ds-input-md w-full rounded-xl px-3 text-sm outline-none" style={inputStyle}>
                       {TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>End Time</label>
                     <select value={slotForm.endTime} onChange={e => setSlotForm({ ...slotForm, endTime: e.target.value })}
-                      className="w-full rounded-xl px-3 py-3 text-sm outline-none" style={inputStyle}>
+                      className="ds-input-md w-full rounded-xl px-3 text-sm outline-none" style={inputStyle}>
                       {TIME_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                   </div>
@@ -633,14 +633,14 @@ export function Services() {
                 <div>
                   <label className="block text-sm font-medium mb-2" style={{ color: colors.text }}>Available Spots</label>
                   <input type="number" value={slotForm.availableSpots} onChange={e => setSlotForm({ ...slotForm, availableSpots: e.target.value })}
-                    placeholder={String(slotsService?.maxParticipants || 10)} className="w-full rounded-xl px-4 py-3 text-sm outline-none" style={inputStyle} />
+                    placeholder={String(slotsService?.maxParticipants || 10)} className="ds-input-md w-full rounded-xl px-4 text-sm outline-none" style={inputStyle} />
                 </div>
                 <div className="flex gap-3">
-                  <button onClick={() => setShowSlotModal(false)} className="flex-1 py-3 rounded-xl text-sm font-medium"
+                  <button onClick={() => setShowSlotModal(false)} className="ds-btn-md flex-1 rounded-xl text-sm font-medium"
                     style={{ border: `1px solid ${colors.border}`, color: colors.textMuted, background: "transparent" }}>Cancel</button>
                   <button onClick={handleSaveManualSlot} disabled={savingSlot}
-                    className="flex-1 py-3 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2"
-                    style={{ background: "#E3000F", opacity: savingSlot ? 0.7 : 1 }}>
+                    className="ds-btn-md flex-1 rounded-xl text-white text-sm font-semibold flex items-center justify-center gap-2"
+                    style={{ background: "var(--color-accent)", opacity: savingSlot ? 0.7 : 1 }}>
                     {savingSlot && <Loader size={14} className="animate-spin" />}
                     Add Slot
                   </button>
@@ -655,16 +655,16 @@ export function Services() {
       {deleteConfirm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,0.8)" }}>
           <div className="w-full max-w-sm rounded-2xl p-6" style={{ background: isDark ? "#1A1A1A" : "#FFFFFF", border: `1px solid ${colors.border}` }}>
-            <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: "rgba(227,0,15,0.1)" }}>
-              <Trash2 size={22} style={{ color: "#E3000F" }} />
+            <div className="w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4" style={{ background: "var(--color-accent-subtle)" }}>
+              <Trash2 size={22} style={{ color: "var(--color-accent)" }} />
             </div>
             <h3 className="font-bold text-center mb-2" style={{ color: colors.text }}>Delete Service?</h3>
             <p className="text-sm text-center mb-6" style={{ color: colors.textMuted }}>This action cannot be undone.</p>
             <div className="flex gap-3">
-              <button onClick={() => setDeleteConfirm(null)} className="flex-1 py-2.5 rounded-xl text-sm font-medium"
+              <button onClick={() => setDeleteConfirm(null)} className="ds-btn-md flex-1 rounded-xl text-sm font-medium"
                 style={{ border: `1px solid ${colors.border}`, color: colors.textMuted, background: "transparent" }}>Cancel</button>
-              <button onClick={() => handleDelete(deleteConfirm)} className="flex-1 py-2.5 rounded-xl text-white text-sm font-semibold"
-                style={{ background: "#E3000F" }}>Delete</button>
+              <button onClick={() => handleDelete(deleteConfirm)} className="ds-btn-md flex-1 rounded-xl text-white text-sm font-semibold"
+                style={{ background: "var(--color-accent)" }}>Delete</button>
             </div>
           </div>
         </div>

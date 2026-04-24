@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { Mail, RotateCcw, AlertCircle, Loader } from "lucide-react";
+import { Mail, RotateCcw, AlertCircle, Loader, Sun, Moon } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
+import { useTheme } from "../contexts/ThemeContext.jsx";
 import { authAPI } from "../services/api.js";
 
 const logoImg = "/logo.png";
@@ -11,6 +12,7 @@ const RESEND_COOLDOWN = 30;
 
 export function OTPVerification() {
   const navigate = useNavigate();
+  const { isDark, toggleTheme } = useTheme();
   const location = useLocation();
   const email = location.state?.email || "";
 
@@ -96,12 +98,19 @@ export function OTPVerification() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden" style={{ background: "#0A0A0A" }}>
+    <div className="min-h-screen flex items-center justify-center px-4 relative overflow-hidden" style={{ background: isDark ? "#0A0A0A" : "#F4F6FA" }}>
       <div className="absolute inset-0">
         <ImageWithFallback src={AUTH_BG} alt="" className="w-full h-full object-cover"
-          style={{ filter: "blur(10px) brightness(0.25)", transform: "scale(1.05)" }} />
-        <div className="absolute inset-0" style={{ background: "rgba(10,10,10,0.7)" }} />
+          style={{ filter: isDark ? "blur(10px) brightness(0.25)" : "blur(10px) brightness(0.6) saturate(0.85)", transform: "scale(1.05)" }} />
+        <div className="absolute inset-0" style={{ background: isDark ? "rgba(10,10,10,0.7)" : "rgba(244,246,250,0.78)" }} />
       </div>
+      <button
+        onClick={toggleTheme}
+        className="absolute top-5 right-5 z-20 w-9 h-9 rounded-lg flex items-center justify-center transition-all"
+        style={{ background: isDark ? "rgba(26,26,26,0.9)" : "rgba(255,255,255,0.95)", border: `1px solid ${isDark ? "#2E2E2E" : "#D5DEE9"}`, color: isDark ? "#A0A0A0" : "#64748B", backdropFilter: "blur(8px)" }}
+      >
+        {isDark ? <Sun size={16} /> : <Moon size={16} />}
+      </button>
       <div className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 rounded-full pointer-events-none z-0"
         style={{ background: "radial-gradient(circle, rgba(227,0,15,0.08) 0%, transparent 70%)" }} />
 
@@ -113,13 +122,13 @@ export function OTPVerification() {
             style={{ background: "rgba(227,0,15,0.1)", border: "1px solid rgba(227,0,15,0.3)" }}>
             <Mail size={28} style={{ color: "#E3000F" }} />
           </div>
-          <h2 className="text-white text-2xl font-bold mb-2">Verify your email</h2>
-          <p className="text-sm" style={{ color: "#A0A0A0" }}>
-            We sent a 6-digit code to <span className="text-white">{email}</span>
+          <h2 className="text-2xl font-bold mb-2" style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}>Verify your email</h2>
+          <p className="text-sm" style={{ color: isDark ? "#A0A0A0" : "#64748B" }}>
+            We sent a 6-digit code to <span style={{ color: isDark ? "#FFFFFF" : "#0F172A" }}>{email}</span>
           </p>
         </div>
 
-        <div className="rounded-2xl p-8" style={{ background: "rgba(26,26,26,0.95)", border: "1px solid #2E2E2E", backdropFilter: "blur(12px)" }}>
+        <div className="rounded-2xl p-8" style={{ background: isDark ? "rgba(26,26,26,0.95)" : "rgba(255,255,255,0.95)", border: `1px solid ${isDark ? "#2E2E2E" : "#DCE3EE"}`, backdropFilter: "blur(12px)" }}>
           {/* Steps */}
           <div className="flex items-center gap-2 mb-8">
             {["Account Info", "OTP Verify", "Role", "Profile"].map((step, i) => (
@@ -148,14 +157,14 @@ export function OTPVerification() {
                 disabled={loading}
                 className="w-12 h-14 text-center text-xl font-bold rounded-xl outline-none transition-all duration-200"
                 style={{
-                  background: "#0A0A0A",
-                  border: `2px solid ${digit ? "#E3000F" : "#2E2E2E"}`,
-                  color: "#FFFFFF",
+                  background: isDark ? "#0A0A0A" : "#F8FAFC",
+                  border: `2px solid ${digit ? "#E3000F" : (isDark ? "#2E2E2E" : "#D5DEE9")}`,
+                  color: isDark ? "#FFFFFF" : "#0F172A",
                   boxShadow: digit ? "0 0 10px rgba(227,0,15,0.2)" : "none",
                   opacity: loading ? 0.6 : 1,
                 }}
                 onFocus={e => (e.target.style.borderColor = "#E3000F")}
-                onBlur={e => (e.target.style.borderColor = digit ? "#E3000F" : "#2E2E2E")}
+                onBlur={e => (e.target.style.borderColor = digit ? "#E3000F" : (isDark ? "#2E2E2E" : "#D5DEE9"))}
               />
             ))}
           </div>
@@ -175,11 +184,11 @@ export function OTPVerification() {
             {loading ? <><Loader size={16} className="animate-spin" />Verifying...</> : "Verify Code"}
           </button>
 
-          <div className="flex items-center justify-center gap-2 text-sm" style={{ color: "#A0A0A0" }}>
+          <div className="flex items-center justify-center gap-2 text-sm" style={{ color: isDark ? "#A0A0A0" : "#64748B" }}>
             <span>Didn't receive it?</span>
             <button onClick={handleResend} disabled={!canResend || resendLoading}
               className="flex items-center gap-1 transition-colors disabled:opacity-50"
-              style={{ color: canResend ? "#E3000F" : "#A0A0A0" }}>
+              style={{ color: canResend ? "#E3000F" : (isDark ? "#A0A0A0" : "#64748B") }}>
               {resendLoading ? <Loader size={13} className="animate-spin" /> : <RotateCcw size={13} />}
               {canResend ? "Resend code" : `Resend in ${countdown}s`}
             </button>

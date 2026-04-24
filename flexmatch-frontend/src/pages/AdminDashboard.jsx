@@ -19,7 +19,7 @@ const systemMetrics = [
   { label: "API Response Time", value: 98.2, color: "#E3000F", icon: <Zap size={16} /> },
   { label: "Booking Success Rate", value: 97.2, color: "#E3000F", icon: <CheckCircle2 size={16} /> },
   { label: "Payment Success Rate", value: 95.6, color: "#E3000F", icon: <DollarSign size={16} /> },
-  { label: "AI Model Accuracy", value: 92.1, color: "#E3000F", icon: <Sparkles size={16} /> },
+  { label: "Model Accuracy", value: 92.1, color: "#E3000F", icon: <Sparkles size={16} /> },
   { label: "CDN Cache Hit Rate", value: 88.4, color: "#FACC15", icon: <Globe size={16} /> },
 ];
 
@@ -27,9 +27,9 @@ const statusStyle = {
   active:       { bg: "rgba(34,197,94,0.1)",  color: "#22C55E", border: "rgba(34,197,94,0.3)" },
   pending:      { bg: "rgba(234,179,8,0.1)",  color: "#EAB308", border: "rgba(234,179,8,0.3)" },
   inactive:     { bg: "rgba(160,160,160,0.1)", color: "#A0A0A0", border: "#2E2E2E" },
-  suspended:    { bg: "rgba(227,0,15,0.1)",   color: "#E3000F", border: "rgba(227,0,15,0.3)" },
+  suspended:    { bg: "var(--color-accent-subtle)",   color: "var(--color-accent)", border: "var(--color-accent-muted)" },
   acknowledged: { bg: "rgba(34,197,94,0.1)",  color: "#22C55E", border: "rgba(34,197,94,0.3)" },
-  unresolved:   { bg: "rgba(227,0,15,0.1)",   color: "#E3000F", border: "rgba(227,0,15,0.3)" },
+  unresolved:   { bg: "var(--color-accent-subtle)",   color: "var(--color-accent)", border: "var(--color-accent-muted)" },
   escalated:    { bg: "rgba(234,179,8,0.1)",  color: "#EAB308", border: "rgba(234,179,8,0.3)" },
 };
 
@@ -142,7 +142,7 @@ export function AdminDashboard() {
 
   const topStats = [
     { label: "Total Gyms",       value: stats?.totalGyms ?? "—",                                           sub: `${stats?.pendingGyms ?? 0} pending approval`, icon: <Building2 size={20} />, color: "#E3000F" },
-    { label: "Total Clients",    value: stats?.totalClients?.toLocaleString() ?? "—",                      sub: "registered users",                            icon: <Users size={20} />,    color: "#22C55E" },
+    { label: "Total Athletes",   value: stats?.totalClients?.toLocaleString() ?? "—",                      sub: "registered users",                            icon: <Users size={20} />,    color: "#22C55E" },
     { label: "Platform Revenue", value: stats?.totalRevenue ? `${stats.totalRevenue.toLocaleString()} DT` : "—", sub: "from all bookings",                    icon: <DollarSign size={20} />, color: "#E3000F" },
     { label: "Total Bookings",   value: stats?.totalBookings?.toLocaleString() ?? "—",                     sub: "all time",                                    icon: <Activity size={20} />,  color: "#FACC15" },
   ];
@@ -172,7 +172,7 @@ export function AdminDashboard() {
 
   if (loading) return (
     <div className="flex min-h-screen items-center justify-center" style={{ background: c.bg }}>
-      <Loader size={32} className="animate-spin" style={{ color: "#E3000F" }} />
+      <Loader size={32} className="animate-spin" style={{ color: "var(--color-accent)" }} />
     </div>
   );
 
@@ -180,13 +180,13 @@ export function AdminDashboard() {
     <div className="flex min-h-screen" style={{ background: c.bg }}>
       <Sidebar role="admin" isOpen={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} user={user} />
 
-      <div className="flex-1 flex flex-col overflow-hidden" style={{ marginLeft: window.innerWidth >= 768 ? (sidebarOpen ? "224px" : "64px") : "0" }}>
-        <header className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0"
+      <div className="flex-1 flex flex-col overflow-hidden" style={{ marginLeft: window.innerWidth >= 768 ? (sidebarOpen ? "240px" : "64px") : "0" }}>
+        <header className="flex items-center justify-between px-5 border-b flex-shrink-0"
           style={{ background: c.headerBg, borderColor: c.border, backdropFilter: "blur(12px)" }}>
           <div>
             <h1 className="font-bold text-xl" style={{ color: c.text }}>Admin Dashboard</h1>
             <p className="text-sm" style={{ color: c.textMuted }}>
-              FlexMatch Platform · {activeSection.charAt(0).toUpperCase() + activeSection.slice(1)}
+              {activeSection.charAt(0).toUpperCase() + activeSection.slice(1)}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -196,8 +196,8 @@ export function AdminDashboard() {
               All Systems Operational
             </div>
             <button
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-medium transition-all"
-              style={{ background: "#E3000F" }}
+              className="ds-btn-md flex items-center gap-2 text-white text-sm font-medium transition-all"
+              style={{ background: "var(--color-accent)" }}
               onClick={() => {
                 const data = {
                   totalGyms: stats?.totalGyms,
@@ -218,15 +218,7 @@ export function AdminDashboard() {
               onMouseLeave={e => (e.currentTarget.style.transform = "translateY(0)")}>
               <Download size={15} /> Export Report
             </button>
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-all"
-              style={{ background: c.card, border: `1px solid ${c.border}` }}
-              onClick={() => navigate("/admin/profile")}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(227,0,15,0.4)"; e.currentTarget.style.background = "rgba(227,0,15,0.08)"; }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = c.border; e.currentTarget.style.background = c.card; }}>
-              <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: "#E3000F" }}>A</div>
-              <span className="text-sm hidden md:block" style={{ color: c.text }}>Admin</span>
-              <ChevronDown size={14} style={{ color: c.textMuted }} />
-            </div>
+            {/* Profile access is in the sidebar user card */}
           </div>
         </header>
 
@@ -255,7 +247,7 @@ export function AdminDashboard() {
                 <div className="lg:col-span-2 p-5 rounded-xl" style={cardStyle}>
                   <div className="flex items-center gap-2 mb-4">
                     <h3 className="font-semibold" style={{ color: c.text }}>Platform Revenue</h3>
-                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
                       <Sparkles size={10} /> All Gyms
                     </div>
                   </div>
@@ -266,7 +258,7 @@ export function AdminDashboard() {
                         <XAxis dataKey="month" tick={{ fill: c.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                         <YAxis tick={{ fill: c.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                         <Tooltip content={<CustomTooltip />} />
-                        <Bar dataKey="revenue" name="Revenue" fill="#E3000F" radius={[3, 3, 0, 0]} />
+                        <Bar dataKey="revenue" name="Revenue" fill="var(--color-accent)" radius={[3, 3, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
@@ -314,15 +306,15 @@ export function AdminDashboard() {
                       <AreaChart data={userGrowthData}>
                         <defs>
                           <linearGradient id="clientGrad" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="5%" stopColor="#E3000F" stopOpacity={0.3} />
-                            <stop offset="95%" stopColor="#E3000F" stopOpacity={0} />
+                            <stop offset="5%" stopColor="var(--color-accent)" stopOpacity={0.3} />
+                            <stop offset="95%" stopColor="var(--color-accent)" stopOpacity={0} />
                           </linearGradient>
                         </defs>
                         <CartesianGrid strokeDasharray="3 3" stroke={c.border} vertical={false} />
                         <XAxis dataKey="month" tick={{ fill: c.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                         <YAxis tick={{ fill: c.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                         <Tooltip content={<CustomTooltip />} />
-                        <Area type="monotone" dataKey="clients" name="Clients" stroke="#E3000F" fill="url(#clientGrad)" strokeWidth={2} />
+                        <Area type="monotone" dataKey="clients" name="Clients" stroke="var(--color-accent)" fill="url(#clientGrad)" strokeWidth={2} />
                       </AreaChart>
                     </ResponsiveContainer>
                   ) : (
@@ -360,8 +352,8 @@ export function AdminDashboard() {
                 <div className="flex items-center justify-between mb-4">
                   <h3 className="font-semibold" style={{ color: c.text }}>Registered Gyms</h3>
                   <button onClick={() => navigate("/admin/dashboard?section=gyms")}
-                    className="text-xs px-3 py-1.5 rounded-lg"
-                    style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
+                    className="ds-btn-md text-xs"
+                    style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
                     View All Gyms
                   </button>
                 </div>
@@ -370,7 +362,7 @@ export function AdminDashboard() {
                     <div key={gym._id} className="flex items-center gap-4 p-3 rounded-xl"
                       style={{ background: c.cardAlt || "rgba(255,255,255,0.03)" }}>
                       <div className="w-8 h-8 rounded-lg flex items-center justify-center text-sm font-bold"
-                        style={{ background: i === 0 ? "#E3000F" : c.border, color: i === 0 ? "#fff" : c.textMuted }}>
+                        style={{ background: i === 0 ? "var(--color-accent)" : c.border, color: i === 0 ? "#fff" : c.textMuted }}>
                         {i + 1}
                       </div>
                       <div className="flex-1">
@@ -402,7 +394,7 @@ export function AdminDashboard() {
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: c.textMuted }} />
                   <input type="text" placeholder="Search gyms..." value={searchGyms}
                     onChange={e => setSearchGyms(e.target.value)}
-                    className="pl-9 pr-4 py-2.5 rounded-xl text-sm outline-none w-64"
+                    className="ds-input-md pl-9 pr-4 rounded-xl text-sm outline-none w-64"
                     style={{ background: c.inputBg || c.card, border: `1px solid ${c.border}`, color: c.text }} />
                 </div>
                 <span className="text-sm" style={{ color: c.textMuted }}>
@@ -458,13 +450,13 @@ export function AdminDashboard() {
               <div className="flex items-center justify-between">
                 <div className="relative">
                   <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: c.textMuted }} />
-                  <input type="text" placeholder="Search clients..." value={searchClients}
+                  <input type="text" placeholder="Search athletes..." value={searchClients}
                     onChange={e => setSearchClients(e.target.value)}
-                    className="pl-9 pr-4 py-2.5 rounded-xl text-sm outline-none w-64"
+                    className="ds-input-md pl-9 pr-4 rounded-xl text-sm outline-none w-64"
                     style={{ background: c.inputBg || c.card, border: `1px solid ${c.border}`, color: c.text }} />
                 </div>
                 <span className="text-sm" style={{ color: c.textMuted }}>
-                  {displayClients.filter(cl => cl.name.toLowerCase().includes(searchClients.toLowerCase())).length} clients
+                  {displayClients.filter(cl => cl.name.toLowerCase().includes(searchClients.toLowerCase())).length} athletes
                 </span>
               </div>
               <div className="rounded-xl overflow-hidden" style={cardStyle}>
@@ -482,7 +474,7 @@ export function AdminDashboard() {
                         <td className="px-4 py-3.5 text-xs font-mono" style={{ color: c.textMuted }}>{cl.id}</td>
                         <td className="px-4 py-3.5">
                           <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: "#E3000F" }}>
+                            <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold" style={{ background: "var(--color-accent)" }}>
                               {cl.name[0]}
                             </div>
                             <span className="font-medium text-sm" style={{ color: c.text }}>{cl.name}</span>
@@ -503,9 +495,9 @@ export function AdminDashboard() {
                             <button onClick={() => handleToggleClient(cl._id, cl.status)}
                               className="px-3 py-1.5 rounded-lg text-xs font-medium"
                               style={{
-                                background: cl.status === "suspended" ? "rgba(34,197,94,0.1)" : "rgba(227,0,15,0.08)",
-                                color: cl.status === "suspended" ? "#22C55E" : "#E3000F",
-                                border: `1px solid ${cl.status === "suspended" ? "rgba(34,197,94,0.3)" : "rgba(227,0,15,0.2)"}`,
+                                background: cl.status === "suspended" ? "rgba(34,197,94,0.1)" : "var(--color-accent-subtle)",
+                                color: cl.status === "suspended" ? "#22C55E" : "var(--color-accent)",
+                                border: `1px solid ${cl.status === "suspended" ? "rgba(34,197,94,0.3)" : "var(--color-accent-muted)"}`,
                               }}>
                               {cl.status === "suspended" ? "Reactivate" : "Suspend"}
                             </button>
@@ -519,7 +511,7 @@ export function AdminDashboard() {
                       </tr>
                     ))}
                     {displayClients.length === 0 && (
-                      <tr><td colSpan={8} className="px-4 py-8 text-center text-sm" style={{ color: c.textMuted }}>No clients found</td></tr>
+                      <tr><td colSpan={8} className="px-4 py-8 text-center text-sm" style={{ color: c.textMuted }}>No athletes found</td></tr>
                     )}
                   </tbody>
                 </table>
@@ -532,9 +524,9 @@ export function AdminDashboard() {
             <div className="space-y-5">
               <div className="grid md:grid-cols-3 gap-5">
                 {[
-                  { label: "Total Revenue",  value: stats?.totalRevenue ? `${stats.totalRevenue.toLocaleString()} DT` : "0 DT", change: "From all paid bookings", color: "#E3000F" },
+                  { label: "Total Revenue",  value: stats?.totalRevenue ? `${stats.totalRevenue.toLocaleString()} DT` : "0 DT", change: "From all paid bookings", color: "var(--color-accent)" },
                   { label: "Total Bookings", value: stats?.totalBookings?.toLocaleString() ?? "0",                              change: "All time",              color: "#22C55E" },
-                  { label: "Active Gyms",    value: stats?.activeGyms?.toString() ?? "0",                                       change: "Currently running",     color: "#E3000F" },
+                  { label: "Active Gyms",    value: stats?.activeGyms?.toString() ?? "0",                                       change: "Currently running",     color: "var(--color-accent)" },
                 ].map(s => (
                   <div key={s.label} className="p-5 rounded-xl" style={cardStyle}>
                     <div className="text-sm mb-2" style={{ color: c.textMuted }}>{s.label}</div>
@@ -550,15 +542,15 @@ export function AdminDashboard() {
                     <AreaChart data={revenueData}>
                       <defs>
                         <linearGradient id="totalGrad" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="5%" stopColor="#E3000F" stopOpacity={0.35} />
-                          <stop offset="95%" stopColor="#E3000F" stopOpacity={0} />
+                          <stop offset="5%" stopColor="var(--color-accent)" stopOpacity={0.35} />
+                          <stop offset="95%" stopColor="var(--color-accent)" stopOpacity={0} />
                         </linearGradient>
                       </defs>
                       <CartesianGrid strokeDasharray="3 3" stroke={c.border} vertical={false} />
                       <XAxis dataKey="month" tick={{ fill: c.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fill: c.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                       <Tooltip content={<CustomTooltip />} />
-                      <Area type="monotone" dataKey="revenue" name="Revenue" stroke="#E3000F" fill="url(#totalGrad)" strokeWidth={2.5} />
+                      <Area type="monotone" dataKey="revenue" name="Revenue" stroke="var(--color-accent)" fill="url(#totalGrad)" strokeWidth={2.5} />
                     </AreaChart>
                   </ResponsiveContainer>
                 ) : (
@@ -575,7 +567,7 @@ export function AdminDashboard() {
                 <h3 className="font-semibold mb-4" style={{ color: c.text }}>Platform Settings</h3>
                 <div className="space-y-4">
                   {[
-                    { label: "AI Recommendations", desc: "Enable AI-powered gym matching for clients", enabled: true },
+                    { label: "Smart Recommendations", desc: "Enable intelligent gym matching for athletes", enabled: true },
                     { label: "Auto-Approve Gyms",   desc: "Automatically approve new gym registrations", enabled: false },
                     { label: "Email Notifications", desc: "Send email alerts for critical events", enabled: true },
                     { label: "Maintenance Mode",    desc: "Put the platform in maintenance mode", enabled: false },
@@ -586,7 +578,7 @@ export function AdminDashboard() {
                         <div className="text-xs mt-0.5" style={{ color: c.textMuted }}>{s.desc}</div>
                       </div>
                       <div className="w-11 h-6 rounded-full flex items-center cursor-pointer px-0.5"
-                        style={{ background: s.enabled ? "#E3000F" : c.border, justifyContent: s.enabled ? "flex-end" : "flex-start" }}>
+                        style={{ background: s.enabled ? "var(--color-accent)" : c.border, justifyContent: s.enabled ? "flex-end" : "flex-start" }}>
                         <div className="w-5 h-5 rounded-full bg-white shadow-sm" />
                       </div>
                     </div>

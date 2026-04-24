@@ -11,6 +11,7 @@ import { Register } from "./pages/Register.jsx";
 import { RoleSelection } from "./pages/RoleSelection.jsx";
 import { CalendarBooking } from "./pages/CalendarBooking.jsx";
 import { ClientDashboard } from "./pages/ClientDashboard.jsx";
+import { ClientLocation } from "./pages/ClientLocation.jsx";
 import { ClientProfile } from "./pages/ClientProfile.jsx";
 import { ClientNotifications } from "./pages/ClientNotifications.jsx";
 import { OwnerProfile } from "./pages/OwnerProfile.jsx";
@@ -49,11 +50,13 @@ createRoot(document.getElementById("root")).render(
 
           {/* Client */}
           <Route path="/client/dashboard" element={<ClientDashboard />} />
+          <Route path="/client/location" element={<ClientLocation />} />
           <Route path="/client/profile" element={<ClientProfile />} />
           <Route path="/client/notifications" element={<ClientNotifications />} />
           <Route path="/client/gym/:id" element={<GymDetail />} />
           <Route path="/client/booking/:id" element={<CalendarBooking />} />
-          <Route path="/client/payments" element={<Payments role="client" />} />
+          <Route path="/client/bookings" element={<Payments role="client" mode="bookings" />} />
+          <Route path="/client/payments" element={<Payments role="client" mode="payments" />} />
 
           {/* Owner */}
           <Route path="/owner/dashboard" element={<OwnerDashboard />} />

@@ -1,85 +1,42 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  Search, MapPin, Star, Calendar, Clock, Bell,
-  Grid3x3, Map as MapIcon, Navigation, Sun, Moon, LogOut, Loader, Menu,
-  X, Sparkles, ChevronRight, Filter, Flame, ArrowRight, Zap,
+  MapPin, Star, Calendar, Bell, Sun, Moon, Loader, Menu, X,
+  Sparkles, ChevronRight, ArrowRight, TrendingUp, Dumbbell, Clock,
+  Users, Target, Activity, ArrowUpRight, ArrowDownRight,
 } from "lucide-react";
+import {
+  AreaChart, Area, BarChart, Bar, PieChart, Pie, Cell,
+  XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
+} from "recharts";
 import { Sidebar } from "../components/layout/Sidebar.jsx";
-import { AIChat } from "../components/AIChat.jsx";
+import { AssistChat } from "../components/AssistChat.jsx";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
 import { useTheme } from "../contexts/ThemeContext.jsx";
-import { gymsAPI, bookingsAPI, notificationsAPI, aiAPI } from "../services/api.js";
-import { MapContainer, TileLayer, Marker, Popup, Circle, useMap } from "react-leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { gymsAPI, bookingsAPI, notificationsAPI, assistAPI } from "../services/api.js";
 
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-});
+/* ─── DESIGN TOKENS ─────────────────────────────────────────────────── */
+const R = { sm: 6, md: 10, lg: 16 };
+const S = { xs: 8, sm: 16, md: 24, lg: 32 };
 
-const createIcon = (color, size = 36) => L.divIcon({
-  className: "",
-  html: `<div style="width:${size}px;height:${size}px;background:${color};border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid rgba(255,255,255,0.9);box-shadow:0 4px 15px ${color}88;"></div>`,
-  iconSize: [size, size], iconAnchor: [size / 2, size], popupAnchor: [0, -size],
-});
-const gymIcon = createIcon("#E3000F");
-const aiGymIcon = createIcon("#F59E0B", 42);
-const userIconMarker = L.divIcon({
-  className: "",
-  html: `<div style="position:relative"><div style="width:20px;height:20px;background:#3B82F6;border-radius:50%;border:3px solid white;box-shadow:0 0 0 4px rgba(59,130,246,0.3)"></div><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:40px;background:rgba(59,130,246,0.2);border-radius:50%;animation:pulse 2s infinite"></div></div>`,
-  iconSize: [20, 20], iconAnchor: [10, 10],
-});
+const gymImages = [
+  "https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?auto=format&fit=crop&w=900&q=70",
+  "https://images.unsplash.com/photo-1540497077202-7c8a3999166f?auto=format&fit=crop&w=900&q=70",
+  "https://images.unsplash.com/photo-1594736797933-d0401ba2fe65?auto=format&fit=crop&w=900&q=70",
+  "https://images.unsplash.com/photo-1584464491033-06628f3a6b7b?auto=format&fit=crop&w=900&q=70",
+];
+const getGymImage = (gym, i) => gym?.photos?.[0] || gymImages[(gym?._id || `${i}`).toString().split("").reduce((s, c) => s + c.charCodeAt(0), 0) % gymImages.length];
 
-const DARK_TILE = "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png";
-const DARK_TILE_LABELS = "https://{s}.basemaps.cartocdn.com/dark_only_labels/{z}/{x}/{y}{r}.png";
-const logoImg = "/logo.png";
-
-function MapController({ center, zoom }) {
-  const map = useMap();
-  useEffect(() => { if (center) map.setView(center, zoom || 13, { animate: true }); }, [center]);
-  return null;
-}
-
-function MapSearch({ onSearch }) {
-  const [q, setQ] = useState("");
-  return (
-    <div className="absolute top-4 left-1/2 -translate-x-1/2 z-[1000]" style={{ width: "min(320px, calc(100% - 32px))" }}>
-      <div className="flex items-center gap-2 px-4 py-3 rounded-2xl"
-        style={{ background: "rgba(10,10,10,0.92)", border: "1px solid rgba(227,0,15,0.3)", backdropFilter: "blur(12px)" }}>
-        <Search size={15} style={{ color: "#E3000F" }} />
-        <input value={q} onChange={e => { setQ(e.target.value); onSearch(e.target.value); }}
-          placeholder="Search gyms on map..."
-          className="flex-1 bg-transparent outline-none text-sm text-white placeholder-gray-500" />
-        {q && <button onClick={() => { setQ(""); onSearch(""); }}><X size={14} style={{ color: "#666" }} /></button>}
-      </div>
-    </div>
-  );
-}
-
+/* ─── COMPONENT ─────────────────────────────────────────────────────── */
 export function ClientDashboard() {
   const navigate = useNavigate();
   const { colors, toggleTheme, isDark } = useTheme();
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [viewMode, setViewMode] = useState("grid");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [mapSearch, setMapSearch] = useState("");
-  const [showFilters, setShowFilters] = useState(false);
-  const [availableOnly, setAvailableOnly] = useState(false);
-  const [sportType, setSportType] = useState("all");
-  const [nearRadius, setNearRadius] = useState(5000);
-  const [showNearMe, setShowNearMe] = useState(false);
-  const [userLocation, setUserLocation] = useState(null);
-  const [locating, setLocating] = useState(false);
-
   const [user, setUser] = useState(null);
   const [gyms, setGyms] = useState([]);
-  const [aiGyms, setAiGyms] = useState([]);
-  const [aiRecommended, setAiRecommended] = useState([]);
+  const [topPicks, setTopPicks] = useState([]);
+  const [recommendedGyms, setRecommendedGyms] = useState([]);
   const [nextBooking, setNextBooking] = useState(null);
   const [allBookings, setAllBookings] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -90,514 +47,397 @@ export function ClientDashboard() {
     if (!storedUser) { navigate("/login"); return; }
     const u = JSON.parse(storedUser);
     setUser(u);
-
-    const fetchData = async () => {
+    (async () => {
       try {
-        const [gymsData, bookingsData, notifData] = await Promise.allSettled([
-          gymsAPI.getAllGyms(),
-          bookingsAPI.getMyBookings(),
-          notificationsAPI.getUnreadCount(),
-        ]);
-        if (gymsData.status === "fulfilled") {
-          const list = Array.isArray(gymsData.value) ? gymsData.value : gymsData.value.gyms || [];
-          setGyms(list);
-        }
-        if (bookingsData.status === "fulfilled") {
-          const b = Array.isArray(bookingsData.value) ? bookingsData.value : bookingsData.value.bookings || [];
+        const [gD, bD, nD] = await Promise.allSettled([gymsAPI.getAllGyms(), bookingsAPI.getMyBookings(), notificationsAPI.getUnreadCount()]);
+        if (gD.status === "fulfilled") setGyms(Array.isArray(gD.value) ? gD.value : gD.value.gyms || []);
+        if (bD.status === "fulfilled") {
+          const b = Array.isArray(bD.value) ? bD.value : bD.value.bookings || [];
           setAllBookings(b);
           setNextBooking(b.find(x => x.status === "CONFIRMED" || x.status === "PENDING") || null);
         }
-        if (notifData.status === "fulfilled") setUnreadCount(notifData.value.count || 0);
-        if (u?.id) {
-          try {
-            const rec = await aiAPI.getRecommendations(u.id, 3);
-            setAiRecommended(rec.recommendations?.map(r => r.gym_id) || []);
-          } catch { }
-        }
-      } catch (err) { console.error(err); }
+        if (nD.status === "fulfilled") setUnreadCount(nD.value.count || 0);
+        if (u?.id) { try { const r = await assistAPI.getRecommendations(u.id, 4); setRecommendedGyms(r.recommendations?.map(x => x.gym_id) || []); } catch { } }
+      } catch (e) { console.error(e); }
       finally { setLoading(false); }
-    };
-    fetchData();
+    })();
   }, [navigate]);
 
   useEffect(() => {
     if (gyms.length > 0) {
-      const picks = aiRecommended.length > 0
-        ? gyms.filter(g => aiRecommended.includes(g._id))
-        : gyms.filter(g => g.isActive).slice(0, 3);
-      setAiGyms(picks.slice(0, 3));
+      const picks = recommendedGyms.length > 0 ? gyms.filter(g => recommendedGyms.includes(g._id)) : gyms.filter(g => g.isActive).slice(0, 4);
+      setTopPicks(picks.slice(0, 4));
     }
-  }, [aiRecommended, gyms]);
+  }, [recommendedGyms, gyms]);
 
-  const handleGetLocation = () => {
-    setLocating(true);
-    navigator.geolocation.getCurrentPosition(
-      pos => { setUserLocation({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setShowNearMe(true); setLocating(false); setViewMode("map"); },
-      () => { setLocating(false); alert("Could not get your location."); }
-    );
-  };
-
-  const handleSearch = async (q) => {
-    setSearchQuery(q);
-    try {
-      const r = await gymsAPI.getAllGyms({ search: q });
-      setGyms(Array.isArray(r) ? r : r.gyms || []);
-    } catch { }
-  };
-
-  const filteredGyms = gyms.filter(g => {
-    if (availableOnly && !g.isActive) return false;
-    if (sportType !== "all") {
-      if (!g.services?.some(s => s.type?.toLowerCase().includes(sportType) || s.name?.toLowerCase().includes(sportType))) return false;
-    }
-    if (mapSearch && !g.name?.toLowerCase().includes(mapSearch.toLowerCase()) && !g.address?.city?.toLowerCase().includes(mapSearch.toLowerCase())) return false;
-    return true;
-  });
-
-  const gymsOnMap = filteredGyms.filter(g => g.location?.coordinates?.[0] && g.location?.coordinates?.[1]);
-  const nearbyGyms = showNearMe && userLocation
-    ? gymsOnMap.filter(g => {
-      const d = Math.sqrt(Math.pow((g.location.coordinates[1] - userLocation.lat) * 111000, 2) + Math.pow((g.location.coordinates[0] - userLocation.lng) * 111000, 2));
-      return d <= nearRadius;
-    }) : gymsOnMap;
-
-  const isAI = id => aiRecommended.includes(id);
+  /* ── Derived data ── */
   const completedCount = allBookings.filter(b => b.status === "COMPLETED").length;
+  const confirmedCount = allBookings.filter(b => b.status === "CONFIRMED").length;
+  const pendingCount = allBookings.filter(b => b.status === "PENDING").length;
+  const cancelledCount = allBookings.filter(b => b.status === "CANCELLED").length;
   const visitedGyms = new Set(allBookings.map(b => b.gymId?._id || b.gymId)).size;
   const totalSpent = allBookings.filter(b => b.paymentStatus === "PAID").reduce((s, b) => s + (b.totalPrice || 0), 0);
+  const recentActivity = [...allBookings].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 6);
   const getUserInitials = () => `${user?.firstName?.[0] || ""}${user?.lastName?.[0] || ""}`.toUpperCase();
   const getUserName = () => user?.firstName || "User";
-  const handleLogout = () => { localStorage.removeItem("flexmatch_token"); localStorage.removeItem("flexmatch_user"); navigate("/"); };
-  const getGreeting = () => { const h = new Date().getHours(); return h < 12 ? "Morning" : h < 18 ? "Afternoon" : "Evening"; };
-  const mapCenter = userLocation ? [userLocation.lat, userLocation.lng] : [36.8065, 10.1815];
+  const getGreeting = () => { const h = new Date().getHours(); return h < 12 ? "Good Morning" : h < 18 ? "Good Afternoon" : "Good Evening"; };
 
-  const cs = {
-    background: isDark ? "rgba(22,22,22,0.85)" : "rgba(255,255,255,0.9)",
-    border: `1px solid ${colors.border}`,
-    backdropFilter: "blur(12px)",
-  };
+  /* ── Chart data ── */
+  const weeklyData = useMemo(() => {
+    const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+    const now = new Date();
+    const startOfWeek = new Date(now);
+    startOfWeek.setDate(now.getDate() - now.getDay() + 1);
+    return days.map((day, i) => {
+      const d = new Date(startOfWeek);
+      d.setDate(startOfWeek.getDate() + i);
+      const dayStr = d.toDateString();
+      const count = allBookings.filter(b => new Date(b.date).toDateString() === dayStr).length;
+      return { day, sessions: count, goal: 1 };
+    });
+  }, [allBookings]);
+
+  const monthlySpending = useMemo(() => {
+    const months = {};
+    allBookings.filter(b => b.paymentStatus === "PAID").forEach(b => {
+      const m = new Date(b.date).toLocaleDateString("en-US", { month: "short" });
+      months[m] = (months[m] || 0) + (b.totalPrice || 0);
+    });
+    const labels = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+    const currentMonth = new Date().getMonth();
+    return labels.slice(Math.max(0, currentMonth - 5), currentMonth + 1).map(m => ({ month: m, amount: months[m] || 0 }));
+  }, [allBookings]);
+
+  const statusDistribution = useMemo(() => [
+    { name: "Completed", value: completedCount, color: "#22C55E" },
+    { name: "Confirmed", value: confirmedCount, color: "#3B82F6" },
+    { name: "Pending", value: pendingCount, color: "#F59E0B" },
+    { name: "Cancelled", value: cancelledCount, color: "#EF4444" },
+  ].filter(x => x.value > 0), [completedCount, confirmedCount, pendingCount, cancelledCount]);
+
+  /* ── Theme tokens ── */
+  const bg = isDark ? "#080808" : "#F4F5F7";
+  const card = isDark ? "#111111" : "#FFFFFF";
+  const border = isDark ? "#1E1E1E" : "#E8E8E8";
+  const muted = isDark ? "#666" : "#999";
+  const subtle = isDark ? "#191919" : "#F7F7F7";
+  const gridLine = isDark ? "#1A1A1A" : "#F0F0F0";
+
+  const cs = { background: card, border: `1px solid ${border}`, borderRadius: R.lg };
 
   if (loading) return (
-    <div className="min-h-screen flex items-center justify-center" style={{ background: colors.bg }}>
-      <Loader size={36} className="animate-spin" style={{ color: "#E3000F" }} />
+    <div className="min-h-screen flex items-center justify-center" style={{ background: bg }}>
+      <Loader size={28} className="animate-spin" style={{ color: "#E3000F" }} />
     </div>
   );
 
+  /* ── Custom Tooltip ── */
+  const ChartTooltip = ({ active, payload, label, suffix = "" }) => {
+    if (!active || !payload?.length) return null;
+    return (
+      <div style={{ background: isDark ? "#1A1A1A" : "#fff", border: `1px solid ${border}`, borderRadius: R.md, padding: "8px 12px", fontSize: 12, boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
+        <p style={{ color: muted, marginBottom: 2 }}>{label}</p>
+        {payload.map((p, i) => (
+          <p key={i} style={{ color: p.color, fontWeight: 600 }}>{p.name}: {p.value}{suffix}</p>
+        ))}
+      </div>
+    );
+  };
+
   return (
-    <div className="flex min-h-screen" style={{ background: colors.bg }}>
+    <div className="flex min-h-screen" style={{ background: bg, fontFamily: "'Inter', system-ui, -apple-system, sans-serif" }}>
       <Sidebar role="client" isOpen={sidebarOpen} onToggle={() => setSidebarOpen(!sidebarOpen)} user={user} />
-      
-      <div className="flex-1 flex flex-col overflow-hidden" style={{ marginLeft: window.innerWidth >= 768 ? (sidebarOpen ? "224px" : "64px") : "0" }}>
-      <style>{`
-        @keyframes pulse{0%{transform:translate(-50%,-50%) scale(1);opacity:.6}100%{transform:translate(-50%,-50%) scale(2.5);opacity:0}}
-        .leaflet-popup-content-wrapper{background:rgba(12,12,12,0.98)!important;border:1px solid rgba(227,0,15,0.25)!important;border-radius:14px!important;box-shadow:0 16px 40px rgba(0,0,0,.6)!important;padding:0!important}
-        .leaflet-popup-tip{background:rgba(12,12,12,0.98)!important}
-        .leaflet-popup-content{margin:0!important}
-        .leaflet-container{background:#0a0a0a}
 
-        /* MOBILE RESPONSIVE */
-        .cd-page-pad { padding: 24px; }
-        .cd-greeting-row { display: flex; flex-direction: column; gap: 16px; }
-        .cd-greeting-title { font-size: 2.25rem; }
-        .cd-stats-bar { display: flex; }
-        .cd-search-row { display: flex; gap: 8px; flex-wrap: wrap; }
-        .cd-search-input { flex: 1; min-width: 160px; }
-        .cd-view-label { display: inline; }
-        .cd-filter-label { display: inline; }
-        .cd-near-label { display: inline; }
-        .cd-gym-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-        .cd-map-height { height: 580px; }
-        .cd-stat-item { padding: 12px 20px; }
+      <div className="flex-1 flex flex-col overflow-hidden" style={{ marginLeft: window.innerWidth >= 768 ? (sidebarOpen ? "240px" : "64px") : "0" }}>
 
-        @media (max-width: 1024px) {
-          .cd-gym-grid { grid-template-columns: repeat(2, 1fr); }
-        }
+        <style>{`
+          .c-row:hover{background:${isDark?'#161616':'#FAFAFA'}}
+          .c-card{transition:all 180ms ease}
+          .c-card:hover{border-color:${isDark?'#333':'#D0D0D0'};box-shadow:0 2px 12px ${isDark?'rgba(0,0,0,0.3)':'rgba(0,0,0,0.06)'}}
+        `}</style>
 
-        @media (max-width: 768px) {
-          .cd-page-pad { padding: 16px; }
-          .cd-greeting-title { font-size: 1.75rem; }
-          .cd-stats-bar { flex-direction: row; overflow-x: auto; }
-          .cd-stat-item { padding: 10px 14px; min-width: 90px; }
-          .cd-gym-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
-          .cd-map-height { height: 420px; }
-          .cd-view-label { display: none; }
-          .cd-filter-label { display: none; }
-          .cd-near-label { display: none; }
-        }
-
-        @media (max-width: 480px) {
-          .cd-page-pad { padding: 12px; }
-          .cd-greeting-title { font-size: 1.5rem; }
-          .cd-gym-grid { grid-template-columns: 1fr; }
-          .cd-stats-bar { gap: 0; border-radius: 14px; overflow: hidden; }
-          .cd-stat-item { flex: 1; padding: 10px 8px; }
-          .cd-map-height { height: 360px; }
-          .cd-search-row { gap: 6px; }
-          .cd-search-input { min-width: 100%; }
-        }
-      `}</style>
-
-        {/* ── NAVBAR ── */}
-        <nav className="sticky top-0 z-40 flex items-center justify-between px-4 py-3 border-b"
-          style={{ background: isDark ? "rgba(8,8,8,0.95)" : "rgba(255,255,255,0.97)", borderColor: colors.border, backdropFilter: "blur(20px)" }}>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setSidebarOpen(!sidebarOpen)} className="md:hidden flex items-center justify-center text-lg" style={{ color: colors.textMuted }}>
-              {sidebarOpen ? <X size={20} /> : <Menu size={20} />}
+        {/* ═ NAVBAR ═ */}
+        <nav
+          className="sticky top-0 z-40 flex items-center justify-between px-5 border-b"
+          style={{ height: 56, background: isDark ? "rgba(8,8,8,0.95)" : "rgba(255,255,255,0.95)", borderColor: border, backdropFilter: "blur(12px)" }}
+        >
+          <div className="flex items-center gap-3">
+            <button onClick={() => setSidebarOpen(!sidebarOpen)} className="md:hidden" style={{ color: muted, minHeight: "unset", minWidth: "unset" }}>
+              {sidebarOpen ? <X size={18} /> : <Menu size={18} />}
             </button>
-            <div onClick={() => navigate("/")} className="flex items-center gap-2 cursor-pointer flex-1 md:flex-none">
-              <img src={logoImg} alt="FlexMatch" className="w-7 h-7 object-contain" style={{ filter: "drop-shadow(0 0 6px rgba(227,0,15,0.4))" }} />
-              <span className="font-bold text-sm" style={{ color: colors.text }}>FlexMatch</span>
-            </div>
+            <h1 className="text-sm sm:text-base font-bold" style={{ color: colors.text }}>
+              Dashboard
+            </h1>
           </div>
           <div className="flex items-center gap-1">
-            <button onClick={toggleTheme} className="w-8 h-8 rounded-lg flex items-center justify-center"
-              style={{ color: colors.textMuted }}>{isDark ? <Sun size={15} /> : <Moon size={15} />}</button>
-            <button onClick={() => navigate("/client/notifications")} className="relative w-8 h-8 rounded-lg flex items-center justify-center"
-              style={{ color: colors.textMuted }}>
+            <button onClick={toggleTheme} style={{ width: 36, height: 36, borderRadius: R.md, display: "flex", alignItems: "center", justifyContent: "center", color: muted, minHeight: "unset", minWidth: "unset" }}>
+              {isDark ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+            <button onClick={() => navigate("/client/notifications")} className="relative"
+              style={{ width: 36, height: 36, borderRadius: R.md, display: "flex", alignItems: "center", justifyContent: "center", color: muted, minHeight: "unset", minWidth: "unset" }}>
               <Bell size={15} />
-              {unreadCount > 0 && <div className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full flex items-center justify-center text-white" style={{ background: "#E3000F", fontSize: "8px" }}>{unreadCount}</div>}
-          </button>
-          <div className="flex items-center gap-2 pl-2 border-l cursor-pointer" style={{ borderColor: colors.border }} onClick={() => navigate("/client/profile")}>
-            <div className="w-7 h-7 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0" style={{ background: "#E3000F" }}>{getUserInitials()}</div>
-            <span className="text-sm hidden sm:block font-medium" style={{ color: colors.text }}>{getUserName()}</span>
+              {unreadCount > 0 && <div className="absolute" style={{ top: 5, right: 5, width: 14, height: 14, borderRadius: 7, background: "#E3000F", fontSize: 8, fontWeight: 700, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>{unreadCount}</div>}
+            </button>
           </div>
-          <button onClick={handleLogout} className="w-8 h-8 flex items-center justify-center rounded-lg"
-            style={{ color: colors.textMuted }}
-            onMouseEnter={e => e.currentTarget.style.color = "#E3000F"}
-            onMouseLeave={e => e.currentTarget.style.color = colors.textMuted}>
-            <LogOut size={15} />
-          </button>
-        </div>
-      </nav>
+        </nav>
 
-      <div className="max-w-7xl mx-auto cd-page-pad" style={{ display: "flex", flexDirection: "column", gap: "32px" }}>
+        {/* ═ CONTENT ═ */}
+        <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: "thin" }}>
+          <div style={{ padding: S.md }}>
 
-        {/* ── GREETING + STATS ── */}
-        <div className="cd-greeting-row" style={{ alignItems: "flex-start" }}>
-          <div>
-            <p className="text-sm mb-1 font-medium" style={{ color: "#E3000F" }}>Good {getGreeting()}</p>
-            <h1 className="cd-greeting-title font-black" style={{ color: colors.text }}>
-              {getUserName()} <span style={{ color: colors.textMuted, fontWeight: 400, fontSize: "1.5rem" }}>👋</span>
-            </h1>
-            <p className="mt-1 text-sm" style={{ color: colors.textMuted }}>
-              {completedCount > 0 ? `${completedCount} sessions completed · Keep going 🔥` : "Ready to start your fitness journey?"}
-            </p>
-          </div>
+            {/* Page Header */}
+            <div className="flex flex-col md:flex-row md:items-end justify-between" style={{ marginBottom: S.md }}>
+              <div>
+                <p style={{ fontSize: 12, fontWeight: 700, color: "#E3000F", textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 4 }}>{getGreeting()}</p>
+                <h1 style={{ fontSize: 32, fontWeight: 800, color: colors.text, margin: 0, lineHeight: 1.1 }}>{getUserName()}</h1>
+                <p style={{ fontSize: 14, color: muted, marginTop: 6 }}>
+                  {completedCount > 0 ? `${completedCount} sessions completed · ${visitedGyms} gyms explored` : "Your fitness dashboard is ready."}
+                </p>
+              </div>
+              <div className="flex items-center" style={{ gap: S.sm, marginTop: S.sm }}>
+                <button onClick={() => navigate("/client/location")}
+                  style={{ height: 40, padding: "0 16px", borderRadius: R.md, background: "#E3000F", color: "#fff", fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, border: "none", cursor: "pointer", minHeight: "unset", minWidth: "unset", boxShadow: "0 2px 10px rgba(227,0,15,0.2)" }}>
+                  <MapPin size={14} /> Find Gyms
+                </button>
+                <button onClick={() => navigate("/client/bookings")}
+                  style={{ height: 40, padding: "0 16px", borderRadius: R.md, background: isDark ? "rgba(255,255,255,0.05)" : "#fff", color: colors.text, fontSize: 13, fontWeight: 600, display: "flex", alignItems: "center", gap: 6, border: `1px solid ${border}`, cursor: "pointer", minHeight: "unset", minWidth: "unset" }}>
+                  <Calendar size={14} /> Bookings
+                </button>
+              </div>
+            </div>
 
-          <div className="cd-stats-bar rounded-2xl" style={cs}>
-            {[
-              { value: completedCount, label: "Sessions", icon: "🏋️" },
-              { value: visitedGyms, label: "Gyms", icon: "📍" },
-              { value: `${totalSpent} DT`, label: "Spent", icon: "💳" },
-            ].map((s, i) => (
-              <div key={s.label} className="cd-stat-item flex items-center gap-2"
-                style={{ borderRight: i < 2 ? `1px solid ${colors.border}` : "none" }}>
-                <span className="text-lg">{s.icon}</span>
-                <div>
-                  <div className="font-black text-base leading-tight" style={{ color: colors.text }}>{s.value}</div>
-                  <div className="text-xs" style={{ color: colors.textMuted }}>{s.label}</div>
+            {/* KPI Stats */}
+            <div className="grid grid-cols-2 lg:grid-cols-4" style={{ gap: S.sm, marginBottom: S.md }}>
+              {[
+                { label: "Total Sessions", value: completedCount, icon: <Target size={18} />, change: completedCount > 0 ? "+12%" : null, up: true },
+                { label: "Gyms Visited", value: visitedGyms, icon: <Dumbbell size={18} />, change: visitedGyms > 0 ? `${visitedGyms}` : null, up: true },
+                { label: "Total Spent", value: `${totalSpent} DT`, icon: <TrendingUp size={18} />, change: totalSpent > 0 ? "this month" : null, up: false },
+                { label: "Pending", value: pendingCount, icon: <Clock size={18} />, change: pendingCount > 0 ? "active" : null, up: null },
+              ].map(s => (
+                <div key={s.label} className="c-card" style={{ ...cs, padding: S.md }}>
+                  <div className="flex items-start justify-between" style={{ marginBottom: 12 }}>
+                    <div style={{ width: 36, height: 36, borderRadius: R.sm, background: subtle, display: "flex", alignItems: "center", justifyContent: "center", color: muted }}>{s.icon}</div>
+                    {s.change && (
+                      <span className="flex items-center" style={{ fontSize: 11, fontWeight: 600, color: s.up === true ? "#22C55E" : s.up === false ? "#EF4444" : muted, gap: 2, padding: "2px 6px", borderRadius: 10, background: s.up === true ? "rgba(34,197,94,0.1)" : s.up === false ? "rgba(239,68,68,0.1)" : subtle }}>
+                        {s.up === true && <ArrowUpRight size={12} />}
+                        {s.up === false && <ArrowDownRight size={12} />}
+                        {s.change}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: 28, fontWeight: 800, color: colors.text, lineHeight: 1 }}>{s.value}</div>
+                  <div style={{ fontSize: 13, color: muted, marginTop: 6 }}>{s.label}</div>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
+              ))}
+            </div>
 
-        {/* ── NEXT BOOKING ── */}
-        {nextBooking && (
-          <div className="flex items-center gap-3 p-4 rounded-2xl cursor-pointer transition-all"
-            style={{ ...cs, borderColor: "rgba(227,0,15,0.2)" }}
-            onClick={() => navigate("/client/payments")}
-            onMouseEnter={e => e.currentTarget.style.borderColor = "#E3000F"}
-            onMouseLeave={e => e.currentTarget.style.borderColor = "rgba(227,0,15,0.2)"}>
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: "rgba(227,0,15,0.1)" }}>
-              <Calendar size={18} style={{ color: "#E3000F" }} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs mb-0.5" style={{ color: colors.textMuted }}>Upcoming session</p>
-              <p className="font-semibold text-sm truncate" style={{ color: colors.text }}>
-                {nextBooking.serviceId?.name || "Session"} <span style={{ color: colors.textMuted }}>at</span> {nextBooking.gymId?.name || "Gym"}
-              </p>
-            </div>
-            <div className="flex items-center gap-1 text-xs font-medium flex-shrink-0" style={{ color: "#E3000F" }}>
-              View <ArrowRight size={13} />
-            </div>
-          </div>
-        )}
+            {/* Row 2: Upcoming + Weekly Activity Chart + Status Distribution */}
+            <div className="grid lg:grid-cols-12" style={{ gap: S.sm, marginBottom: S.sm }}>
 
-        {/* ── AI PICKS ── */}
-        {aiGyms.length > 0 && (
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-2">
-                <Sparkles size={16} style={{ color: "#F59E0B" }} />
-                <span className="font-bold" style={{ color: colors.text }}>AI Picks For You</span>
-                <span className="text-xs px-2 py-0.5 rounded-full" style={{ background: "rgba(245,158,11,0.1)", color: "#F59E0B" }}>
-                  Personalized
-                </span>
-              </div>
-              <button className="text-xs flex items-center gap-1" style={{ color: colors.textMuted }}>
-                See all <ChevronRight size={12} />
-              </button>
-            </div>
-            <div className="flex gap-3 overflow-x-auto pb-2" style={{ scrollbarWidth: "thin" }}>
-              {aiGyms.map((gym, i) => (
-                <div key={gym._id} onClick={() => navigate(`/client/gym/${gym._id}`)}
-                  className="flex-shrink-0 rounded-2xl overflow-hidden cursor-pointer transition-all"
-                  style={{ width: "min(256px, 75vw)", background: isDark ? "#161616" : "#fff", border: "1px solid rgba(245,158,11,0.2)" }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = "#F59E0B"; e.currentTarget.style.transform = "translateY(-3px)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(245,158,11,0.2)"; e.currentTarget.style.transform = "translateY(0)"; }}>
-                  <div className="relative overflow-hidden" style={{ height: "120px" }}>
-                    <ImageWithFallback src={gym.photos?.[0] || "https://images.unsplash.com/photo-1668889995007-0ec1f4c9cb0c?w=400"} alt={gym.name} className="w-full h-full object-cover" />
-                    <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 50%)" }} />
-                    <div className="absolute top-2 left-2 flex items-center gap-1 px-2 py-0.5 rounded-full"
-                      style={{ background: "rgba(245,158,11,0.95)", fontSize: "10px", fontWeight: 700, color: "#000" }}>
-                      ✦ #{i + 1}
+              {/* Upcoming Booking — 3 cols */}
+              <div className="lg:col-span-3" style={{ ...cs, padding: 0, overflow: "hidden", display: "flex", flexDirection: "column" }}>
+                <div style={{ padding: `${S.sm}px ${S.sm}px 12px`, borderBottom: `1px solid ${border}` }}>
+                  <p style={{ fontSize: 11, fontWeight: 700, color: muted, textTransform: "uppercase", letterSpacing: "0.06em" }}>Next Session</p>
+                </div>
+                {nextBooking ? (
+                  <div style={{ padding: S.sm, flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", cursor: "pointer" }} onClick={() => navigate("/client/payments")}>
+                    <div className="flex items-center" style={{ gap: 6, marginBottom: 10 }}>
+                      <div style={{ width: 8, height: 8, borderRadius: 4, background: "#22C55E", animation: "pulse 2s ease-in-out infinite" }} />
+                      <span style={{ fontSize: 11, fontWeight: 600, color: "#22C55E", textTransform: "uppercase" }}>{nextBooking.status}</span>
                     </div>
-                    <div className="absolute bottom-2 left-3 right-3 flex items-center justify-between">
-                      <span className="text-white font-bold text-sm truncate">{gym.name}</span>
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <Star size={10} fill="#F59E0B" color="#F59E0B" />
-                        <span className="text-white text-xs">{gym.rating || "—"}</span>
+                    <p style={{ fontSize: 16, fontWeight: 700, color: colors.text, margin: 0 }}>{nextBooking.serviceId?.name || "Session"}</p>
+                    <p style={{ fontSize: 13, color: muted, marginTop: 4 }}>{nextBooking.gymId?.name || "Gym"}</p>
+                    <div style={{ marginTop: 12, padding: "8px 12px", borderRadius: R.sm, background: subtle }}>
+                      <div className="flex items-center" style={{ gap: 6 }}>
+                        <Calendar size={13} style={{ color: muted }} />
+                        <span style={{ fontSize: 12, color: colors.text, fontWeight: 500 }}>{new Date(nextBooking.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
+                      </div>
+                      <div className="flex items-center" style={{ gap: 6, marginTop: 4 }}>
+                        <Clock size={13} style={{ color: muted }} />
+                        <span style={{ fontSize: 12, color: colors.text, fontWeight: 500 }}>{new Date(nextBooking.date).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}</span>
                       </div>
                     </div>
-                  </div>
-                  <div className="p-3 flex items-center justify-between">
-                    <div>
-                      <p className="text-xs" style={{ color: colors.textMuted }}>{gym.address?.city || "Tunisia"}</p>
-                      {gym.services?.length > 0 && (
-                        <p className="font-bold text-sm" style={{ color: "#F59E0B" }}>
-                          From {Math.min(...gym.services.map(s => s.price))} DT
-                        </p>
-                      )}
+                    <div className="flex items-center" style={{ gap: 4, marginTop: 12, fontSize: 12, fontWeight: 600, color: "#E3000F" }}>
+                      View details <ArrowRight size={12} />
                     </div>
-                    <ArrowRight size={16} style={{ color: colors.textMuted }} />
                   </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* ── SEARCH + CONTROLS ── */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-          <div className="cd-search-row">
-            <div className="cd-search-input relative">
-              <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2" style={{ color: colors.textMuted }} />
-              <input type="text" value={searchQuery}
-                onChange={e => handleSearch(e.target.value)}
-                placeholder="Search gyms..."
-                className="w-full pl-11 pr-4 py-3 rounded-xl text-sm outline-none"
-                style={{ ...cs, color: colors.text }}
-                onFocus={e => e.target.style.borderColor = "#E3000F"}
-                onBlur={e => e.target.style.borderColor = colors.border} />
-            </div>
-            <button onClick={handleGetLocation} disabled={locating}
-              className="flex items-center gap-2 px-3 py-3 rounded-xl text-sm font-medium transition-all"
-              style={{ ...cs, color: userLocation ? "#E3000F" : colors.textMuted, borderColor: userLocation ? "rgba(227,0,15,0.4)" : colors.border }}>
-              {locating ? <Loader size={14} className="animate-spin" style={{ color: "#E3000F" }} /> : <Navigation size={14} />}
-              <span className="cd-near-label">{userLocation ? "Near Me ✓" : "Near Me"}</span>
-            </button>
-            <div className="flex items-center gap-0.5 p-1 rounded-xl" style={cs}>
-              {[{ mode: "grid", icon: <Grid3x3 size={15} />, label: "Grid" }, { mode: "map", icon: <MapIcon size={15} />, label: "Map" }].map(({ mode, icon, label }) => (
-                <button key={mode} onClick={() => setViewMode(mode)}
-                  className="px-3 py-2 rounded-lg flex items-center gap-1.5 text-sm font-medium transition-all"
-                  style={{ background: viewMode === mode ? "#E3000F" : "transparent", color: viewMode === mode ? "#fff" : colors.textMuted }}>
-                  {icon}<span className="cd-view-label">{label}</span>
-                </button>
-              ))}
-            </div>
-            <button onClick={() => setShowFilters(!showFilters)}
-              className="px-3 py-3 rounded-xl flex items-center gap-2 text-sm font-medium"
-              style={{ ...cs, borderColor: showFilters ? "#E3000F" : colors.border, color: showFilters ? "#E3000F" : colors.textMuted }}>
-              <Filter size={14} /><span className="cd-filter-label">Filter</span>
-            </button>
-          </div>
-
-          {showFilters && (
-            <div className="p-4 rounded-2xl" style={cs}>
-              <div className="flex flex-wrap gap-5 items-center">
-                <div>
-                  <p className="text-xs font-medium mb-2" style={{ color: colors.textMuted }}>Sport</p>
-                  <div className="flex gap-2 flex-wrap">
-                    {["all", "crossfit", "yoga", "boxing", "training", "swimming"].map(s => (
-                      <button key={s} onClick={() => setSportType(s)}
-                        className="px-3 py-1.5 rounded-full text-xs font-medium capitalize"
-                        style={{ background: sportType === s ? "#E3000F" : "transparent", color: sportType === s ? "#fff" : colors.textMuted, border: `1px solid ${sportType === s ? "#E3000F" : colors.border}` }}>
-                        {s === "all" ? "All" : s}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {userLocation && (
-                  <div>
-                    <p className="text-xs font-medium mb-2" style={{ color: colors.textMuted }}>Radius: {nearRadius / 1000}km</p>
-                    <input type="range" min="1000" max="50000" step="1000" value={nearRadius}
-                      onChange={e => setNearRadius(Number(e.target.value))} className="w-32 accent-red-600" />
+                ) : (
+                  <div style={{ padding: S.md, textAlign: "center", flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>
+                    <Calendar size={24} style={{ color: muted, marginBottom: 8 }} />
+                    <p style={{ fontSize: 13, color: muted }}>No upcoming sessions</p>
+                    <button onClick={() => navigate("/client/location")} style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: "#E3000F", background: "none", border: "none", cursor: "pointer", minHeight: "unset", minWidth: "unset" }}>
+                      Book one →
+                    </button>
                   </div>
                 )}
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input type="checkbox" checked={availableOnly} onChange={e => setAvailableOnly(e.target.checked)} className="accent-red-600" />
-                  <span className="text-sm" style={{ color: colors.textMuted }}>Active only</span>
-                </label>
+              </div>
+
+              {/* Weekly Activity Chart — 6 cols */}
+              <div className="lg:col-span-6" style={{ ...cs, padding: S.sm }}>
+                <div className="flex items-center justify-between" style={{ marginBottom: S.sm }}>
+                  <div>
+                    <h3 style={{ fontSize: 15, fontWeight: 700, color: colors.text, margin: 0 }}>Weekly Activity</h3>
+                    <p style={{ fontSize: 12, color: muted, marginTop: 2 }}>Sessions this week</p>
+                  </div>
+                  <div className="flex items-center" style={{ gap: S.sm }}>
+                    <div className="flex items-center" style={{ gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: "#E3000F" }} /><span style={{ fontSize: 11, color: muted }}>Sessions</span></div>
+                    <div className="flex items-center" style={{ gap: 4 }}><div style={{ width: 8, height: 8, borderRadius: 2, background: gridLine }} /><span style={{ fontSize: 11, color: muted }}>Goal</span></div>
+                  </div>
+                </div>
+                <ResponsiveContainer width="100%" height={200}>
+                  <BarChart data={weeklyData} barCategoryGap="25%">
+                    <CartesianGrid strokeDasharray="3 3" stroke={gridLine} vertical={false} />
+                    <XAxis dataKey="day" tick={{ fill: muted, fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: muted, fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
+                    <Tooltip content={<ChartTooltip />} />
+                    <Bar dataKey="goal" fill={gridLine} radius={[3, 3, 0, 0]} />
+                    <Bar dataKey="sessions" fill="#E3000F" radius={[3, 3, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+
+              {/* Status Distribution — 3 cols */}
+              <div className="lg:col-span-3" style={{ ...cs, padding: S.sm }}>
+                <h3 style={{ fontSize: 15, fontWeight: 700, color: colors.text, margin: `0 0 4px` }}>Booking Status</h3>
+                <p style={{ fontSize: 12, color: muted, marginBottom: S.sm }}>Distribution</p>
+                {statusDistribution.length > 0 ? (
+                  <>
+                    <ResponsiveContainer width="100%" height={130}>
+                      <PieChart>
+                        <Pie data={statusDistribution} cx="50%" cy="50%" innerRadius={35} outerRadius={55} paddingAngle={3} dataKey="value" stroke="none">
+                          {statusDistribution.map((e, i) => <Cell key={i} fill={e.color} />)}
+                        </Pie>
+                        <Tooltip content={<ChartTooltip />} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                    <div style={{ marginTop: S.xs }}>
+                      {statusDistribution.map(s => (
+                        <div key={s.name} className="flex items-center justify-between" style={{ padding: "4px 0" }}>
+                          <div className="flex items-center" style={{ gap: 6 }}>
+                            <div style={{ width: 8, height: 8, borderRadius: 2, background: s.color }} />
+                            <span style={{ fontSize: 12, color: muted }}>{s.name}</span>
+                          </div>
+                          <span style={{ fontSize: 12, fontWeight: 600, color: colors.text }}>{s.value}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <div style={{ textAlign: "center", paddingTop: S.lg }}>
+                    <Activity size={24} style={{ color: muted, marginBottom: 8 }} />
+                    <p style={{ fontSize: 12, color: muted }}>No booking data yet</p>
+                  </div>
+                )}
               </div>
             </div>
-          )}
-        </div>
 
-        {/* ── GYMS HEADER ── */}
-        <div className="flex items-center justify-between" style={{ marginBottom: "-16px" }}>
-          <h2 className="font-bold" style={{ color: colors.text }}>
-            {showNearMe ? `Within ${nearRadius / 1000}km` : "All Gyms"}
-            <span className="ml-2 text-sm font-normal" style={{ color: colors.textMuted }}>
-              {(viewMode === "map" ? nearbyGyms : filteredGyms).length} found
-            </span>
-          </h2>
-        </div>
+            {/* Row 3: Spending Trend + Recent Activity + Top Gyms */}
+            <div className="grid lg:grid-cols-12" style={{ gap: S.sm }}>
 
-        {/* ── MAP VIEW ── */}
-        {viewMode === "map" && (
-          <div className="relative rounded-2xl overflow-hidden cd-map-height"
-            style={{ border: "1px solid rgba(227,0,15,0.15)", boxShadow: "0 0 60px rgba(0,0,0,0.3)" }}>
-            <MapContainer center={mapCenter} zoom={13} style={{ height: "100%", width: "100%" }} zoomControl={false}>
-              <TileLayer url={DARK_TILE} attribution="" />
-              <TileLayer url={DARK_TILE_LABELS} attribution='&copy; <a href="https://carto.com">CARTO</a>' />
-              <MapController center={mapCenter} zoom={userLocation ? 13 : 12} />
-              {userLocation && showNearMe && (
-                <Circle center={[userLocation.lat, userLocation.lng]} radius={nearRadius}
-                  pathOptions={{ color: "#E3000F", fillColor: "#E3000F", fillOpacity: 0.04, weight: 1, dashArray: "5 5" }} />
-              )}
-              {userLocation && (
-                <Marker position={[userLocation.lat, userLocation.lng]} icon={userIconMarker}>
-                  <Popup><div style={{ padding: "12px", color: "white", fontSize: 13 }}>📍 Your Location</div></Popup>
-                </Marker>
-              )}
-              {nearbyGyms.map(gym => (
-                <Marker key={gym._id} position={[gym.location.coordinates[1], gym.location.coordinates[0]]}
-                  icon={isAI(gym._id) ? aiGymIcon : gymIcon}>
-                  <Popup>
-                    <div style={{ padding: "16px", color: "white", minWidth: "180px" }}>
-                      {isAI(gym._id) && (
-                        <div style={{ display: "inline-flex", gap: 4, padding: "2px 8px", borderRadius: 20, background: "rgba(245,158,11,0.15)", color: "#F59E0B", border: "1px solid rgba(245,158,11,0.3)", fontSize: 11, marginBottom: 8 }}>✦ AI Pick</div>
-                      )}
-                      <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 3 }}>{gym.name}</div>
-                      <div style={{ color: "#888", fontSize: 12, marginBottom: 8 }}>📍 {gym.address?.city || "Tunisia"}</div>
-                      <div style={{ display: "flex", gap: 10, marginBottom: 10, fontSize: 12 }}>
-                        <span style={{ color: "#F59E0B" }}>⭐ {gym.rating || "—"}</span>
-                        <span style={{ color: gym.isActive ? "#22C55E" : "#666" }}>{gym.isActive ? "● Open" : "● Closed"}</span>
-                      </div>
-                      {gym.services?.length > 0 && (
-                        <div style={{ color: "#E3000F", fontWeight: 700, fontSize: 16, marginBottom: 10 }}>
-                          From {Math.min(...gym.services.map(s => s.price))} DT
-                        </div>
-                      )}
-                      <button onClick={() => navigate(`/client/gym/${gym._id}`)}
-                        style={{ width: "100%", padding: "7px", background: "#E3000F", color: "white", border: "none", borderRadius: 8, fontWeight: 600, fontSize: 12, cursor: "pointer" }}>
-                        View Gym →
-                      </button>
-                    </div>
-                  </Popup>
-                </Marker>
-              ))}
-            </MapContainer>
-            <MapSearch onSearch={setMapSearch} />
-            <div className="absolute bottom-4 left-4 z-[1000] flex flex-col gap-1.5">
-              {[{ c: "#E3000F", l: "Gym" }, { c: "#F59E0B", l: "AI Pick" }, ...(userLocation ? [{ c: "#3B82F6", l: "You" }] : [])].map(x => (
-                <div key={x.l} className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs"
-                  style={{ background: "rgba(8,8,8,0.88)", border: "1px solid rgba(255,255,255,0.07)", color: "white" }}>
-                  <div style={{ width: 7, height: 7, background: x.c, borderRadius: "50%" }} />{x.l}
-                </div>
-              ))}
-            </div>
-            <button onClick={handleGetLocation} disabled={locating}
-              className="absolute bottom-4 right-4 z-[1000] flex items-center gap-2 px-3 py-2 rounded-xl text-white text-sm font-medium"
-              style={{ background: "rgba(8,8,8,0.9)", border: "1px solid rgba(227,0,15,0.35)", backdropFilter: "blur(8px)" }}>
-              {locating ? <Loader size={13} className="animate-spin" /> : <Navigation size={13} />}
-              <span className="hidden sm:inline">{userLocation ? "Near Me ✓" : "My Location"}</span>
-            </button>
-          </div>
-        )}
-
-        {/* ── GRID VIEW ── */}
-        {viewMode === "grid" && (
-          filteredGyms.length === 0 ? (
-            <div className="text-center py-16 rounded-2xl" style={cs}>
-              <Search size={40} className="mx-auto mb-3 opacity-20" style={{ color: colors.textMuted }} />
-              <p className="font-semibold mb-1" style={{ color: colors.text }}>No gyms found</p>
-              <p className="text-sm" style={{ color: colors.textMuted }}>Try a different search</p>
-            </div>
-          ) : (
-            <div className="cd-gym-grid pb-10">
-              {filteredGyms.map(gym => (
-                <div key={gym._id} onClick={() => navigate(`/client/gym/${gym._id}`)}
-                  className="rounded-2xl overflow-hidden cursor-pointer transition-all duration-200"
-                  style={{ background: isDark ? "#141414" : "#fff", border: isAI(gym._id) ? "1px solid rgba(245,158,11,0.25)" : `1px solid ${colors.border}` }}
-                  onMouseEnter={e => { e.currentTarget.style.borderColor = isAI(gym._id) ? "#F59E0B" : "#E3000F"; e.currentTarget.style.transform = "translateY(-2px)"; }}
-                  onMouseLeave={e => { e.currentTarget.style.borderColor = isAI(gym._id) ? "rgba(245,158,11,0.25)" : colors.border; e.currentTarget.style.transform = "translateY(0)"; }}>
-
-                  <div className="relative overflow-hidden" style={{ height: "160px" }}>
-                    <ImageWithFallback src={gym.photos?.[0] || "https://images.unsplash.com/photo-1668889995007-0ec1f4c9cb0c?w=400"} alt={gym.name} className="w-full h-full object-cover" />
-                    <div className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.75) 0%, rgba(0,0,0,0.1) 60%, transparent 100%)" }} />
-                    {isAI(gym._id) && (
-                      <div className="absolute top-3 left-3 flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-bold"
-                        style={{ background: "rgba(245,158,11,0.92)", color: "#000" }}>
-                        <Sparkles size={9} /> AI
-                      </div>
-                    )}
-                    <div className="absolute top-3 right-3">
-                      <span className="px-2 py-0.5 rounded-full text-xs font-medium"
-                        style={{ background: "rgba(0,0,0,0.5)", color: gym.isActive ? "#22C55E" : "#888", backdropFilter: "blur(4px)", border: `1px solid ${gym.isActive ? "rgba(34,197,94,0.3)" : "transparent"}` }}>
-                        {gym.isActive ? "● Open" : "● Closed"}
-                      </span>
-                    </div>
-                    <div className="absolute bottom-3 left-3 right-3 flex items-end justify-between">
-                      <div className="min-w-0 flex-1 mr-2">
-                        <h3 className="font-bold text-white text-sm leading-tight truncate">{gym.name}</h3>
-                        <div className="flex items-center gap-1 mt-0.5 text-xs" style={{ color: "rgba(255,255,255,0.6)" }}>
-                          <MapPin size={9} style={{ color: "#E3000F" }} /><span className="truncate">{gym.address?.city || "Tunisia"}</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 bg-black/40 px-2 py-1 rounded-lg backdrop-blur flex-shrink-0">
-                        <Star size={9} fill="#F59E0B" color="#F59E0B" />
-                        <span className="text-white text-xs font-semibold">{gym.rating || "—"}</span>
-                      </div>
-                    </div>
+              {/* Spending Trend — 4 cols */}
+              <div className="lg:col-span-4" style={{ ...cs, padding: S.sm }}>
+                <div className="flex items-center justify-between" style={{ marginBottom: S.sm }}>
+                  <div>
+                    <h3 style={{ fontSize: 15, fontWeight: 700, color: colors.text, margin: 0 }}>Spending</h3>
+                    <p style={{ fontSize: 12, color: muted, marginTop: 2 }}>Monthly trend</p>
                   </div>
+                  <span style={{ fontSize: 18, fontWeight: 800, color: colors.text }}>{totalSpent} DT</span>
+                </div>
+                <ResponsiveContainer width="100%" height={180}>
+                  <AreaChart data={monthlySpending}>
+                    <defs>
+                      <linearGradient id="spendGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="5%" stopColor="#E3000F" stopOpacity={0.15} />
+                        <stop offset="95%" stopColor="#E3000F" stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke={gridLine} vertical={false} />
+                    <XAxis dataKey="month" tick={{ fill: muted, fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <YAxis tick={{ fill: muted, fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <Tooltip content={<ChartTooltip suffix=" DT" />} />
+                    <Area type="monotone" dataKey="amount" stroke="#E3000F" strokeWidth={2} fill="url(#spendGrad)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
 
-                  <div className="p-3">
-                    {gym.services?.length > 0 && (
-                      <div className="flex gap-1 flex-wrap mb-2">
-                        {gym.services.slice(0, 2).map(s => (
-                          <span key={s._id} className="px-2 py-0.5 rounded-full text-xs"
-                            style={{ background: isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.05)", color: colors.textMuted, border: `1px solid ${colors.border}` }}>
-                            {s.name}
+              {/* Recent Activity — 5 cols */}
+              <div className="lg:col-span-5" style={{ ...cs, padding: 0, overflow: "hidden" }}>
+                <div className="flex items-center justify-between" style={{ padding: `12px ${S.sm}px`, borderBottom: `1px solid ${border}` }}>
+                  <h3 style={{ fontSize: 15, fontWeight: 700, color: colors.text, margin: 0 }}>Recent Activity</h3>
+                  <button onClick={() => navigate("/client/bookings")}
+                    style={{ fontSize: 12, fontWeight: 600, color: "#E3000F", background: "none", border: "none", cursor: "pointer", minHeight: "unset", minWidth: "unset" }}>
+                    See all
+                  </button>
+                </div>
+                {recentActivity.length === 0 ? (
+                  <div style={{ padding: S.lg, textAlign: "center" }}>
+                    <p style={{ fontSize: 13, color: muted }}>No activity yet</p>
+                  </div>
+                ) : (
+                  <div>
+                    {/* Table header */}
+                    <div className="flex items-center" style={{ padding: `8px ${S.sm}px`, borderBottom: `1px solid ${border}`, background: subtle }}>
+                      <span style={{ flex: 1, fontSize: 11, fontWeight: 600, color: muted, textTransform: "uppercase", letterSpacing: "0.04em" }}>Service</span>
+                      <span style={{ width: 100, fontSize: 11, fontWeight: 600, color: muted, textTransform: "uppercase", letterSpacing: "0.04em" }}>Date</span>
+                      <span style={{ width: 80, fontSize: 11, fontWeight: 600, color: muted, textTransform: "uppercase", letterSpacing: "0.04em", textAlign: "right" }}>Status</span>
+                    </div>
+                    {recentActivity.map((b, i) => {
+                      const sc = { COMPLETED: "#22C55E", CONFIRMED: "#3B82F6", PENDING: "#F59E0B", CANCELLED: "#EF4444" }[b.status] || "#F59E0B";
+                      return (
+                        <div key={b._id} className="c-row flex items-center cursor-pointer"
+                          style={{ padding: `10px ${S.sm}px`, borderBottom: i < recentActivity.length - 1 ? `1px solid ${border}` : "none", transition: "background 150ms" }}
+                          onClick={() => navigate("/client/bookings")}>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <p style={{ fontSize: 13, fontWeight: 600, color: colors.text, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{b.serviceId?.name || "Session"}</p>
+                            <p style={{ fontSize: 11, color: muted, marginTop: 1 }}>{b.gymId?.name || "Gym"}</p>
+                          </div>
+                          <span style={{ width: 100, fontSize: 12, color: muted }}>{new Date(b.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+                          <span style={{ width: 80, textAlign: "right" }}>
+                            <span style={{ fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: R.sm, background: `${sc}15`, color: sc }}>{b.status}</span>
                           </span>
-                        ))}
-                        {gym.services.length > 2 && (
-                          <span className="text-xs px-1" style={{ color: colors.textMuted }}>+{gym.services.length - 2}</span>
-                        )}
-                      </div>
-                    )}
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="min-w-0">
-                        {gym.services?.length > 0
-                          ? <p className="text-xs"><span style={{ color: colors.textMuted }}>From </span><span className="font-bold" style={{ color: "#E3000F" }}>{Math.min(...gym.services.map(s => s.price))} DT</span></p>
-                          : <p className="text-xs" style={{ color: colors.textMuted }}>Cap: {gym.capacity || "?"}</p>}
-                      </div>
-                      <button onClick={e => { e.stopPropagation(); navigate(`/client/gym/${gym._id}`); }}
-                        className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-white text-xs font-semibold flex-shrink-0"
-                        style={{ background: "#E3000F" }}>
-                        View <ArrowRight size={11} />
-                      </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Top Gyms — 3 cols */}
+              <div className="lg:col-span-3" style={{ ...cs, padding: 0, overflow: "hidden" }}>
+                <div className="flex items-center justify-between" style={{ padding: `12px ${S.sm}px`, borderBottom: `1px solid ${border}` }}>
+                  <div className="flex items-center" style={{ gap: 6 }}>
+                    <Sparkles size={14} style={{ color: "#F59E0B" }} />
+                    <h3 style={{ fontSize: 15, fontWeight: 700, color: colors.text, margin: 0 }}>Top Gyms</h3>
+                  </div>
+                  <button onClick={() => navigate("/client/location")} style={{ fontSize: 12, fontWeight: 600, color: muted, background: "none", border: "none", cursor: "pointer", minHeight: "unset", minWidth: "unset" }}>All</button>
+                </div>
+                {topPicks.length > 0 ? topPicks.slice(0, 4).map((gym, i) => (
+                  <div key={gym._id} className="c-row flex items-center cursor-pointer"
+                    style={{ padding: `8px ${S.sm}px`, borderBottom: i < Math.min(topPicks.length, 4) - 1 ? `1px solid ${border}` : "none", gap: 10, transition: "background 150ms" }}
+                    onClick={() => navigate(`/client/gym/${gym._id}`)}>
+                    <div style={{ width: 40, height: 40, borderRadius: R.md, overflow: "hidden", flexShrink: 0 }}>
+                      <ImageWithFallback src={getGymImage(gym, i)} alt={gym.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    </div>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <p style={{ fontSize: 13, fontWeight: 600, color: colors.text, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{gym.name}</p>
+                      <p style={{ fontSize: 11, color: muted }}>{gym.address?.city || "Tunisia"}</p>
+                    </div>
+                    <div className="flex items-center" style={{ gap: 3, flexShrink: 0 }}>
+                      <Star size={11} fill="#F59E0B" color="#F59E0B" />
+                      <span style={{ fontSize: 12, fontWeight: 700, color: colors.text }}>{gym.rating || "—"}</span>
                     </div>
                   </div>
-                </div>
-              ))}
+                )) : (
+                  <div style={{ padding: S.md, textAlign: "center" }}>
+                    <p style={{ fontSize: 12, color: muted }}>Explore gyms to get recommendations</p>
+                  </div>
+                )}
+              </div>
             </div>
-          )
-        )}
-      </div>
-      <AIChat />
+
+          </div>
+        </div>
+        <AssistChat />
       </div>
     </div>
   );

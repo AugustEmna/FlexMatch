@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Mail, LogOut, ArrowLeft, Loader, Save, Edit2, X, Dumbbell, Weight } from "lucide-react";
+import { Mail, LogOut, ArrowLeft, Loader, Save, Edit2, X, Dumbbell, Weight, Menu, Sun, Moon } from "lucide-react";
 import { useTheme } from "../contexts/ThemeContext.jsx";
+import { Sidebar } from "../components/layout/Sidebar.jsx";
 import { authAPI, bookingsAPI } from "../services/api.js";
 
 const statusStyle = {
@@ -13,8 +14,9 @@ const statusStyle = {
 
 export function ClientProfile() {
   const navigate = useNavigate();
-  const { colors, isDark } = useTheme();
+  const { colors, toggleTheme, isDark } = useTheme();
 
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [user, setUser] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -83,8 +85,8 @@ export function ClientProfile() {
 
   return (
     <div className="min-h-screen" style={{ background: colors.bg }}>
-      <nav className="sticky top-0 z-40 px-6 py-4 border-b"
-        style={{ background: isDark ? "rgba(10,10,10,0.88)" : "rgba(255,255,255,0.92)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
+      <nav className="sticky top-0 z-40 px-5 border-b"
+        style={{ height: 56, background: isDark ? "rgba(10,10,10,0.88)" : "rgba(255,255,255,0.92)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
         <div className="max-w-4xl mx-auto flex items-center justify-between">
           <div className="flex items-center gap-4">
             <button onClick={() => navigate("/client/dashboard")} className="p-2 rounded-lg"
@@ -139,7 +141,7 @@ export function ClientProfile() {
                       {user.firstName} {user.lastName}
                     </h2>
                     <p style={{ color: colors.textMuted }}>
-                      {user.role === "CLIENT" ? "FlexMatch Member" : user.role}
+                      {user.role === "CLIENT" ? "Athlete Profile" : user.role}
                     </p>
                     <div className="flex gap-4 mt-2 text-sm" style={{ color: colors.textMuted }}>
                       {user.weight && <span className="flex items-center gap-1"><Weight size={13} />{user.weight} kg</span>}

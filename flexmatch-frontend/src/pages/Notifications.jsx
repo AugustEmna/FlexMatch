@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Sidebar } from "../components/layout/Sidebar.jsx";
 import { Search, Bell, Sparkles, Settings, Loader } from "lucide-react";
 import { Switch } from "../components/ui/Switch.jsx";
-import { AIChat } from "../components/AIChat.jsx";
+import { AssistChat } from "../components/AssistChat.jsx";
 import { useTheme } from "../contexts/ThemeContext.jsx";
 import { notificationsAPI } from "../services/api";
 
@@ -11,9 +11,9 @@ const NOTIFICATIONS_BG = "https://images.unsplash.com/photo-1683758507025-6e74ad
 const TYPE_COLORS = {
   BOOKING_CONFIRMED: "#22C55E",
   PAYMENT_RECEIVED:  "#22C55E",
-  BOOKING_CANCELLED: "#E3000F",
+  BOOKING_CANCELLED: "var(--color-accent)",
   SYSTEM:            "#A0A0A0",
-  AI_ALERT:          "#E3000F",
+  PERFORMANCE_ALERT: "var(--color-accent)",
 };
 
 export function Notifications() {
@@ -24,7 +24,7 @@ export function Notifications() {
   const [searchQuery, setSearchQuery] = useState("");
   const [newBookings, setNewBookings] = useState(true);
   const [paymentConfirm, setPaymentConfirm] = useState(true);
-  const [aiAlerts, setAiAlerts] = useState(true);
+  const [performanceAlerts, setPerformanceAlerts] = useState(true);
   const [cancellations, setCancellations] = useState(true);
   const [systemUpdates, setSystemUpdates] = useState(false);
 
@@ -84,7 +84,7 @@ export function Notifications() {
   const weekStats = {
     bookings: notifications.filter(n => n.type === "BOOKING_CONFIRMED").length,
     payments: notifications.filter(n => n.type === "PAYMENT_RECEIVED").length,
-    ai: notifications.filter(n => n.type === "AI_ALERT").length,
+    insights: notifications.filter(n => n.type === "PERFORMANCE_ALERT").length,
     cancellations: notifications.filter(n => n.type === "BOOKING_CANCELLED").length,
   };
 
@@ -98,7 +98,7 @@ export function Notifications() {
 
   if (loading) return (
     <div className="flex min-h-screen items-center justify-center" style={{ background: colors.bg }}>
-      <Loader size={32} className="animate-spin" style={{ color: "#E3000F" }} />
+      <Loader size={32} className="animate-spin" style={{ color: "var(--color-accent)" }} />
     </div>
   );
 
@@ -111,17 +111,17 @@ export function Notifications() {
           style={{ background: isDark ? "rgba(10,10,10,0.6)" : "rgba(240,242,245,0.55)" }} />
       </div>
 
-      <Sidebar role="owner" />
+      <Sidebar role="owner" isOpen={true} />
 
-      <div className="flex-1 flex flex-col overflow-hidden relative z-10">
-        <header className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0"
-          style={{ background: isDark ? "rgba(10,10,10,0.9)" : "rgba(255,255,255,0.92)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
+      <div className="flex-1 flex flex-col overflow-hidden relative z-10" style={{ marginLeft: window.innerWidth >= 768 ? "240px" : "0" }}>
+        <header className="flex items-center justify-between px-5 border-b flex-shrink-0"
+          style={{ height: 56, background: isDark ? "rgba(10,10,10,0.9)" : "rgba(255,255,255,0.92)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
           <div>
             <div className="flex items-center gap-2">
               <h1 className="font-bold text-xl" style={{ color: colors.text }}>Notifications</h1>
               {unreadCount > 0 && (
                 <div className="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white"
-                  style={{ background: "#E3000F" }}>{unreadCount}</div>
+                  style={{ background: "var(--color-accent)" }}>{unreadCount}</div>
               )}
             </div>
             <p className="text-sm mt-0.5" style={{ color: colors.textMuted }}>
@@ -152,7 +152,7 @@ export function Notifications() {
                     <option value="PAYMENT_RECEIVED">Payments</option>
                     <option value="BOOKING_CANCELLED">Cancellations</option>
                     <option value="SYSTEM">System</option>
-                    <option value="AI_ALERT">AI Alerts</option>
+                    <option value="PERFORMANCE_ALERT">Performance Alerts</option>
                   </select>
                   <button onClick={handleMarkAllAsRead}
                     className="px-4 py-2 rounded-lg text-sm font-medium border transition-all"
@@ -178,12 +178,12 @@ export function Notifications() {
                     <div className="flex items-start gap-3">
                       <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
                         style={{ background: getIconColor(notif.type) + "22", color: getIconColor(notif.type) }}>
-                        {notif.type === "AI_ALERT" ? <Sparkles size={18} /> : <Bell size={18} />}
+                        {notif.type === "PERFORMANCE_ALERT" ? <Sparkles size={18} /> : <Bell size={18} />}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2 mb-1">
                           <h4 className="font-semibold text-sm" style={{ color: colors.text }}>{notif.title}</h4>
-                          {!notif.isRead && <div className="w-2 h-2 rounded-full flex-shrink-0 mt-1" style={{ background: "#E3000F" }} />}
+                          {!notif.isRead && <div className="w-2 h-2 rounded-full flex-shrink-0 mt-1" style={{ background: "var(--color-accent)" }} />}
                         </div>
                         <p className="text-sm mb-2" style={{ color: colors.textMuted }}>{notif.message}</p>
                         <div className="flex items-center justify-between">
@@ -207,14 +207,14 @@ export function Notifications() {
             <div className="space-y-4">
               <div className="p-5 rounded-xl" style={cardStyle}>
                 <div className="flex items-center gap-2 mb-4">
-                  <Settings size={18} style={{ color: "#E3000F" }} />
+                  <Settings size={18} style={{ color: "var(--color-accent)" }} />
                   <h3 className="font-semibold" style={{ color: colors.text }}>Notification Preferences</h3>
                 </div>
                 <div className="space-y-4">
                   {[
                     { label: "New Bookings", desc: "Get notified of new reservations", val: newBookings, set: setNewBookings },
                     { label: "Payment Confirmations", desc: "Payment received alerts", val: paymentConfirm, set: setPaymentConfirm },
-                    { label: "AI Alerts ✦", desc: "Smart AI insights", val: aiAlerts, set: setAiAlerts },
+                    { label: "Performance Alerts", desc: "Operational insights and service updates", val: performanceAlerts, set: setPerformanceAlerts },
                     { label: "Cancellations", desc: "Booking cancellation notices", val: cancellations, set: setCancellations },
                     { label: "System Updates", desc: "Maintenance & feature releases", val: systemUpdates, set: setSystemUpdates },
                   ].map(pref => (
@@ -245,7 +245,7 @@ export function Notifications() {
                   {[
                     { label: "New Bookings", value: weekStats.bookings, color: colors.text },
                     { label: "Payments", value: weekStats.payments, color: "#22C55E" },
-                    { label: "✦ AI Alerts", value: weekStats.ai, color: "#E3000F" },
+                    { label: "Performance Alerts", value: weekStats.insights, color: "var(--color-accent)" },
                     { label: "Cancellations", value: weekStats.cancellations, color: "#EAB308" },
                   ].map(s => (
                     <div key={s.label} className="flex items-center justify-between">

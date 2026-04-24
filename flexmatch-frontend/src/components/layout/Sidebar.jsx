@@ -13,21 +13,19 @@ const ownerLinks = [
   { icon: <Calendar size={18} />,        label: "Bookings",      path: "/owner/reservations" },
   { icon: <BarChart3 size={18} />,       label: "Analytics",     path: "/owner/reports" },
   { icon: <Settings size={18} />,        label: "Services",      path: "/owner/services" },
-  { icon: <Bell size={18} />,            label: "Notifications", path: "/owner/notifications" },
 ];
 
 const clientLinks = [
   { icon: <LayoutDashboard size={18} />, label: "Dashboard",    path: "/client/dashboard" },
-  { icon: <MapPin size={18} />,          label: "Find Gyms",     path: "/client/dashboard" },
+  { icon: <MapPin size={18} />,          label: "Find Gyms",     path: "/client/location" },
   { icon: <Calendar size={18} />,        label: "My Bookings",   path: "/client/bookings" },
   { icon: <DollarSign size={18} />,      label: "Payments",      path: "/client/payments" },
-  { icon: <Bell size={18} />,            label: "Notifications", path: "/client/notifications" },
 ];
 
 const adminLinks = [
   { icon: <LayoutDashboard size={18} />, label: "Overview",  path: "/admin/dashboard" },
   { icon: <Building2 size={18} />,       label: "Gyms",      path: "/admin/dashboard?section=gyms" },
-  { icon: <Users size={18} />,           label: "Clients",   path: "/admin/dashboard?section=clients" },
+  { icon: <Users size={18} />,           label: "Athletes",  path: "/admin/dashboard?section=clients" },
   { icon: <DollarSign size={18} />,      label: "Revenue",   path: "/admin/dashboard?section=revenue" },
   { icon: <Shield size={18} />,          label: "Settings",  path: "/admin/dashboard?section=settings" },
 ];
@@ -60,7 +58,7 @@ export function Sidebar({ role, isOpen, onToggle, user }) {
   return (
     <>
       {/* Sidebar */}
-      <div className={`fixed left-0 top-0 flex flex-col border-r transition-all duration-300 z-10 ${isOpen ? "w-56" : "w-16"}`}
+      <div className={`fixed left-0 top-0 flex flex-col border-r transition-all duration-300 z-10 ${isOpen ? "w-60" : "w-16"}`}
         style={{ 
           background: isDark ? "rgba(10,10,10,0.92)" : "rgba(255,255,255,0.92)", 
           borderColor: colors.border, 
@@ -70,9 +68,15 @@ export function Sidebar({ role, isOpen, onToggle, user }) {
         }}>
 
         {/* Logo */}
-        <div className="p-4 border-b flex items-center gap-3 flex-shrink-0" style={{ borderColor: colors.border, minHeight: "68px" }}>
-          <img src={logoImg} alt="FlexMatch" className="w-8 h-8 object-contain flex-shrink-0"
-            style={{ filter: "drop-shadow(0 0 6px rgba(227,0,15,0.35))" }} />
+        <div
+          className="px-4 border-b flex items-center gap-3 flex-shrink-0"
+          style={{ borderColor: colors.border, height: 56 }}
+        >
+          <img
+            src={logoImg}
+            alt="FlexMatch"
+            className="w-8 h-8 object-contain flex-shrink-0"
+            style={{ filter: "drop-shadow(0 0 6px rgba(220,38,38,0.35))" }} />
           {isOpen && <span className="font-bold whitespace-nowrap" style={{ color: colors.text }}>FlexMatch</span>}
         </div>
 
@@ -80,9 +84,9 @@ export function Sidebar({ role, isOpen, onToggle, user }) {
         {role === "admin" && (
           <div className="px-4 py-3 border-b flex-shrink-0" style={{ borderColor: colors.border }}>
             <div className="flex items-center gap-2 px-2 py-1.5 rounded-lg justify-center"
-              style={{ background: "rgba(227,0,15,0.08)", border: "1px solid rgba(227,0,15,0.2)" }}>
-              <Shield size={13} style={{ color: "#E3000F", flexShrink: 0 }} />
-              {isOpen && <span className="text-xs font-medium whitespace-nowrap" style={{ color: "#E3000F" }}>Admin Panel</span>}
+              style={{ background: "var(--color-accent-subtle)", border: "1px solid var(--color-accent-muted)" }}>
+              <Shield size={13} style={{ color: "var(--color-accent)", flexShrink: 0 }} />
+              {isOpen && <span className="text-xs font-medium whitespace-nowrap" style={{ color: "var(--color-accent)" }}>Admin Panel</span>}
             </div>
           </div>
         )}
@@ -98,9 +102,9 @@ export function Sidebar({ role, isOpen, onToggle, user }) {
                 title={isOpen ? "" : link.label}
                 className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-sm font-medium whitespace-nowrap"
                 style={{
-                  background: active ? "rgba(227,0,15,0.1)" : "transparent",
-                  color: active ? "#E3000F" : colors.textMuted,
-                  border: active ? "1px solid rgba(227,0,15,0.2)" : "1px solid transparent",
+                  background: active ? "var(--color-accent-subtle)" : "transparent",
+                  color: active ? "var(--color-accent)" : colors.textMuted,
+                  border: active ? "1px solid var(--color-accent-muted)" : "1px solid transparent",
                   justifyContent: isOpen ? "flex-start" : "center",
                 }}
                 onMouseEnter={e => { if (!active) e.currentTarget.style.background = isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.04)"; }}
@@ -119,14 +123,14 @@ export function Sidebar({ role, isOpen, onToggle, user }) {
               onClick={() => navigate(role === "owner" ? "/owner/profile" : role === "client" ? "/client/profile" : "/admin/profile")}
               className="w-full flex items-center gap-2 px-2 py-2 rounded-lg transition-all"
               style={{ 
-                background: "rgba(227,0,15,0.05)", 
+                background: "var(--color-accent-subtle)", 
                 border: `1px solid ${colors.border}`,
                 justifyContent: isOpen ? "flex-start" : "center"
               }}
-              onMouseEnter={e => { e.currentTarget.style.background = "rgba(227,0,15,0.15)"; e.currentTarget.style.borderColor = "rgba(227,0,15,0.4)"; }}
-              onMouseLeave={e => { e.currentTarget.style.background = "rgba(227,0,15,0.05)"; e.currentTarget.style.borderColor = colors.border; }}>
+              onMouseEnter={e => { e.currentTarget.style.background = "var(--color-accent-muted)"; e.currentTarget.style.borderColor = "var(--color-accent)"; }}
+              onMouseLeave={e => { e.currentTarget.style.background = "var(--color-accent-subtle)"; e.currentTarget.style.borderColor = colors.border; }}>
               <div className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0"
-                style={{ background: "#E3000F" }}>
+                style={{ background: "var(--color-accent)" }}>
                 {getUserInitials()}
               </div>
               {isOpen && (
@@ -150,7 +154,7 @@ export function Sidebar({ role, isOpen, onToggle, user }) {
             title={isOpen ? "" : "Logout"}
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all text-sm font-medium"
             style={{ color: colors.textMuted, justifyContent: isOpen ? "flex-start" : "center" }}
-            onMouseEnter={e => { e.currentTarget.style.color = "#E3000F"; e.currentTarget.style.background = "rgba(227,0,15,0.08)"; }}
+            onMouseEnter={e => { e.currentTarget.style.color = "var(--color-accent)"; e.currentTarget.style.background = "var(--color-accent-subtle)"; }}
             onMouseLeave={e => { e.currentTarget.style.color = colors.textMuted; e.currentTarget.style.background = "transparent"; }}>
             <LogOut size={18} />
             {isOpen && <span>Logout</span>}
@@ -159,19 +163,21 @@ export function Sidebar({ role, isOpen, onToggle, user }) {
       </div>
 
       {/* Toggle Button */}
-      <button
-        onClick={onToggle}
-        className="fixed left-0 top-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full flex items-center justify-center transition-all hidden md:flex"
-        style={{
-          marginLeft: isOpen ? "224px" : "64px",
-          background: isDark ? "rgba(10,10,10,0.92)" : "rgba(255,255,255,0.92)",
-          border: `1px solid ${colors.border}`,
-          color: "#E3000F",
-          transform: "translateX(-50%)",
-        }}
-        title={isOpen ? "Collapse sidebar" : "Expand sidebar"}>
-        <ChevronLeft size={14} style={{ transform: isOpen ? "rotate(0deg)" : "rotate(180deg)", transition: "transform 0.3s" }} />
-      </button>
+      {onToggle && (
+        <button
+          onClick={onToggle}
+          className="fixed left-0 top-1/2 -translate-y-1/2 z-20 w-6 h-6 rounded-full flex items-center justify-center transition-all hidden md:flex"
+          style={{
+            marginLeft: isOpen ? "240px" : "64px",
+            background: isDark ? "rgba(10,10,10,0.92)" : "rgba(255,255,255,0.92)",
+            border: `1px solid ${colors.border}`,
+            color: "var(--color-accent)",
+            transform: "translateX(-50%)",
+          }}
+          title={isOpen ? "Collapse sidebar" : "Expand sidebar"}>
+          <ChevronLeft size={14} style={{ transform: isOpen ? "rotate(0deg)" : "rotate(180deg)", transition: "transform 0.3s" }} />
+        </button>
+      )}
     </>
   );
 }

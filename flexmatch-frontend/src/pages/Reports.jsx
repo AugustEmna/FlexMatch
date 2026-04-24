@@ -1,21 +1,21 @@
 import { useState, useEffect } from "react";
 import { Sidebar } from "../components/layout/Sidebar";
-import { Download, TrendingUp, Sparkles, Loader } from "lucide-react";
+import { Download, TrendingUp, Sparkles, Loader, Clock, X } from "lucide-react";
 import {
   LineChart, Line, BarChart, Bar, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend,
 } from "recharts";
 import { useTheme } from "../contexts/ThemeContext";
-import { bookingsAPI, gymsAPI, aiAPI } from "../services/api";
+import { bookingsAPI, gymsAPI, assistAPI } from "../services/api";
 
 const REPORTS_BG = "https://images.unsplash.com/photo-1770698693897-ee89c1f7aea2?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxhdGhsZXRpYyUyMHBlcmZvcm1hbmNlJTIwdHJhY2slMjBzdGFkaXVtJTIwZGFyayUyMG5pZ2h0fGVufDF8fHx8MTc3MTcwNTk0NHww&ixlib=rb-4.1.0&q=80&w=1080";
-const PAYMENT_COLORS = { STRIPE: "#E3000F", CASH: "#666666", PAYPAL: "#AAAAAA" };
+const PAYMENT_COLORS = { STRIPE: "var(--color-accent)", CASH: "var(--color-text-secondary)", PAYPAL: "var(--color-border-strong)" };
 
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-lg px-3 py-2" style={{ background: "#222222", border: "1px solid #2E2E2E" }}>
-      <p className="text-xs mb-1" style={{ color: "#A0A0A0" }}>{label}</p>
+    <div className="rounded-lg px-3 py-2" style={{ background: "var(--color-bg-elevated)", border: "1px solid var(--color-border-default)" }}>
+      <p className="text-xs mb-1" style={{ color: "var(--color-text-secondary)" }}>{label}</p>
       {payload.map((p) => (
         <p key={p.name} className="text-xs font-medium" style={{ color: p.color }}>
           {p.name}: {typeof p.value === "number" ? `${p.value.toLocaleString()} DT` : p.value}
@@ -82,22 +82,22 @@ export function Reports() {
       const methodData = Object.entries(methodMap).map(([name, value]) => ({
         name, value, color: PAYMENT_COLORS[name] || "#666666",
       }));
-      setPaymentMethodData(methodData.length > 0 ? methodData : [{ name: "CASH", value: 100, color: "#666666" }]);
+      setPaymentMethodData(methodData.length > 0 ? methodData : [{ name: "CASH", value: 100, color: "var(--color-text-secondary)" }]);
 
-      // AI data
+      // Predictive data
       if (gym?._id) {
         try {
-          const forecastRes = await aiAPI.getRevenueForecast(gym._id, 30);
+          const forecastRes = await assistAPI.getRevenueForecast(gym._id, 30);
           const history = forecastRes.monthly_history || [];
           const chartData = history.slice(-6).map(h => ({ month: h.month, actual: Math.round(h.y), forecast: null }));
           if (forecastRes.daily_forecast?.length > 0) {
             chartData.push({ month: "Next 30d", actual: null, forecast: Math.round(forecastRes.total_predicted_revenue) });
           }
           setForecastData(chartData);
-        } catch { console.log("AI forecast not available"); }
+        } catch { console.log("Forecast not available"); }
 
         try {
-          const peakRes = await aiAPI.getPeakHours(gym._id);
+          const peakRes = await assistAPI.getPeakHours(gym._id);
           const hourly = peakRes.hourly_data || [];
           const grouped = [
             { hour: "6AM-9AM", revenue: 0 }, { hour: "9AM-12PM", revenue: 0 },
@@ -114,7 +114,7 @@ export function Reports() {
             else if (hr >= 20 && hr < 22) grouped[5].revenue += val;
           });
           setPeakHoursData(grouped);
-        } catch { console.log("AI peak hours not available"); }
+        } catch { console.log("Peak hours data not available"); }
       }
     } catch (err) {
       console.error("Failed to load reports:", err);
@@ -128,9 +128,10 @@ export function Reports() {
   const cancelledCount = bookings.filter(b => b.status === "CANCELLED").length;
 
   const cardStyle = {
-    background: isDark ? "rgba(26,26,26,0.88)" : "rgba(255,255,255,0.92)",
+    background: isDark ? "rgba(23,23,23,0.9)" : "rgba(255,255,255,0.96)",
     border: `1px solid ${colors.border}`,
     backdropFilter: "blur(8px)",
+    boxShadow: "var(--elevation-1)",
   };
 
   const handleExport = () => {
@@ -146,7 +147,7 @@ export function Reports() {
 
   if (loading) return (
     <div className="flex min-h-screen items-center justify-center" style={{ background: colors.bg }}>
-      <Loader size={32} className="animate-spin" style={{ color: "#E3000F" }} />
+      <Loader size={32} className="animate-spin" style={{ color: "var(--color-accent)" }} />
     </div>
   );
 
@@ -154,21 +155,21 @@ export function Reports() {
     <div className="flex min-h-screen relative" style={{ background: colors.bg }}>
       <div className="fixed inset-0 pointer-events-none" style={{ zIndex: 0 }}>
         <img src={REPORTS_BG} alt="" className="w-full h-full object-cover"
-          style={{ filter: isDark ? "brightness(0.15) saturate(0.5)" : "brightness(0.5) saturate(0.85)" }} />
-        <div className="absolute inset-0" style={{ background: isDark ? "rgba(10,10,10,0.62)" : "rgba(240,242,245,0.55)" }} />
+          style={{ filter: isDark ? "brightness(0.15) saturate(0.5)" : "brightness(0.72) saturate(0.75)" }} />
+        <div className="absolute inset-0" style={{ background: isDark ? "rgba(10,10,10,0.62)" : "rgba(255,255,255,0.8)" }} />
       </div>
 
-      <Sidebar role="owner" />
+      <Sidebar role="owner" isOpen={true} />
 
-      <div className="flex-1 flex flex-col overflow-hidden relative z-10">
-        <header className="flex items-center justify-between px-6 py-4 border-b flex-shrink-0"
-          style={{ background: isDark ? "rgba(10,10,10,0.9)" : "rgba(255,255,255,0.92)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
+      <div className="flex-1 flex flex-col overflow-hidden relative z-10" style={{ marginLeft: window.innerWidth >= 768 ? "240px" : "0" }}>
+        <header className="flex items-center justify-between px-5 border-b flex-shrink-0"
+          style={{ height: 56, background: isDark ? "rgba(10,10,10,0.9)" : "rgba(255,255,255,0.92)", borderColor: colors.border, backdropFilter: "blur(12px)" }}>
           <div>
             <h1 className="font-bold text-xl" style={{ color: colors.text }}>Reports & Analytics</h1>
-            <p className="text-sm mt-0.5" style={{ color: colors.textMuted }}>AI-powered insights for your gym</p>
+            <p className="text-sm mt-0.5" style={{ color: colors.textMuted }}>Advanced operational insights for your gym</p>
           </div>
           <select value={dateRange} onChange={e => setDateRange(e.target.value)}
-            className="pl-4 pr-10 py-2 rounded-lg text-sm outline-none cursor-pointer"
+            className="ds-input-md pl-4 pr-10 rounded-lg text-sm outline-none cursor-pointer"
             style={{ background: isDark ? "#1A1A1A" : "#F0F2F5", border: `1px solid ${colors.border}`, color: colors.text }}>
             <option value="last7">Last 7 Days</option>
             <option value="last30">Last 30 Days</option>
@@ -179,12 +180,12 @@ export function Reports() {
         <main className="flex-1 overflow-y-auto p-6 space-y-6">
           {/* Tabs */}
           <div className="flex items-center gap-6 border-b" style={{ borderColor: colors.border }}>
-            {[{ key: "revenue", label: "Revenue" }, { key: "bookings", label: "Bookings" }, { key: "ai", label: "✦ AI Insights" }].map(tab => (
+            {[{ key: "revenue", label: "Revenue" }, { key: "bookings", label: "Bookings" }, { key: "insights", label: "Insights" }].map(tab => (
               <button key={tab.key} onClick={() => setActiveTab(tab.key)}
                 className="relative pb-3 text-sm font-medium transition-all"
-                style={{ color: activeTab === tab.key ? "#E3000F" : colors.textMuted }}>
+                style={{ color: activeTab === tab.key ? "var(--color-accent)" : colors.textMuted }}>
                 {tab.label}
-                {activeTab === tab.key && <div className="absolute bottom-0 left-0 right-0 h-0.5" style={{ background: "#E3000F" }} />}
+                {activeTab === tab.key && <div className="absolute bottom-0 left-0 right-0 h-0.5" style={{ background: "var(--color-accent)" }} />}
               </button>
             ))}
           </div>
@@ -193,13 +194,13 @@ export function Reports() {
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-5 rounded-xl" style={cardStyle}>
               <span className="text-sm" style={{ color: colors.textMuted }}>Total Revenue</span>
-              <div className="text-3xl font-bold mt-2" style={{ color: "#E3000F" }}>{totalRevenue.toLocaleString()} DT</div>
+              <div className="text-3xl font-bold mt-2" style={{ color: "var(--color-accent)" }}>{totalRevenue.toLocaleString()} DT</div>
               <div className="text-xs mt-1" style={{ color: colors.textMuted }}>From paid bookings</div>
             </div>
             <div className="p-5 rounded-xl" style={cardStyle}>
               <span className="text-sm" style={{ color: colors.textMuted }}>Total Bookings</span>
               <div className="text-3xl font-bold mt-2 flex items-center gap-2" style={{ color: colors.text }}>
-                {bookings.length} <TrendingUp size={24} style={{ color: "#22C55E" }} />
+                {bookings.length} <TrendingUp size={24} style={{ color: "var(--color-success)" }} />
               </div>
               <div className="text-xs mt-1" style={{ color: colors.textMuted }}>{confirmedCount} confirmed · {cancelledCount} cancelled</div>
             </div>
@@ -207,7 +208,7 @@ export function Reports() {
               <span className="text-sm" style={{ color: colors.textMuted }}>Best Performing</span>
               <div className="text-xl font-bold mt-2" style={{ color: colors.text }}>{bestService?.name || "No data"}</div>
               {bestService && (
-                <div className="inline-block mt-2 px-2 py-0.5 rounded text-xs font-medium" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F" }}>
+                <div className="inline-block mt-2 px-2 py-0.5 rounded text-xs font-medium" style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)" }}>
                   {bestService.revenue.toLocaleString()} DT
                 </div>
               )}
@@ -220,8 +221,8 @@ export function Reports() {
               <div className="p-5 rounded-xl" style={cardStyle}>
                 <div className="flex items-center gap-2 mb-4">
                   <h3 className="font-semibold" style={{ color: colors.text }}>Revenue History & Forecast</h3>
-                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
-                    <Sparkles size={10} /> AI Forecast
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
+                    <Sparkles size={10} /> Forecast
                   </div>
                 </div>
                 {forecastData.length > 0 ? (
@@ -232,8 +233,8 @@ export function Reports() {
                       <YAxis tick={{ fill: colors.textMuted, fontSize: 12 }} axisLine={false} tickLine={false} />
                       <Tooltip content={<CustomTooltip />} />
                       <Legend wrapperStyle={{ color: colors.textMuted, fontSize: "12px" }} />
-                      <Line type="monotone" dataKey="actual" name="Actual Revenue" stroke="#E3000F" strokeWidth={3} dot={{ fill: "#E3000F", r: 5 }} connectNulls={false} />
-                      <Line type="monotone" dataKey="forecast" name="AI Forecasted" stroke="#E3000F" strokeWidth={2} strokeDasharray="6 4" dot={{ fill: "#E3000F66", r: 4 }} opacity={0.6} />
+                      <Line type="monotone" dataKey="actual" name="Actual Revenue" stroke="var(--color-accent)" strokeWidth={3} dot={{ fill: "var(--color-accent)", r: 5 }} connectNulls={false} />
+                      <Line type="monotone" dataKey="forecast" name="Forecasted" stroke="var(--color-accent)" strokeWidth={2} strokeDasharray="6 4" dot={{ fill: "rgba(220,38,38,0.45)", r: 4 }} opacity={0.6} />
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (
@@ -261,7 +262,7 @@ export function Reports() {
                             <td className="py-3 pr-3 font-medium" style={{ color: colors.text }}>{s.name}</td>
                             <td className="py-3 pr-3" style={{ color: colors.textMuted }}>{s.bookings}</td>
                             <td className="py-3 pr-3 font-semibold" style={{ color: colors.text }}>{s.revenue.toLocaleString()} DT</td>
-                            <td className="py-3" style={{ color: "#E3000F" }}>{s.percentage}%</td>
+                            <td className="py-3" style={{ color: "var(--color-accent)" }}>{s.percentage}%</td>
                           </tr>
                         ))}
                       </tbody>
@@ -274,8 +275,8 @@ export function Reports() {
                 <div className="p-5 rounded-xl" style={cardStyle}>
                   <div className="flex items-center gap-2 mb-4">
                     <h3 className="font-semibold" style={{ color: colors.text }}>Peak Hours</h3>
-                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
-                      <Sparkles size={10} /> AI
+                    <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
+                      <Sparkles size={10} /> Predictive
                     </div>
                   </div>
                   {peakHoursData.length > 0 ? (
@@ -285,11 +286,11 @@ export function Reports() {
                         <XAxis dataKey="hour" tick={{ fill: colors.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                         <YAxis tick={{ fill: colors.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                         <Tooltip content={<CustomTooltip />} />
-                        <Bar dataKey="revenue" name="Occupancy %" fill="#E3000F" radius={[6, 6, 0, 0]} />
+                        <Bar dataKey="revenue" name="Occupancy %" fill="var(--color-accent)" radius={[6, 6, 0, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
-                    <div className="h-40 flex items-center justify-center" style={{ color: colors.textMuted }}>AI module not connected</div>
+                    <div className="h-40 flex items-center justify-center" style={{ color: colors.textMuted }}>Predictive insights module not connected</div>
                   )}
                 </div>
 
@@ -302,7 +303,7 @@ export function Reports() {
                       </Pie>
                       <Tooltip content={({ active, payload }) => {
                         if (!active || !payload?.length) return null;
-                        return <div className="rounded-lg px-3 py-2" style={{ background: "#222222", border: "1px solid #2E2E2E" }}><p className="text-xs font-medium" style={{ color: "#FFFFFF" }}>{payload[0].name}: {payload[0].value}</p></div>;
+                        return <div className="rounded-lg px-3 py-2" style={{ background: "var(--color-bg-elevated)", border: "1px solid var(--color-border-default)" }}><p className="text-xs font-medium" style={{ color: "var(--color-text-primary)" }}>{payload[0].name}: {payload[0].value}</p></div>;
                       }} />
                     </PieChart>
                   </ResponsiveContainer>
@@ -323,8 +324,8 @@ export function Reports() {
                   <p className="text-xs mt-1" style={{ color: colors.textMuted }}>Download this report as JSON</p>
                 </div>
                 <button onClick={handleExport}
-                  className="px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-all"
-                  style={{ background: "#E3000F", color: "#FFFFFF" }}
+                  className="ds-btn-md text-sm font-medium flex items-center gap-2 transition-all"
+                  style={{ background: "var(--color-accent)", color: "#FFFFFF" }}
                   onMouseEnter={e => (e.currentTarget.style.transform = "translateY(-1px)")}
                   onMouseLeave={e => (e.currentTarget.style.transform = "translateY(0)")}>
                   <Download size={16} /> Export
@@ -339,9 +340,9 @@ export function Reports() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
                   { label: "Total",     value: bookings.length,                                              color: colors.text },
-                  { label: "Confirmed", value: confirmedCount,                                               color: "#22C55E" },
-                  { label: "Cancelled", value: cancelledCount,                                               color: "#E3000F" },
-                  { label: "Pending",   value: bookings.filter(b => b.status === "PENDING").length,          color: "#FACC15" },
+                  { label: "Confirmed", value: confirmedCount,                                               color: "var(--color-success)" },
+                  { label: "Cancelled", value: cancelledCount,                                               color: "var(--color-accent)" },
+                  { label: "Pending",   value: bookings.filter(b => b.status === "PENDING").length,          color: "var(--color-warning)" },
                 ].map(stat => (
                   <div key={stat.label} className="p-5 rounded-xl text-center" style={cardStyle}>
                     <div className="text-2xl font-bold" style={{ color: stat.color }}>{stat.value}</div>
@@ -368,7 +369,7 @@ export function Reports() {
                       </thead>
                       <tbody>
                         {bookings.slice(0, 20).map((b, i) => {
-                          const statusColors = { CONFIRMED: "#22C55E", COMPLETED: "#6366F1", CANCELLED: "#E3000F", PENDING: "#FACC15" };
+                          const statusColors = { CONFIRMED: "var(--color-success)", COMPLETED: "#6366F1", CANCELLED: "var(--color-accent)", PENDING: "var(--color-warning)" };
                           return (
                             <tr key={b._id} style={{ background: i % 2 === 0 ? "transparent" : isDark ? "rgba(255,255,255,0.02)" : "rgba(0,0,0,0.02)" }}>
                               <td className="py-2.5 pr-3 text-xs font-medium" style={{ color: colors.text }}>{b.clientId?.firstName || "Client"} {b.clientId?.lastName || ""}</td>
@@ -376,7 +377,7 @@ export function Reports() {
                               <td className="py-2.5 pr-3 text-xs" style={{ color: colors.textMuted }}>{b.slotId?.date ? new Date(b.slotId.date).toLocaleDateString() : "—"}</td>
                               <td className="py-2.5 pr-3 text-xs font-medium" style={{ color: colors.text }}>{b.totalPrice || 0} DT</td>
                               <td className="py-2.5 pr-3">
-                                <span className="px-2 py-0.5 rounded-full text-xs" style={{ background: b.paymentStatus === "PAID" ? "rgba(34,197,94,0.1)" : "rgba(250,204,21,0.1)", color: b.paymentStatus === "PAID" ? "#22C55E" : "#FACC15" }}>
+                                <span className="px-2 py-0.5 rounded-full text-xs" style={{ background: b.paymentStatus === "PAID" ? "rgba(34,197,94,0.1)" : "rgba(250,204,21,0.1)", color: b.paymentStatus === "PAID" ? "var(--color-success)" : "var(--color-warning)" }}>
                                   {b.paymentStatus || "UNPAID"}
                                 </span>
                               </td>
@@ -395,23 +396,23 @@ export function Reports() {
             </div>
           )}
 
-          {/* ── AI INSIGHTS TAB ── */}
-          {activeTab === "ai" && (
+          {/* ── INSIGHTS TAB ── */}
+          {activeTab === "insights" && (
             <div className="space-y-6">
               <div className="p-5 rounded-xl" style={cardStyle}>
                 <div className="flex items-center gap-2 mb-4">
-                  <Sparkles size={18} style={{ color: "#E3000F" }} />
-                  <h3 className="font-semibold" style={{ color: colors.text }}>AI Insights Summary</h3>
+                  <Sparkles size={18} style={{ color: "var(--color-accent)" }} />
+                  <h3 className="font-semibold" style={{ color: colors.text }}>Insights Summary</h3>
                 </div>
                 <div className="grid md:grid-cols-2 gap-4">
                   {[
-                    { label: "Best Time to Open", value: peakHoursData.length > 0 ? peakHoursData.reduce((a, b) => a.revenue > b.revenue ? a : b).hour : "Not enough data", icon: "⏰" },
-                    { label: "Top Service",        value: serviceBreakdown[0]?.name || "Not enough data", icon: "🏆" },
-                    { label: "Cancellation Rate",  value: bookings.length > 0 ? `${((cancelledCount / bookings.length) * 100).toFixed(1)}%` : "0%", icon: "❌" },
-                    { label: "Revenue Forecast",   value: forecastData.find(d => d.forecast) ? `${forecastData.find(d => d.forecast).forecast.toLocaleString()} DT` : "Not enough data", icon: "📈" },
+                    { label: "Best Time to Open", value: peakHoursData.length > 0 ? peakHoursData.reduce((a, b) => a.revenue > b.revenue ? a : b).hour : "Not enough data", icon: <Clock size={18} /> },
+                    { label: "Top Service",        value: serviceBreakdown[0]?.name || "Not enough data", icon: <Sparkles size={18} /> },
+                    { label: "Cancellation Rate",  value: bookings.length > 0 ? `${((cancelledCount / bookings.length) * 100).toFixed(1)}%` : "0%", icon: <X size={18} /> },
+                    { label: "Revenue Forecast",   value: forecastData.find(d => d.forecast) ? `${forecastData.find(d => d.forecast).forecast.toLocaleString()} DT` : "Not enough data", icon: <TrendingUp size={18} /> },
                   ].map(insight => (
                     <div key={insight.label} className="p-4 rounded-xl flex items-center gap-4"
-                      style={{ background: "rgba(227,0,15,0.06)", border: "1px solid rgba(227,0,15,0.15)" }}>
+                      style={{ background: "var(--color-accent-subtle)", border: "1px solid var(--color-accent-muted)" }}>
                       <div className="text-2xl">{insight.icon}</div>
                       <div>
                         <div className="text-xs" style={{ color: colors.textMuted }}>{insight.label}</div>
@@ -425,8 +426,8 @@ export function Reports() {
               <div className="p-5 rounded-xl" style={cardStyle}>
                 <div className="flex items-center gap-2 mb-4">
                   <h3 className="font-semibold" style={{ color: colors.text }}>Peak Hours Analysis</h3>
-                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
-                    <Sparkles size={10} /> AI
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
+                    <Sparkles size={10} /> Predictive
                   </div>
                 </div>
                 {peakHoursData.length > 0 ? (
@@ -436,13 +437,13 @@ export function Reports() {
                       <XAxis dataKey="hour" tick={{ fill: colors.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fill: colors.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                       <Tooltip content={<CustomTooltip />} />
-                      <Bar dataKey="revenue" name="Occupancy %" fill="#E3000F" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="revenue" name="Occupancy %" fill="var(--color-accent)" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 ) : (
                   <div className="h-48 flex items-center justify-center flex-col gap-2" style={{ color: colors.textMuted }}>
                     <Sparkles size={24} style={{ opacity: 0.3 }} />
-                    <p className="text-sm">AI module not connected or no data</p>
+                    <p className="text-sm">Predictive insights module not connected or no data</p>
                   </div>
                 )}
               </div>
@@ -450,8 +451,8 @@ export function Reports() {
               <div className="p-5 rounded-xl" style={cardStyle}>
                 <div className="flex items-center gap-2 mb-4">
                   <h3 className="font-semibold" style={{ color: colors.text }}>Revenue Forecast</h3>
-                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "rgba(227,0,15,0.1)", color: "#E3000F", border: "1px solid rgba(227,0,15,0.2)" }}>
-                    <Sparkles size={10} /> AI Forecast
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full text-xs" style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)", border: "1px solid var(--color-accent-muted)" }}>
+                    <Sparkles size={10} /> Predictive Forecast
                   </div>
                 </div>
                 {forecastData.length > 0 ? (
@@ -461,8 +462,8 @@ export function Reports() {
                       <XAxis dataKey="month" tick={{ fill: colors.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                       <YAxis tick={{ fill: colors.textMuted, fontSize: 11 }} axisLine={false} tickLine={false} />
                       <Tooltip content={<CustomTooltip />} />
-                      <Line type="monotone" dataKey="actual" name="Actual (DT)" stroke="#E3000F" strokeWidth={2.5} dot={{ fill: "#E3000F", r: 4 }} connectNulls={false} />
-                      <Line type="monotone" dataKey="forecast" name="Forecast (DT)" stroke="#E3000F66" strokeWidth={2} strokeDasharray="6 4" dot={{ fill: "#E3000F66", r: 3 }} />
+                      <Line type="monotone" dataKey="actual" name="Actual (DT)" stroke="var(--color-accent)" strokeWidth={2.5} dot={{ fill: "var(--color-accent)", r: 4 }} connectNulls={false} />
+                      <Line type="monotone" dataKey="forecast" name="Forecast (DT)" stroke="rgba(220,38,38,0.45)" strokeWidth={2} strokeDasharray="6 4" dot={{ fill: "rgba(220,38,38,0.45)", r: 3 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 ) : (

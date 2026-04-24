@@ -124,8 +124,8 @@ export function GymLocation() {
 
   return (
     <div className="flex min-h-screen" style={{ background: colors.bg }}>
-      <Sidebar role="owner" />
-      <div className="flex-1 overflow-y-auto p-6">
+      <Sidebar role="owner" isOpen={true} />
+      <div className="flex-1 overflow-y-auto p-6" style={{ marginLeft: window.innerWidth >= 768 ? "240px" : "0" }}>
         <div className="max-w-3xl mx-auto space-y-6">
           <div>
             <h1 className="text-2xl font-bold" style={{ color: colors.text }}>Gym Location</h1>
@@ -135,14 +135,14 @@ export function GymLocation() {
           </div>
 
           {error && (
-            <div className="p-3 rounded-lg text-sm" style={{ background: "rgba(227,0,15,0.1)", border: "1px solid #E3000F", color: "#E3000F" }}>
+            <div className="p-3 rounded-lg text-sm" style={{ background: "var(--color-accent-subtle)", border: "1px solid var(--color-accent)", color: "var(--color-accent)" }}>
               {error}
             </div>
           )}
 
           {loading ? (
             <div className="flex justify-center py-12">
-              <Loader size={28} className="animate-spin" style={{ color: "#E3000F" }} />
+              <Loader size={28} className="animate-spin" style={{ color: "var(--color-accent)" }} />
             </div>
           ) : (
             <>
@@ -163,8 +163,8 @@ export function GymLocation() {
 
                 {/* Auto-locate button overlay */}
                 <button onClick={handleAutoLocate} disabled={locating}
-                  className="absolute bottom-4 right-4 z-[1000] flex items-center gap-2 px-4 py-2.5 rounded-xl text-white text-sm font-medium shadow-lg"
-                  style={{ background: "#E3000F" }}>
+                  className="ds-btn-md absolute bottom-4 right-4 z-[1000] flex items-center gap-2 rounded-xl text-white text-sm font-medium shadow-lg"
+                  style={{ background: "var(--color-accent)" }}>
                   {locating
                     ? <><Loader size={14} className="animate-spin" /> Locating...</>
                     : <><Navigation size={14} /> Use My Location</>}
@@ -172,8 +172,8 @@ export function GymLocation() {
               </div>
 
               {/* Coordinates display */}
-              <div className="p-4 rounded-xl flex items-center gap-3" style={{ background: "rgba(227,0,15,0.08)", border: "1px solid rgba(227,0,15,0.2)" }}>
-                <MapPin size={18} style={{ color: "#E3000F" }} />
+              <div className="p-4 rounded-xl flex items-center gap-3" style={{ background: "var(--color-accent-subtle)", border: "1px solid var(--color-accent-muted)" }}>
+                <MapPin size={18} style={{ color: "var(--color-accent)" }} />
                 <div>
                   <p className="text-sm font-medium" style={{ color: colors.text }}>Selected Location</p>
                   <p className="text-xs" style={{ color: colors.textMuted }}>
@@ -186,19 +186,20 @@ export function GymLocation() {
               {/* Address form */}
               <div className="p-6 rounded-xl space-y-4" style={cardStyle}>
                 <h3 className="font-semibold flex items-center gap-2" style={{ color: colors.text }}>
-                  <MapPin size={18} style={{ color: "#E3000F" }} /> Address Details
+                  <MapPin size={18} style={{ color: "var(--color-accent)" }} /> Address Details
                 </h3>
                 <div>
                   <label className="block text-sm mb-1.5" style={{ color: colors.textMuted }}>Street Address</label>
                   <input style={inputStyle} value={form.street} placeholder="e.g. 15 Avenue Habib Bourguiba"
                     onChange={e => setForm({ ...form, street: e.target.value })}
-                    onFocus={e => (e.target.style.borderColor = "#E3000F")}
+                    className="ds-input-md"
+                    onFocus={e => (e.target.style.borderColor = "var(--color-accent)")}
                     onBlur={e => (e.target.style.borderColor = colors.border)} />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-sm mb-1.5" style={{ color: colors.textMuted }}>City</label>
-                    <select style={{ ...inputStyle, cursor: "pointer" }} value={form.city}
+                    <select className="ds-input-md" style={{ ...inputStyle, cursor: "pointer" }} value={form.city}
                       onChange={e => setForm({ ...form, city: e.target.value })}>
                       <option value="">Select city</option>
                       {TUNISIAN_CITIES.map(c => <option key={c} value={c}>{c}</option>)}
@@ -206,17 +207,17 @@ export function GymLocation() {
                   </div>
                   <div>
                     <label className="block text-sm mb-1.5" style={{ color: colors.textMuted }}>ZIP Code</label>
-                    <input style={inputStyle} value={form.zipCode} placeholder="e.g. 1000"
+                    <input className="ds-input-md" style={inputStyle} value={form.zipCode} placeholder="e.g. 1000"
                       onChange={e => setForm({ ...form, zipCode: e.target.value })}
-                      onFocus={e => (e.target.style.borderColor = "#E3000F")}
+                      onFocus={e => (e.target.style.borderColor = "var(--color-accent)")}
                       onBlur={e => (e.target.style.borderColor = colors.border)} />
                   </div>
                 </div>
               </div>
 
               <button onClick={handleSave} disabled={saving}
-                className="w-full py-3 rounded-xl font-semibold text-white flex items-center justify-center gap-2"
-                style={{ background: saved ? "#22C55E" : "#E3000F", opacity: saving ? 0.7 : 1 }}>
+                className="ds-btn-md w-full rounded-xl font-semibold text-white flex items-center justify-center gap-2"
+                style={{ background: saved ? "#22C55E" : "var(--color-accent)", opacity: saving ? 0.7 : 1 }}>
                 {saving ? <><Loader size={16} className="animate-spin" />Saving...</>
                   : saved ? <><CheckCircle size={16} />Saved!</>
                   : <><Save size={16} />Save Location</>}

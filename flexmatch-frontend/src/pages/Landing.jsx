@@ -29,7 +29,7 @@ const getStyles = (isDark) => {
   .fm-nav {
     position: fixed; top: 0; left: 0; right: 0; z-index: 100;
     display: flex; align-items: center; justify-content: space-between;
-    padding: 0 56px; height: 68px;
+    padding: 0 56px; height: 56px;
     background: ${d ? "rgba(8,8,8,0.92)" : "rgba(247,247,247,0.94)"};
     border-bottom: 1px solid ${d ? "rgba(255,26,46,0.1)" : "rgba(0,0,0,0.07)"};
     backdrop-filter: blur(20px);
@@ -76,13 +76,13 @@ const getStyles = (isDark) => {
   .fm-hero-bg { position: absolute; inset: 0; }
   .fm-hero-bg img {
     width: 100%; height: 100%; object-fit: cover;
-    filter: ${d ? "brightness(0.25) saturate(0.35)" : "brightness(0.15) saturate(0.25)"};
+    filter: ${d ? "brightness(0.25) saturate(0.35)" : "brightness(0.58) saturate(0.8) contrast(1.04)"};
   }
   .fm-hero-bg::after {
     content: ''; position: absolute; inset: 0;
     background: ${d
       ? "linear-gradient(180deg, rgba(8,8,8,0.55) 0%, rgba(8,8,8,0.25) 50%, rgba(8,8,8,0.9) 100%)"
-      : "linear-gradient(180deg, rgba(247,247,247,0.6) 0%, rgba(247,247,247,0.35) 50%, rgba(247,247,247,0.95) 100%)"};
+      : "linear-gradient(180deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.18) 45%, rgba(247,247,247,0.9) 100%)"};
   }
   .fm-hero-content {
     position: relative; z-index: 2;
@@ -99,7 +99,7 @@ const getStyles = (isDark) => {
   .fm-hero-title {
     font-family: 'Bebas Neue', sans-serif;
     font-size: clamp(72px, 12vw, 148px);
-    line-height: 0.9; letter-spacing: 3px; color: #FFFFFF;
+    line-height: 0.9; letter-spacing: 3px; color: ${d ? "#FFFFFF" : "#111111"};
     margin-bottom: 8px; animation: fadeUp 0.7s ease 0.08s both;
   }
   .fm-hero-title-accent {
@@ -110,12 +110,12 @@ const getStyles = (isDark) => {
   .fm-hero-tagline {
     font-family: 'Bebas Neue', sans-serif;
     font-size: clamp(26px, 4vw, 48px); letter-spacing: 7px;
-    color: rgba(255,255,255,0.2); margin-bottom: 28px;
+    color: ${d ? "rgba(255,255,255,0.2)" : "rgba(17,17,17,0.45)"}; margin-bottom: 28px;
     animation: fadeUp 0.7s ease 0.18s both;
   }
   .fm-hero-desc {
     font-size: 16px; font-weight: 300; line-height: 1.75;
-    color: rgba(255,255,255,0.55); max-width: 460px; margin-bottom: 40px;
+    color: ${d ? "rgba(255,255,255,0.55)" : "rgba(17,17,17,0.72)"}; max-width: 460px; margin-bottom: 40px;
     animation: fadeUp 0.7s ease 0.22s both;
   }
   .fm-hero-ctas {
@@ -125,25 +125,29 @@ const getStyles = (isDark) => {
   .fm-btn-outline {
     font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
     padding: 9px 22px; border-radius: 8px; background: transparent;
-    color: rgba(255,255,255,0.65); border: 1px solid rgba(255,255,255,0.2);
+    color: ${d ? "rgba(255,255,255,0.65)" : "rgba(17,17,17,0.82)"};
+    border: 1px solid ${d ? "rgba(255,255,255,0.2)" : "rgba(17,17,17,0.2)"};
     cursor: pointer; transition: all 0.2s;
   }
-  .fm-btn-outline:hover { border-color: rgba(255,255,255,0.4); color: #FFF; }
+  .fm-btn-outline:hover {
+    border-color: ${d ? "rgba(255,255,255,0.4)" : "rgba(17,17,17,0.36)"};
+    color: ${d ? "#FFF" : "#111"};
+  }
   .fm-hero-stats {
     display: flex; align-items: stretch; gap: 0;
-    border: 1px solid rgba(255,255,255,0.1); border-radius: 14px; overflow: hidden;
-    background: rgba(255,255,255,0.04); backdrop-filter: blur(12px);
+    border: 1px solid ${d ? "rgba(255,255,255,0.1)" : "rgba(17,17,17,0.12)"}; border-radius: 14px; overflow: hidden;
+    background: ${d ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.72)"}; backdrop-filter: blur(12px);
     animation: fadeUp 0.7s ease 0.3s both;
   }
-  .fm-stat { padding: 18px 32px; text-align: center; border-right: 1px solid rgba(255,255,255,0.07); }
+  .fm-stat { padding: 18px 32px; text-align: center; border-right: 1px solid ${d ? "rgba(255,255,255,0.07)" : "rgba(17,17,17,0.1)"}; }
   .fm-stat:last-child { border-right: none; }
   .fm-stat-val {
     font-family: 'Bebas Neue', sans-serif; font-size: 36px; letter-spacing: 1px;
-    color: #FFF; line-height: 1; text-shadow: 0 0 20px rgba(255,26,46,0.25);
+    color: ${d ? "#FFF" : "#111"}; line-height: 1; text-shadow: 0 0 20px rgba(255,26,46,0.22);
   }
   .fm-stat-lbl {
     font-size: 10px; font-weight: 600; letter-spacing: 2px; text-transform: uppercase;
-    color: rgba(255,255,255,0.35); margin-top: 3px;
+    color: ${d ? "rgba(255,255,255,0.35)" : "rgba(17,17,17,0.55)"}; margin-top: 3px;
   }
 
   .fm-ticker {
@@ -360,7 +364,7 @@ const getStyles = (isDark) => {
     .fm-footer-bottom { flex-direction: column; gap: 20px; text-align: center; }
     .fm-footer-bottom-links { flex-wrap: wrap; justify-content: center; }
     .fm-hero-stats { flex-direction: column; }
-    .fm-stat { border-right: none; border-bottom: 1px solid rgba(255,255,255,0.07); }
+    .fm-stat { border-right: none; border-bottom: 1px solid ${d ? "rgba(255,255,255,0.07)" : "rgba(17,17,17,0.1)"}; }
     .fm-stat:last-child { border-bottom: none; }
   }
   `;
@@ -371,7 +375,7 @@ export function Landing() {
   const { toggleTheme, isDark } = useTheme();
 
   const tickerItems = [
-    "AI-Powered Gym Management", "Smart Booking System", "Revenue Forecasting",
+    "Professional Gym Management", "Smart Booking System", "Revenue Forecasting",
     "Peak Hour Prediction", "Tunisia Nationwide", "Real-Time Analytics",
   ];
 
@@ -410,20 +414,20 @@ export function Landing() {
           <ImageWithFallback src={HERO_IMG} alt="Gym" />
         </div>
         <div className="fm-hero-content">
-          <div className="fm-hero-badge"><Sparkles size={11} /> AI-Powered · Tunisia · 2026</div>
+          <div className="fm-hero-badge"><Sparkles size={11} /> Premium · Tunisia · 2026</div>
           <h1 className="fm-hero-title">
             No Limits.
             <span className="fm-hero-title-accent">No Excuses.</span>
           </h1>
           <div className="fm-hero-tagline">Train Different.</div>
           <p className="fm-hero-desc">
-            FlexMatch connects gym owners and fitness seekers across Tunisia with AI-powered scheduling, smart booking, and real-time analytics — all in one platform.
+            FlexMatch connects gym owners and athletes across Tunisia with professional scheduling, smart booking, and real-time analytics — all in one platform.
           </p>
           <div className="fm-hero-ctas">
             <button className="fm-btn-red" style={{ fontSize: "14px", padding: "12px 28px", borderRadius: "10px" }} onClick={() => navigate("/register")}>
               Get Started Free <ChevronRight size={15} style={{ display: "inline", verticalAlign: "middle" }} />
             </button>
-            <button className="fm-btn-outline" onClick={() => navigate("/register")}>Sign In</button>
+            <button className="fm-btn-outline" onClick={() => navigate("/login")}>Sign In</button>
           </div>
           <div className="fm-hero-stats">
             {[["500+", "Gyms"], ["12K+", "Members"], ["98%", "Satisfaction"], ["TN", "Nationwide"]].map(([val, lbl]) => (
@@ -455,9 +459,9 @@ export function Landing() {
           </div>
           <div className="fm-features-grid">
             {[
-              { num: "01", icon: <Brain size={22} />, badge: "Smart Match", title: "AI Recommendations", desc: "Personalized gym and class suggestions powered by machine learning — based on your goals, location, and schedule." },
-              { num: "02", icon: <BarChart3 size={22} />, badge: "AI Analytics", title: "Revenue Forecasting", desc: "AI-driven revenue predictions help gym owners plan capacity, staffing, and promotions weeks in advance." },
-              { num: "03", icon: <Zap size={22} />, badge: "Live Intelligence", title: "Peak Hour Prediction", desc: "Real-time occupancy tracking tells clients when to visit and helps owners maximize capacity intelligently." },
+              { num: "01", icon: <Brain size={22} />, badge: "Smart Match", title: "Smart Recommendations", desc: "Personalized gym and class suggestions based on your goals, location, and schedule." },
+              { num: "02", icon: <BarChart3 size={22} />, badge: "Revenue Insights", title: "Revenue Forecasting", desc: "Advanced revenue predictions help gym owners plan capacity, staffing, and promotions weeks in advance." },
+              { num: "03", icon: <Zap size={22} />, badge: "Live Intelligence", title: "Peak Hour Prediction", desc: "Real-time occupancy tracking tells athletes when to visit and helps owners maximize capacity intelligently." },
             ].map((f) => (
               <div key={f.title} className="fm-feature-card">
                 <div className="fm-feature-num">{f.num}</div>
@@ -481,8 +485,8 @@ export function Landing() {
           </div>
           <div className="fm-roles-grid">
             {[
-              { icon: <Users size={26} />, role: "Client", desc: "Browse gyms by proximity, book sessions instantly, track your fitness journey, and get AI-powered recommendations tailored to your goals.", actions: ["Discover gyms near you", "Book sessions instantly", "AI chat support", "Track your progress"], cta: "Join as Client", featured: false },
-              { icon: <Building2 size={26} />, role: "Gym Owner", desc: "List your gym, manage services, handle reservations, monitor revenue, and grow your business with AI-powered insights.", actions: ["List & manage your gym", "Handle all bookings", "Revenue analytics", "AI forecasting engine"], cta: "Register Your Gym", featured: true },
+              { icon: <Users size={26} />, role: "Athlete", desc: "Browse gyms by proximity, book sessions instantly, track your fitness journey, and get personalized recommendations tailored to your goals.", actions: ["Discover gyms near you", "Book sessions instantly", "Smart support access", "Track your progress"], cta: "Join as Athlete", featured: true },
+              { icon: <Building2 size={26} />, role: "Gym Owner", desc: "List your gym, manage services, handle reservations, monitor revenue, and grow your business with advanced operational insights.", actions: ["List & manage your gym", "Handle all bookings", "Revenue analytics", "Forecasting tools"], cta: "Register Your Gym", featured: false },
             ].map((card) => (
               <div key={card.role} className={`fm-role-card${card.featured ? " featured" : ""}`}>
                 {card.featured ? <div className="fm-role-tag">Most Popular</div> : <div className="fm-role-spacer" />}
@@ -518,7 +522,7 @@ export function Landing() {
             ))}
           </div>
           <div className="fm-community-members">
-            🔥 <span>2,400+</span> members already in the community — and growing!
+            <span>2,400+</span> members already in the community — and growing!
           </div>
         </div>
       </section>
@@ -541,7 +545,7 @@ export function Landing() {
               <img src={logoImg} alt="FlexMatch" />
               <span>FlexMatch</span>
             </div>
-            <p className="fm-footer-desc">AI-powered gym management platform connecting fitness enthusiasts across Tunisia.</p>
+            <p className="fm-footer-desc">Professional gym management platform connecting fitness enthusiasts across Tunisia.</p>
           </div>
 
           {/* Product */}
