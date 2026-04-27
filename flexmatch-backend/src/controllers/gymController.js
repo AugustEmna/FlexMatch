@@ -1,301 +1,233 @@
+const mongoose = require('mongoose');
 const Gym = require('../models/Gym');
 const Service = require('../models/Service');
 const TimeSlot = require('../models/TimeSlot');
 const { AppError } = require('../middleware/errorHandler');
+const escapeRegex = require('../utils/escapeRegex');
+
+const isValidId = (id) => mongoose.isValidObjectId(id);
+
+const pick = (obj, keys) =>
+  Object.fromEntries(Object.entries(obj || {}).filter(([k, v]) => keys.includes(k) && v !== undefined));
 
 // ── POST /api/gyms ── Create gym
 const createGym = async (req, res, next) => {
   try {
-    const { name, description, address, location, capacity } = req.body;
-
-    const gym = await Gym.create({
-      gymOwnerId: req.user.id,
-      name,
-      description,
-      address,
-      location,
-      capacity,
-    });
-
-    res.status(201).json({
-      success: true,
-      message: 'Gym created successfully',
-      gym,
-    });
+    const allowed = pick(req.body, ['name', 'description', 'address', 'location', 'capacity', 'phone']);
+    const gym = await Gym.create({ gymOwnerId: req.user.id, ...allowed });
+    res.status(201).json({ success: true, message: 'Gym created successfully', gym });
   } catch (error) {
     next(error);
   }
 };
 
-// ── GET /api/gyms/my-gym ── Get gym owner's gym
+// ── GET /api/gyms/my-gym ──
 const getMyGym = async (req, res, next) => {
   try {
     const gym = await Gym.findOne({ gymOwnerId: req.user.id });
     if (!gym) return next(new AppError('No gym found for this owner', 404));
-
-    res.status(200).json({
-      success: true,
-      gym,
-    });
+    res.status(200).json({ success: true, gym });
   } catch (error) {
     next(error);
   }
 };
 
-// ── PUT /api/gyms/:id ── Update gym
+// ── PUT /api/gyms/:id ── Update gym (owner only, allow-listed fields)
 const updateGym = async (req, res, next) => {
   try {
+    if (!isValidId(req.params.id)) return next(new AppError('Invalid gym id', 400));
     const gym = await Gym.findOne({ _id: req.params.id, gymOwnerId: req.user.id });
     if (!gym) return next(new AppError('Gym not found', 404));
 
-    const { name, description, address, location, capacity, photos } = req.body;
-
-    if (name) gym.name = name;
-    if (description) gym.description = description;
-    if (address) gym.address = address;
-    if (location) gym.location = location;
-    if (capacity) {
-      gym.capacity = capacity;
-      gym.isAIEstimated = false;
-    }
-    if (photos) gym.photos = photos;
-
+    const allowed = pick(req.body, ['name', 'description', 'address', 'location', 'capacity', 'photos', 'phone']);
+    Object.assign(gym, allowed);
+    if (allowed.capacity !== undefined) gym.isAIEstimated = false;
     await gym.save();
 
-    res.status(200).json({
-      success: true,
-      message: 'Gym updated successfully',
-      gym,
-    });
+    res.status(200).json({ success: true, message: 'Gym updated successfully', gym });
   } catch (error) {
     next(error);
   }
 };
 
-// ── DELETE /api/gyms/:id ── Delete gym
+// ── DELETE /api/gyms/:id ──
 const deleteGym = async (req, res, next) => {
   try {
+    if (!isValidId(req.params.id)) return next(new AppError('Invalid gym id', 400));
     const gym = await Gym.findOneAndDelete({ _id: req.params.id, gymOwnerId: req.user.id });
     if (!gym) return next(new AppError('Gym not found', 404));
-
-    res.status(200).json({
-      success: true,
-      message: 'Gym deleted successfully',
-    });
+    res.status(200).json({ success: true, message: 'Gym deleted successfully' });
   } catch (error) {
     next(error);
   }
 };
 
-// ── GET /api/gyms ── Get all active gyms (clients)
+// ── GET /api/gyms ──
 const getAllGyms = async (req, res, next) => {
   try {
     const { city, search, lat, lng, radius } = req.query;
-    let query = { isActive: true };
+    const query = { isActive: true };
 
-    // Filter by city
-    if (city) query['address.city'] = { $regex: city, $options: 'i' };
+    if (city) query['address.city'] = { $regex: escapeRegex(String(city).slice(0, 100)), $options: 'i' };
+    if (search) query.name = { $regex: escapeRegex(String(search).slice(0, 100)), $options: 'i' };
 
-    // Filter by name
-    if (search) query.name = { $regex: search, $options: 'i' };
-
-    // Filter by location (nearby)
     if (lat && lng) {
-      const gyms = await Gym.find({
-        ...query,
-        location: {
-          $near: {
-            $geometry: { type: 'Point', coordinates: [parseFloat(lng), parseFloat(lat)] },
-            $maxDistance: parseInt(radius) || 10000,
+      const latN = Number(lat);
+      const lngN = Number(lng);
+      const radN = Math.min(Math.max(parseInt(radius, 10) || 10000, 100), 100000);
+      if (Number.isFinite(latN) && Number.isFinite(lngN)) {
+        const gyms = await Gym.find({
+          ...query,
+          location: {
+            $near: {
+              $geometry: { type: 'Point', coordinates: [lngN, latN] },
+              $maxDistance: radN,
+            },
           },
-        },
-      }).populate('gymOwnerId', 'firstName lastName');
-
-      return res.status(200).json({
-        success: true,
-        count: gyms.length,
-        gyms,
-      });
+        }).populate('gymOwnerId', 'firstName lastName');
+        return res.status(200).json({ success: true, count: gyms.length, gyms });
+      }
     }
 
     const gyms = await Gym.find(query).populate('gymOwnerId', 'firstName lastName');
-
-    res.status(200).json({
-      success: true,
-      count: gyms.length,
-      gyms,
-    });
+    res.status(200).json({ success: true, count: gyms.length, gyms });
   } catch (error) {
     next(error);
   }
 };
 
-// ── GET /api/gyms/:id ── Get single gym
+// ── GET /api/gyms/:id ──
 const getGymById = async (req, res, next) => {
   try {
+    if (!isValidId(req.params.id)) return next(new AppError('Invalid gym id', 400));
     const gym = await Gym.findById(req.params.id).populate('gymOwnerId', 'firstName lastName');
     if (!gym) return next(new AppError('Gym not found', 404));
-
     const services = await Service.find({ gymId: gym._id, isActive: true });
-
-    res.status(200).json({
-      success: true,
-      gym,
-      services,
-    });
+    res.status(200).json({ success: true, gym, services });
   } catch (error) {
     next(error);
   }
 };
 
-// ── POST /api/gyms/:id/services ── Add service
+// ── POST /api/gyms/:id/services ──
 const addService = async (req, res, next) => {
   try {
+    if (!isValidId(req.params.id)) return next(new AppError('Invalid gym id', 400));
     const gym = await Gym.findOne({ _id: req.params.id, gymOwnerId: req.user.id });
     if (!gym) return next(new AppError('Gym not found', 404));
 
-    const { name, type, description, price, duration, maxParticipants } = req.body;
-
-    const service = await Service.create({
-      gymId: gym._id,
-      name,
-      type,
-      description,
-      price,
-      duration,
-      maxParticipants,
-    });
-
-    res.status(201).json({
-      success: true,
-      message: 'Service added successfully',
-      service,
-    });
+    const allowed = pick(req.body, ['name', 'type', 'description', 'price', 'duration', 'maxParticipants']);
+    const service = await Service.create({ gymId: gym._id, ...allowed });
+    res.status(201).json({ success: true, message: 'Service added successfully', service });
   } catch (error) {
     next(error);
   }
 };
 
-// ── PUT /api/gyms/:id/services/:serviceId ── Update service
+// ── PUT /api/gyms/:id/services/:serviceId ──
 const updateService = async (req, res, next) => {
   try {
+    if (!isValidId(req.params.id) || !isValidId(req.params.serviceId)) {
+      return next(new AppError('Invalid id', 400));
+    }
     const gym = await Gym.findOne({ _id: req.params.id, gymOwnerId: req.user.id });
     if (!gym) return next(new AppError('Gym not found', 404));
 
+    const allowed = pick(req.body, ['name', 'type', 'description', 'price', 'duration', 'maxParticipants', 'isActive']);
     const service = await Service.findOneAndUpdate(
       { _id: req.params.serviceId, gymId: gym._id },
-      req.body,
-      { new: true }
+      { $set: allowed },
+      { new: true, runValidators: true }
     );
     if (!service) return next(new AppError('Service not found', 404));
-
-    res.status(200).json({
-      success: true,
-      message: 'Service updated successfully',
-      service,
-    });
+    res.status(200).json({ success: true, message: 'Service updated successfully', service });
   } catch (error) {
     next(error);
   }
 };
 
-// ── DELETE /api/gyms/:id/services/:serviceId ── Delete service
+// ── DELETE /api/gyms/:id/services/:serviceId ──
 const deleteService = async (req, res, next) => {
   try {
+    if (!isValidId(req.params.id) || !isValidId(req.params.serviceId)) {
+      return next(new AppError('Invalid id', 400));
+    }
     const gym = await Gym.findOne({ _id: req.params.id, gymOwnerId: req.user.id });
     if (!gym) return next(new AppError('Gym not found', 404));
 
     const service = await Service.findOneAndDelete({ _id: req.params.serviceId, gymId: gym._id });
     if (!service) return next(new AppError('Service not found', 404));
-
-    res.status(200).json({
-      success: true,
-      message: 'Service deleted successfully',
-    });
+    res.status(200).json({ success: true, message: 'Service deleted successfully' });
   } catch (error) {
     next(error);
   }
 };
 
-// ── POST /api/gyms/:id/services/:serviceId/timeslots ── Add timeslot
+// ── POST /api/gyms/:id/services/:serviceId/timeslots ──
 const addTimeSlot = async (req, res, next) => {
   try {
+    if (!isValidId(req.params.id) || !isValidId(req.params.serviceId)) {
+      return next(new AppError('Invalid id', 400));
+    }
     const gym = await Gym.findOne({ _id: req.params.id, gymOwnerId: req.user.id });
     if (!gym) return next(new AppError('Gym not found', 404));
 
     const service = await Service.findOne({ _id: req.params.serviceId, gymId: gym._id });
     if (!service) return next(new AppError('Service not found', 404));
 
-    const { date, startTime, endTime, availableSpots } = req.body;
-
+    const { date, startTime, endTime, availableSpots } = req.body || {};
     const timeSlot = await TimeSlot.create({
       serviceId: service._id,
       gymId: gym._id,
       date,
       startTime,
       endTime,
-      availableSpots: availableSpots || service.maxParticipants,
+      availableSpots: Number.isFinite(Number(availableSpots)) ? Number(availableSpots) : service.maxParticipants,
     });
 
-    res.status(201).json({
-      success: true,
-      message: 'Time slot added successfully',
-      timeSlot,
-    });
+    res.status(201).json({ success: true, message: 'Time slot added successfully', timeSlot });
   } catch (error) {
     next(error);
   }
 };
 
-// ── GET /api/gyms/:id/services/:serviceId/timeslots ── Get timeslots for a service
+// ── GET /api/gyms/:id/services/:serviceId/timeslots ──
 const getTimeSlots = async (req, res, next) => {
   try {
+    if (!isValidId(req.params.serviceId)) return next(new AppError('Invalid id', 400));
     const { date } = req.query;
-    let query = { serviceId: req.params.serviceId };
-
+    const query = { serviceId: req.params.serviceId };
     if (date) {
       const start = new Date(date);
       const end = new Date(date);
       end.setDate(end.getDate() + 1);
       query.date = { $gte: start, $lt: end };
     }
-
     const timeSlots = await TimeSlot.find(query);
-
-    res.status(200).json({
-      success: true,
-      count: timeSlots.length,
-      timeSlots,
-    });
+    res.status(200).json({ success: true, count: timeSlots.length, timeSlots });
   } catch (error) {
     next(error);
   }
 };
 
-// ── GET /api/gyms/:id/timeslots ── Get timeslots for a gym (optionally filtered by serviceId)
+// ── GET /api/gyms/:id/timeslots ──
 const getGymTimeSlots = async (req, res, next) => {
   try {
+    if (!isValidId(req.params.id)) return next(new AppError('Invalid gym id', 400));
     const { serviceId, date } = req.query;
-    let query = { gymId: req.params.id };
-
+    const query = { gymId: req.params.id };
     if (serviceId) {
+      if (!isValidId(serviceId)) return next(new AppError('Invalid service id', 400));
       query.serviceId = serviceId;
     }
-
     if (date) {
       const start = new Date(date);
       const end = new Date(date);
       end.setDate(end.getDate() + 1);
       query.date = { $gte: start, $lt: end };
     }
-
     const timeSlots = await TimeSlot.find(query).populate('serviceId', 'name type');
-
-    res.status(200).json({
-      success: true,
-      count: timeSlots.length,
-      timeSlots,
-    });
+    res.status(200).json({ success: true, count: timeSlots.length, timeSlots });
   } catch (error) {
     next(error);
   }

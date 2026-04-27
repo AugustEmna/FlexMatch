@@ -27,13 +27,23 @@ const timeSlotSchema = new mongoose.Schema(
     availableSpots: {
       type: Number,
       required: true,
+      min: 0,
     },
     bookedSpots: {
       type: Number,
       default: 0,
+      min: 0,
+    },
+    status: {
+      type: String,
+      enum: ['ACTIVE', 'CANCELLED'],
+      default: 'ACTIVE',
     },
   },
   { timestamps: true }
 );
+
+timeSlotSchema.index({ gymId: 1, date: 1 });
+timeSlotSchema.index({ serviceId: 1, date: 1 });
 
 module.exports = mongoose.model('TimeSlot', timeSlotSchema);

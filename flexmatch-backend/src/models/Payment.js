@@ -33,7 +33,7 @@ const paymentSchema = new mongoose.Schema(
     },
     method: {
       type: String,
-      enum: ['STRIPE', 'PAYPAL', 'CASH'],
+      enum: ['STRIPE', 'PAYPAL', 'CASH', 'FLOUCI'],
       default: 'CASH',
     },
     transactionId: { type: String },
@@ -42,5 +42,9 @@ const paymentSchema = new mongoose.Schema(
   },
   { timestamps: true }
 );
+
+paymentSchema.index({ bookingId: 1 }, { unique: true });
+paymentSchema.index({ clientId: 1, createdAt: -1 });
+paymentSchema.index({ gymId: 1, status: 1 });
 
 module.exports = mongoose.model('Payment', paymentSchema);

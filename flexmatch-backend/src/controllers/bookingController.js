@@ -1,78 +1,122 @@
+const mongoose = require('mongoose');
 const Booking = require('../models/Booking');
 const Payment = require('../models/Payment');
 const TimeSlot = require('../models/TimeSlot');
 const Service = require('../models/Service');
 const Gym = require('../models/Gym');
 const { AppError } = require('../middleware/errorHandler');
+const logger = require('../utils/logger');
 
-// ── POST /api/bookings ── Create booking
+const supportsTransactions = () => {
+  // Mongo standalone (no replica set) cannot run transactions; the booking
+  // path remains atomic at the slot level via $inc-with-condition either way.
+  const conn = mongoose.connection;
+  return conn.readyState === 1 && conn.client?.topology?.s?.description?.type !== 'Single';
+};
+
+// ── POST /api/bookings ── Create booking (atomic, transactional when possible)
 const createBooking = async (req, res, next) => {
   try {
-    const { gymId, serviceId, slotId } = req.body;
+    const { gymId, serviceId, slotId } = req.body || {};
+    if (!mongoose.isValidObjectId(gymId)) return next(new AppError('Invalid gym id', 400));
+    if (!mongoose.isValidObjectId(serviceId)) return next(new AppError('Invalid service id', 400));
+    if (!mongoose.isValidObjectId(slotId)) return next(new AppError('Invalid slot id', 400));
 
-    // Check gym exists
-    const gym = await Gym.findById(gymId);
-    if (!gym) return next(new AppError('Gym not found', 404));
-
-    // Check service exists
-    const service = await Service.findById(serviceId);
+    const [gym, service] = await Promise.all([
+      Gym.findById(gymId).select('_id isActive'),
+      Service.findById(serviceId).select('_id price gymId'),
+    ]);
+    if (!gym || !gym.isActive) return next(new AppError('Gym not found', 404));
     if (!service) return next(new AppError('Service not found', 404));
-
-    // Check slot exists and has availability
-    const slot = await TimeSlot.findById(slotId);
-    if (!slot) return next(new AppError('Time slot not found', 404));
-
-    if (slot.bookedSpots >= slot.availableSpots) {
-      return next(new AppError('No available spots for this time slot', 400));
+    if (String(service.gymId) !== String(gymId)) {
+      return next(new AppError('Service does not belong to this gym', 400));
     }
 
-    // Check client hasn't already booked this slot
-    const existingBooking = await Booking.findOne({
+    // Reject duplicate booking for the same client/slot up-front.
+    const dup = await Booking.findOne({
       clientId: req.user.id,
       slotId,
       status: { $nin: ['CANCELLED'] },
-    });
-    if (existingBooking) {
-      return next(new AppError('You already have a booking for this slot', 400));
+    }).select('_id');
+    if (dup) return next(new AppError('You already have a booking for this slot', 400));
+
+    const useTxn = supportsTransactions();
+    const session = useTxn ? await mongoose.startSession() : null;
+
+    const run = async (txnSession) => {
+      // Atomic conditional increment — only succeeds if a spot is left.
+      const reserved = await TimeSlot.findOneAndUpdate(
+        {
+          _id: slotId,
+          status: 'ACTIVE',
+          $expr: { $lt: ['$bookedSpots', '$availableSpots'] },
+        },
+        { $inc: { bookedSpots: 1 } },
+        { new: true, session: txnSession }
+      );
+      if (!reserved) throw new AppError('No available spots for this time slot', 400);
+
+      const [booking] = await Booking.create(
+        [{
+          clientId: req.user.id,
+          gymId,
+          serviceId,
+          slotId,
+          totalPrice: service.price,
+        }],
+        { session: txnSession }
+      );
+
+      const [payment] = await Payment.create(
+        [{
+          bookingId: booking._id,
+          clientId: req.user.id,
+          gymId,
+          amount: service.price,
+        }],
+        { session: txnSession }
+      );
+
+      return { booking, payment };
+    };
+
+    let result;
+    if (useTxn) {
+      try {
+        await session.withTransaction(async () => {
+          result = await run(session);
+        });
+      } finally {
+        session.endSession();
+      }
+    } else {
+      try {
+        result = await run(null);
+      } catch (err) {
+        // Best-effort compensation on standalone Mongo: roll back the slot.
+        await TimeSlot.updateOne({ _id: slotId }, { $inc: { bookedSpots: -1 } }).catch(() => {});
+        throw err;
+      }
     }
 
-    // Create booking
-    const booking = await Booking.create({
-      clientId: req.user.id,
-      gymId,
-      serviceId,
-      slotId,
-      totalPrice: service.price,
-    });
-
-    // Reserve the spot
-    slot.bookedSpots += 1;
-    await slot.save();
-
-    // Create payment record
-    const payment = await Payment.create({
-      bookingId: booking._id,
-      clientId: req.user.id,
-      gymId,
-      amount: service.price,
-    });
-
-    res.status(201).json({
+    return res.status(201).json({
       success: true,
       message: 'Booking created successfully',
-      booking,
-      payment,
+      booking: result.booking,
+      payment: result.payment,
     });
   } catch (error) {
+    if (error instanceof AppError) return next(error);
+    logger.error({ err: error.message }, 'createBooking failed');
     next(error);
   }
 };
 
-// ── GET /api/bookings/my-bookings ── Get client bookings
+// ── GET /api/bookings/my-bookings ──
 const getMyBookings = async (req, res, next) => {
   try {
     const { status } = req.query;
-    let query = { clientId: req.user.id };
+    const query = { clientId: req.user.id };
     if (status) query.status = status;
 
     const bookings = await Booking.find(query)
@@ -81,24 +125,20 @@ const getMyBookings = async (req, res, next) => {
       .populate('slotId', 'date startTime endTime')
       .sort({ createdAt: -1 });
 
-    res.status(200).json({
-      success: true,
-      count: bookings.length,
-      bookings,
-    });
+    res.status(200).json({ success: true, count: bookings.length, bookings });
   } catch (error) {
     next(error);
   }
 };
 
-// ── GET /api/bookings/gym-bookings ── Get gym owner bookings
+// ── GET /api/bookings/gym-bookings ──
 const getGymBookings = async (req, res, next) => {
   try {
-    const gym = await Gym.findOne({ gymOwnerId: req.user.id });
+    const gym = await Gym.findOne({ gymOwnerId: req.user.id }).select('_id');
     if (!gym) return next(new AppError('No gym found for this owner', 404));
 
     const { status } = req.query;
-    let query = { gymId: gym._id };
+    const query = { gymId: gym._id };
     if (status) query.status = status;
 
     const bookings = await Booking.find(query)
@@ -107,257 +147,196 @@ const getGymBookings = async (req, res, next) => {
       .populate('slotId', 'date startTime endTime')
       .sort({ createdAt: -1 });
 
-    res.status(200).json({
-      success: true,
-      count: bookings.length,
-      bookings,
-    });
+    res.status(200).json({ success: true, count: bookings.length, bookings });
   } catch (error) {
     next(error);
   }
 };
 
-// ── GET /api/bookings/:id ── Get single booking
+// ── GET /api/bookings/:id ──
 const getBookingById = async (req, res, next) => {
   try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return next(new AppError('Invalid booking id', 400));
+    }
     const booking = await Booking.findById(req.params.id)
-      .populate('gymId', 'name address photos')
+      .populate('gymId', 'name address photos gymOwnerId')
       .populate('serviceId', 'name type price duration')
       .populate('slotId', 'date startTime endTime')
       .populate('clientId', 'firstName lastName email');
 
     if (!booking) return next(new AppError('Booking not found', 404));
 
-    // Only client or gym owner can view
-    if (
-      booking.clientId._id.toString() !== req.user.id &&
-      req.user.role !== 'GYM_OWNER' &&
-      req.user.role !== 'ADMIN'
-    ) {
+    const isClient = booking.clientId._id.toString() === req.user.id;
+    const isAdmin = req.user.role === 'ADMIN';
+    const isOwner =
+      req.user.role === 'GYM_OWNER' &&
+      booking.gymId?.gymOwnerId &&
+      booking.gymId.gymOwnerId.toString() === req.user.id;
+
+    if (!isClient && !isAdmin && !isOwner) {
       return next(new AppError('Not authorized to view this booking', 403));
     }
 
-    res.status(200).json({
-      success: true,
-      booking,
-    });
+    res.status(200).json({ success: true, booking });
   } catch (error) {
     next(error);
   }
 };
 
-// ── PATCH /api/bookings/:id/cancel ── Cancel booking
+// ── PATCH /api/bookings/:id/cancel ── client cancels
 const cancelBooking = async (req, res, next) => {
   try {
     const booking = await Booking.findById(req.params.id);
     if (!booking) return next(new AppError('Booking not found', 404));
-
-    // Only client can cancel their own booking
     if (booking.clientId.toString() !== req.user.id) {
       return next(new AppError('Not authorized to cancel this booking', 403));
     }
+    if (booking.status === 'CANCELLED') return next(new AppError('Booking is already cancelled', 400));
+    if (booking.status === 'COMPLETED') return next(new AppError('Cannot cancel a completed booking', 400));
 
-    if (booking.status === 'CANCELLED') {
-      return next(new AppError('Booking is already cancelled', 400));
-    }
-
-    if (booking.status === 'COMPLETED') {
-      return next(new AppError('Cannot cancel a completed booking', 400));
-    }
-
-    // Free the slot
-    const slot = await TimeSlot.findById(booking.slotId);
-    if (slot && slot.bookedSpots > 0) {
-      slot.bookedSpots -= 1;
-      await slot.save();
-    }
+    await TimeSlot.updateOne(
+      { _id: booking.slotId, bookedSpots: { $gt: 0 } },
+      { $inc: { bookedSpots: -1 } }
+    );
 
     booking.status = 'CANCELLED';
     booking.cancelledAt = new Date();
-    booking.cancelReason = req.body.reason || 'Cancelled by client';
+    booking.cancelReason = String(req.body?.reason || 'Cancelled by client').slice(0, 500);
     await booking.save();
 
-    // Update payment status if paid
-    await Payment.findOneAndUpdate(
-      { bookingId: booking._id },
-      { status: 'REFUNDED' }
-    );
+    await Payment.findOneAndUpdate({ bookingId: booking._id }, { status: 'REFUNDED' });
 
-    res.status(200).json({
-      success: true,
-      message: 'Booking cancelled successfully',
-      booking,
-    });
+    res.status(200).json({ success: true, message: 'Booking cancelled successfully', booking });
   } catch (error) {
     next(error);
   }
 };
 
-// ── PATCH /api/bookings/:id/confirm ── Confirm booking (gym owner)
+// ── PATCH /api/bookings/:id/confirm ── gym owner
 const confirmBooking = async (req, res, next) => {
   try {
     const booking = await Booking.findById(req.params.id);
     if (!booking) return next(new AppError('Booking not found', 404));
 
-    const gym = await Gym.findOne({ gymOwnerId: req.user.id });
+    const gym = await Gym.findOne({ gymOwnerId: req.user.id }).select('_id');
     if (!gym || gym._id.toString() !== booking.gymId.toString()) {
       return next(new AppError('Not authorized to confirm this booking', 403));
     }
-
     booking.status = 'CONFIRMED';
     await booking.save();
 
-    res.status(200).json({
-      success: true,
-      message: 'Booking confirmed successfully',
-      booking,
-    });
+    res.status(200).json({ success: true, message: 'Booking confirmed successfully', booking });
   } catch (error) {
     next(error);
   }
 };
 
-// ── PATCH /api/bookings/:id/complete ── Complete booking (gym owner)
+// ── PATCH /api/bookings/:id/complete ── gym owner
 const completeBooking = async (req, res, next) => {
   try {
     const booking = await Booking.findById(req.params.id);
     if (!booking) return next(new AppError('Booking not found', 404));
 
-    const gym = await Gym.findOne({ gymOwnerId: req.user.id });
+    const gym = await Gym.findOne({ gymOwnerId: req.user.id }).select('_id');
     if (!gym || gym._id.toString() !== booking.gymId.toString()) {
       return next(new AppError('Not authorized to complete this booking', 403));
     }
-
     booking.status = 'COMPLETED';
     await booking.save();
 
-    res.status(200).json({
-      success: true,
-      message: 'Booking completed successfully',
-      booking,
-    });
+    res.status(200).json({ success: true, message: 'Booking completed successfully', booking });
   } catch (error) {
     next(error);
   }
 };
 
-// ── PATCH /api/bookings/:id/cancel-by-owner ── Cancel booking (gym owner)
+// ── PATCH /api/bookings/:id/cancel-by-owner ── gym owner
 const cancelBookingByOwner = async (req, res, next) => {
   try {
     const booking = await Booking.findById(req.params.id);
     if (!booking) return next(new AppError('Booking not found', 404));
 
-    const gym = await Gym.findOne({ gymOwnerId: req.user.id });
+    const gym = await Gym.findOne({ gymOwnerId: req.user.id }).select('_id');
     if (!gym || gym._id.toString() !== booking.gymId.toString()) {
       return next(new AppError('Not authorized to cancel this booking', 403));
     }
+    if (booking.status === 'CANCELLED') return next(new AppError('Booking is already cancelled', 400));
+    if (booking.status === 'COMPLETED') return next(new AppError('Cannot cancel a completed booking', 400));
 
-    if (booking.status === 'CANCELLED') {
-      return next(new AppError('Booking is already cancelled', 400));
-    }
-
-    if (booking.status === 'COMPLETED') {
-      return next(new AppError('Cannot cancel a completed booking', 400));
-    }
-
-    // Free the slot
-    const slot = await TimeSlot.findById(booking.slotId);
-    if (slot && slot.bookedSpots > 0) {
-      slot.bookedSpots -= 1;
-      await slot.save();
-    }
+    await TimeSlot.updateOne(
+      { _id: booking.slotId, bookedSpots: { $gt: 0 } },
+      { $inc: { bookedSpots: -1 } }
+    );
 
     booking.status = 'CANCELLED';
     booking.cancelledAt = new Date();
-    booking.cancelReason = req.body.reason || 'Cancelled by gym owner';
+    booking.cancelReason = String(req.body?.reason || 'Cancelled by gym owner').slice(0, 500);
     await booking.save();
 
-    // Update payment status to refunded
-    await Payment.findOneAndUpdate(
-      { bookingId: booking._id },
-      { status: 'REFUNDED' }
-    );
+    await Payment.findOneAndUpdate({ bookingId: booking._id }, { status: 'REFUNDED' });
 
-    res.status(200).json({
-      success: true,
-      message: 'Booking cancelled successfully',
-      booking,
-    });
+    res.status(200).json({ success: true, message: 'Booking cancelled successfully', booking });
   } catch (error) {
     next(error);
   }
 };
 
-// ── GET /api/bookings/payment-history ── Get client payment history
+// ── GET /api/bookings/payment-history ──
 const getPaymentHistory = async (req, res, next) => {
   try {
     const payments = await Payment.find({ clientId: req.user.id })
       .populate('bookingId')
       .populate('gymId', 'name address')
       .sort({ createdAt: -1 });
-
-    res.status(200).json({
-      success: true,
-      count: payments.length,
-      payments,
-    });
+    res.status(200).json({ success: true, count: payments.length, payments });
   } catch (error) {
     next(error);
   }
 };
 
-// ── GET /api/bookings/gym-payment-history ── Get gym owner payment history
+// ── GET /api/bookings/gym-payment-history ──
 const getGymPaymentHistory = async (req, res, next) => {
   try {
-    const gym = await Gym.findOne({ gymOwnerId: req.user.id });
+    const gym = await Gym.findOne({ gymOwnerId: req.user.id }).select('_id');
     if (!gym) return next(new AppError('No gym found for this owner', 404));
 
     const payments = await Payment.find({ gymId: gym._id })
       .populate('bookingId')
       .populate('clientId', 'firstName lastName email')
       .sort({ createdAt: -1 });
-
-    res.status(200).json({
-      success: true,
-      count: payments.length,
-      payments,
-    });
+    res.status(200).json({ success: true, count: payments.length, payments });
   } catch (error) {
     next(error);
   }
 };
 
-// ── POST /api/bookings/recurring ── Create recurring booking
+// ── POST /api/bookings/recurring ──
 const createRecurringBooking = async (req, res, next) => {
   try {
-    const { gymId, serviceId, slotId, duration } = req.body; // duration: '1m', '2m', '3m'
-
-    // Validate duration
+    const { gymId, serviceId, slotId, duration } = req.body || {};
     const validDurations = { '1m': 1, '2m': 2, '3m': 3 };
-    if (!validDurations[duration]) {
-      return next(new AppError('Invalid duration. Use 1m, 2m, or 3m', 400));
+    if (!validDurations[duration]) return next(new AppError('Invalid duration. Use 1m, 2m, or 3m', 400));
+    if (!mongoose.isValidObjectId(gymId) || !mongoose.isValidObjectId(serviceId) || !mongoose.isValidObjectId(slotId)) {
+      return next(new AppError('Invalid id', 400));
     }
 
-    // Check gym and service
-    const gym = await Gym.findById(gymId);
-    if (!gym) return next(new AppError('Gym not found', 404));
+    const gym = await Gym.findById(gymId).select('_id isActive');
+    if (!gym || !gym.isActive) return next(new AppError('Gym not found', 404));
 
-    const service = await Service.findById(serviceId);
-    if (!service) return next(new AppError('Service not found', 404));
+    const service = await Service.findById(serviceId).select('_id price gymId');
+    if (!service || String(service.gymId) !== String(gymId)) {
+      return next(new AppError('Service not found', 404));
+    }
 
-    // Get the original slot
     const originalSlot = await TimeSlot.findById(slotId);
     if (!originalSlot) return next(new AppError('Time slot not found', 404));
 
-    // Calculate date range
     const startDate = new Date(originalSlot.date);
     const endDate = new Date(startDate);
     endDate.setMonth(endDate.getMonth() + validDurations[duration]);
-
-    // Find all matching slots (same day of week, same time, same service)
     const dayOfWeek = startDate.getDay();
-    
-    // Get all slots for this service in the date range
+
     const allSlots = await TimeSlot.find({
       serviceId,
       date: { $gte: startDate, $lte: endDate },
@@ -365,64 +344,66 @@ const createRecurringBooking = async (req, res, next) => {
       endTime: originalSlot.endTime,
       status: 'ACTIVE',
     });
-
-    // Filter to same day of week
-    const matchingSlots = allSlots.filter(slot => {
-      const slotDate = new Date(slot.date);
-      return slotDate.getDay() === dayOfWeek;
-    });
-
+    const matchingSlots = allSlots.filter((s) => new Date(s.date).getDay() === dayOfWeek);
     if (matchingSlots.length === 0) {
       return next(new AppError('No matching slots available for the selected duration', 400));
     }
 
-    // Check which slots user already booked
     const existingBookings = await Booking.find({
       clientId: req.user.id,
-      slotId: { $in: matchingSlots.map(s => s._id) },
+      slotId: { $in: matchingSlots.map((s) => s._id) },
       status: { $nin: ['CANCELLED'] },
-    });
-    const bookedSlotIds = existingBookings.map(b => b.slotId.toString());
+    }).select('slotId');
+    const bookedSlotIds = new Set(existingBookings.map((b) => b.slotId.toString()));
+    const candidateSlots = matchingSlots.filter((s) => !bookedSlotIds.has(s._id.toString()));
 
-    // Filter out slots that are full or already booked
-    const availableSlots = matchingSlots.filter(slot => 
-      slot.bookedSpots < slot.availableSpots && 
-      !bookedSlotIds.includes(slot._id.toString())
-    );
-
-    if (availableSlots.length === 0) {
+    if (candidateSlots.length === 0) {
       return next(new AppError('All matching slots are already booked or full', 400));
     }
 
-    // Create bookings for all available slots
+    const recurringGroupId = `${req.user.id}-${serviceId}-${Date.now()}`;
     const bookings = [];
     const payments = [];
     let totalPrice = 0;
 
-    for (const slot of availableSlots) {
-      const booking = await Booking.create({
-        clientId: req.user.id,
-        gymId,
-        serviceId,
-        slotId: slot._id,
-        totalPrice: service.price,
-        isRecurring: true,
-        recurringGroupId: `${req.user.id}-${serviceId}-${Date.now()}`,
-      });
+    for (const slot of candidateSlots) {
+      const reserved = await TimeSlot.findOneAndUpdate(
+        {
+          _id: slot._id,
+          status: 'ACTIVE',
+          $expr: { $lt: ['$bookedSpots', '$availableSpots'] },
+        },
+        { $inc: { bookedSpots: 1 } },
+        { new: true }
+      );
+      if (!reserved) continue;
+      try {
+        const booking = await Booking.create({
+          clientId: req.user.id,
+          gymId,
+          serviceId,
+          slotId: slot._id,
+          totalPrice: service.price,
+          isRecurring: true,
+          recurringGroupId,
+        });
+        const payment = await Payment.create({
+          bookingId: booking._id,
+          clientId: req.user.id,
+          gymId,
+          amount: service.price,
+        });
+        bookings.push(booking);
+        payments.push(payment);
+        totalPrice += service.price;
+      } catch (err) {
+        await TimeSlot.updateOne({ _id: slot._id }, { $inc: { bookedSpots: -1 } }).catch(() => {});
+        logger.warn({ err: err.message }, 'Failed to create one recurring booking');
+      }
+    }
 
-      slot.bookedSpots += 1;
-      await slot.save();
-
-      const payment = await Payment.create({
-        bookingId: booking._id,
-        clientId: req.user.id,
-        gymId,
-        amount: service.price,
-      });
-
-      bookings.push(booking);
-      payments.push(payment);
-      totalPrice += service.price;
+    if (bookings.length === 0) {
+      return next(new AppError('All matching slots became unavailable', 409));
     }
 
     res.status(201).json({

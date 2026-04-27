@@ -30,7 +30,10 @@ export function RoleSelection() {
     setLoading(true);
     try {
       const role = selected === "client" ? "CLIENT" : "GYM_OWNER";
-      await authAPI.selectRole(email, role);
+      // The backend resolves the user from the JWT — no email is sent.
+      const res = await authAPI.selectRole(role);
+      if (res?.token) localStorage.setItem("flexmatch_token", res.token);
+      if (res?.user) localStorage.setItem("flexmatch_user", JSON.stringify(res.user));
       navigate("/setup-profile", { state: { email, role } });
     } catch (err) {
       setError(err?.message || err?.error || "Failed to set role. Please try again.");

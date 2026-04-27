@@ -35,6 +35,7 @@ const bookingSchema = new mongoose.Schema(
     totalPrice: {
       type: Number,
       required: true,
+      min: 0,
     },
     isRecurring: {
       type: Boolean,
@@ -45,9 +46,13 @@ const bookingSchema = new mongoose.Schema(
       default: null,
     },
     cancelledAt: { type: Date },
-    cancelReason: { type: String },
+    cancelReason: { type: String, maxlength: 500 },
   },
   { timestamps: true }
 );
+
+bookingSchema.index({ clientId: 1, status: 1 });
+bookingSchema.index({ gymId: 1, status: 1 });
+bookingSchema.index({ slotId: 1 });
 
 module.exports = mongoose.model('Booking', bookingSchema);

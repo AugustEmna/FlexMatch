@@ -560,26 +560,28 @@ export function Login() {
           </p>
         </div>
 
-        {/* Demo accounts */}
-        <div className="login-demo">
-          <p>Demo accounts:</p>
-          <div className="login-demo-grid">
-            {[
-              { label: "Client", email: "test3@gmail.com", password: "password123" },
-              { label: "Gym Owner", email: "gymowner1@flexmatch.tn", password: "password123" },
-              { label: "Admin", email: "admin@flexmatch.tn", password: "password123" },
-            ].map(p => (
-              <button
-                key={p.label}
-                onClick={() => { setEmail(p.email); setPassword(p.password); }}
-                disabled={loading}
-                className="login-demo-btn"
-              >
-                {p.label}
-              </button>
-            ))}
+        {/* Demo accounts — visible only in local development builds. */}
+        {import.meta.env.DEV && (
+          <div className="login-demo">
+            <p>Demo accounts (dev only):</p>
+            <div className="login-demo-grid">
+              {[
+                { label: "Client", email: "test3@gmail.com", password: "password123" },
+                { label: "Gym Owner", email: "gymowner1@flexmatch.tn", password: "password123" },
+                { label: "Admin", email: "admin@flexmatch.tn", password: "password123" },
+              ].map(p => (
+                <button
+                  key={p.label}
+                  onClick={() => { setEmail(p.email); setPassword(p.password); }}
+                  disabled={loading}
+                  className="login-demo-btn"
+                >
+                  {p.label}
+                </button>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

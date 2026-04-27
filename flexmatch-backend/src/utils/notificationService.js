@@ -1,8 +1,15 @@
 const Notification = require('../models/Notification');
+const logger = require('./logger');
 
 const createNotification = async ({ recipientId, senderId = null, type, title, message, data = {} }) => {
+  if (!recipientId) {
+    throw new Error('createNotification: recipientId is required');
+  }
+  if (!type || !title || !message) {
+    throw new Error('createNotification: type, title, and message are required');
+  }
   try {
-    const notification = await Notification.create({
+    return await Notification.create({
       recipientId,
       senderId,
       type,
@@ -10,9 +17,9 @@ const createNotification = async ({ recipientId, senderId = null, type, title, m
       message,
       data,
     });
-    return notification;
   } catch (error) {
-    console.error('Failed to create notification:', error.message);
+    logger.error({ err: error.message, type }, 'Failed to create notification');
+    throw error;
   }
 };
 

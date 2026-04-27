@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { protect, restrictTo } = require('../middleware/auth');
 const {
   chat,
   getPeakHours,
@@ -9,14 +10,15 @@ const {
   getPopularClasses,
 } = require('../controllers/aiController');
 
-// Public routes (anyone can access)
-router.get('/peak-hours/:gymId', getPeakHours);
-router.get('/revenue/:gymId', getRevenueForecast);
-router.get('/capacity/:gymId', getCapacity);
-router.get('/popular/:gymId', getPopularClasses);
-router.get('/recommendations/:clientId', getRecommendations);
+// Every AI route requires authentication. The Node API enforces this; the
+// FastAPI service additionally requires the internal shared secret header.
+router.use(protect);
 
-// Public routes (chat doesn't require auth, client_id is optional)
 router.post('/chat', chat);
+router.get('/peak-hours/:gymId', restrictTo('GYM_OWNER', 'ADMIN'), getPeakHours);
+router.get('/revenue/:gymId', restrictTo('GYM_OWNER', 'ADMIN'), getRevenueForecast);
+router.get('/capacity/:gymId', restrictTo('GYM_OWNER', 'ADMIN'), getCapacity);
+router.get('/popular/:gymId', restrictTo('GYM_OWNER', 'ADMIN'), getPopularClasses);
+router.get('/recommendations/:clientId', getRecommendations);
 
 module.exports = router;

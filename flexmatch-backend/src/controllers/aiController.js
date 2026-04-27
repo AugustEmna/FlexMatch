@@ -1,162 +1,115 @@
 const axios = require('axios');
+const mongoose = require('mongoose');
 const { AppError } = require('../middleware/errorHandler');
+const { getAIHeaders } = require('../middleware/aiInternalAuth');
+const logger = require('../utils/logger');
 
 const AI_API_URL = process.env.AI_API_URL || 'http://localhost:8000';
 
-/**
- * Helper function to call Python FastAPI
- */
 const callAIAPI = async (endpoint, params = {}) => {
   try {
-    const url = `${AI_API_URL}${endpoint}`;
-    const response = await axios.get(url, { params, timeout: 15000 });
+    const response = await axios.get(`${AI_API_URL}${endpoint}`, {
+      params,
+      timeout: 15000,
+      headers: getAIHeaders(),
+    });
     return response.data;
   } catch (error) {
-    // If 404 from AI (not enough data), return gracefully instead of crashing
     if (error.response?.status === 404 || error.response?.status === 422) {
       return { error: error.response?.data?.detail || 'No data found' };
     }
     throw new AppError(
       error.response?.data?.detail || 'AI service error',
-      error.response?.status || 500
+      error.response?.status || 502
     );
   }
 };
 
-/**
- * POST /api/ai/chat
- * Chat with FlexMatch AI assistant
- */
+// POST /api/ai/chat
 const chat = async (req, res, next) => {
   try {
     const body = req.body || {};
-    const message = body.message || '';
-    const client_id = body.client_id || req.user?.id;
+    const message = typeof body.message === 'string' ? body.message.trim() : '';
+    if (!message) return next(new AppError('Message is required', 400));
+    if (message.length > 4000) return next(new AppError('Message too long', 413));
 
-    if (!message || typeof message !== 'string' || !message.trim()) {
-      return next(new AppError('Message is required and must be a non-empty string', 400));
-    }
-
-    const payload = {
-      message: message.trim(),
-      client_id: client_id || undefined,
-    };
-
-    console.log('🤖 Calling FastAPI chat endpoint:', `${AI_API_URL}/ai/chat`);
-    console.log('📤 Request payload:', JSON.stringify(payload));
+    // The client_id is ALWAYS the authenticated user — never trust the body.
+    const payload = { message, client_id: req.user.id };
 
     const response = await axios.post(`${AI_API_URL}/ai/chat`, payload, {
       timeout: 30000,
+      headers: getAIHeaders(),
     });
 
-    console.log('✅ FastAPI response received:', response.status);
-    console.log('📥 Response data:', JSON.stringify(response.data));
-
-    res.status(200).json({
-      success: true,
-      data: response.data,
-    });
+    res.status(200).json({ success: true, data: response.data });
   } catch (error) {
-    console.error('❌ Chat API Error Details:');
-    console.error('   Status:', error.response?.status);
-    console.error('   Status Text:', error.response?.statusText);
-    console.error('   Data:', JSON.stringify(error.response?.data || error.message));
-    console.error('   Full URL:', `${AI_API_URL}/ai/chat`);
-
-    if (error.message === 'timeout of 30000ms exceeded') {
-      return next(new AppError('AI service timeout - request took too long', 504));
+    if (error.code === 'ECONNABORTED') {
+      return next(new AppError('AI service timeout', 504));
     }
-
-    next(error.response?.data || error);
+    logger.warn({ err: error.message }, 'AI chat error');
+    next(new AppError('AI service unavailable', 502));
   }
 };
 
-/**
- * GET /api/ai/peak-hours/:gymId
- * Get peak and off-peak hours for a gym
- */
-const getPeakHours = async (req, res, next) => {
-  try {
-    const { gymId } = req.params;
-    const data = await callAIAPI(`/ai/peak-hours/${gymId}`);
-    res.status(200).json({ success: true, data });
-  } catch (error) {
-    res.status(200).json({ success: true, data: { error: 'No data available' } });
+const requireValidId = (id, label, next) => {
+  if (!mongoose.isValidObjectId(id)) {
+    next(new AppError(`Invalid ${label}`, 400));
+    return false;
   }
+  return true;
 };
 
-/**
- * GET /api/ai/revenue/:gymId
- * Get revenue forecast for a gym
- */
-const getRevenueForecast = async (req, res, next) => {
-  try {
-    const { gymId } = req.params;
-    const { periods = 30 } = req.query;
-    const data = await callAIAPI(`/ai/revenue-forecast/${gymId}`, { periods });
-    res.status(200).json({ success: true, data });
-  } catch (error) {
-    res.status(200).json({ success: true, data: { error: 'No data available' } });
+const getPeakHours = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.gymId)) {
+    return res.status(400).json({ success: false, message: 'Invalid gym id' });
   }
+  const data = await callAIAPI(`/ai/peak-hours/${req.params.gymId}`).catch(() => ({ error: 'No data available' }));
+  res.status(200).json({ success: true, data });
 };
-/**
- * GET /api/ai/recommendations/:clientId
- * Get personalized gym recommendations for a client
- */
+
+const getRevenueForecast = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.gymId)) {
+    return res.status(400).json({ success: false, message: 'Invalid gym id' });
+  }
+  const periods = Math.min(Math.max(parseInt(req.query.periods, 10) || 30, 1), 365);
+  const data = await callAIAPI(`/ai/revenue-forecast/${req.params.gymId}`, { periods })
+    .catch(() => ({ error: 'No data available' }));
+  res.status(200).json({ success: true, data });
+};
+
 const getRecommendations = async (req, res, next) => {
   try {
     const clientId = req.params.clientId || req.user?.id;
-
-    if (!clientId) {
-      return next(new AppError('Client ID is required', 400));
+    if (!clientId || !mongoose.isValidObjectId(clientId)) {
+      return next(new AppError('Valid client id is required', 400));
     }
-
-    const { top_n = 5 } = req.query;
-
+    // Clients may only fetch their own recommendations.
+    if (req.user.role === 'CLIENT' && clientId !== req.user.id) {
+      return next(new AppError('Not authorized', 403));
+    }
+    const top_n = Math.min(Math.max(parseInt(req.query.top_n, 10) || 5, 1), 50);
     const data = await callAIAPI(`/ai/recommendations/${clientId}`, { top_n });
-
-    res.status(200).json({
-      success: true,
-      data,
-    });
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }
 };
 
-/**
- * GET /api/ai/capacity/:gymId
- * Get current and predicted gym capacity/occupancy
- */
 const getCapacity = async (req, res, next) => {
   try {
-    const { gymId } = req.params;
-
-    const data = await callAIAPI(`/ai/capacity/${gymId}`);
-
-    res.status(200).json({
-      success: true,
-      data,
-    });
+    if (!requireValidId(req.params.gymId, 'gym id', next)) return;
+    const data = await callAIAPI(`/ai/capacity/${req.params.gymId}`);
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }
 };
 
-/**
- * GET /api/ai/popular/:gymId
- * Get most popular classes for a gym
- */
 const getPopularClasses = async (req, res, next) => {
   try {
-    const { gymId } = req.params;
-
-    const data = await callAIAPI(`/ai/popular-classes/${gymId}`);
-
-    res.status(200).json({
-      success: true,
-      data,
-    });
+    if (!requireValidId(req.params.gymId, 'gym id', next)) return;
+    const data = await callAIAPI(`/ai/popular-classes/${req.params.gymId}`);
+    res.status(200).json({ success: true, data });
   } catch (error) {
     next(error);
   }

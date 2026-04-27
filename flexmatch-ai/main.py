@@ -1,10 +1,13 @@
-from fastapi import FastAPI, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
-from bson import ObjectId
 import os
-from dotenv import load_dotenv
+import logging
 from typing import Optional
+
+from fastapi import FastAPI, HTTPException, Request, Depends
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
+from bson import ObjectId
+from dotenv import load_dotenv
+
 # Import AI models
 from models.peak_hours import get_peak_hours
 from models.revenue_forecast import forecast_revenue
@@ -15,161 +18,163 @@ from models.chat_assistant import chat_with_assistant
 
 load_dotenv()
 
+logger = logging.getLogger("flexmatch.ai")
+logging.basicConfig(level=os.getenv("LOG_LEVEL", "INFO"))
+
+INTERNAL_SECRET = os.getenv("AI_INTERNAL_SECRET", "")
+
 app = FastAPI(
     title="FlexMatch AI API",
     description="AI-powered analytics and predictions for FlexMatch gym management",
-    version="1.0.0"
+    version="1.0.0",
 )
 
-# Add CORS middleware
+# --- CORS lockdown -----------------------------------------------------------
+# This service is private; only the Node backend should call it. The
+# AI_ALLOWED_ORIGINS env var lets you list explicit allowed origins
+# (comma-separated) if a browser ever needs to reach it directly.
+allowed_origins = [o.strip() for o in os.getenv("AI_ALLOWED_ORIGINS", "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5173", "http://localhost:5000"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=allowed_origins or [],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type", "x-internal-secret"],
 )
 
-# Request/Response models
+# --- Internal-secret middleware ---------------------------------------------
+PUBLIC_PATHS = {"/", "/health", "/docs", "/openapi.json", "/redoc"}
+
+
+@app.middleware("http")
+async def require_internal_secret(request: Request, call_next):
+    """All /ai/* routes require the shared internal secret header."""
+    path = request.url.path
+    if path in PUBLIC_PATHS or not path.startswith("/ai"):
+        return await call_next(request)
+    if not INTERNAL_SECRET:
+        # Fail closed if the secret isn't configured.
+        return _json(503, {"detail": "AI service is not configured"})
+    provided = request.headers.get("x-internal-secret", "")
+    if provided != INTERNAL_SECRET:
+        return _json(401, {"detail": "Unauthorized"})
+    return await call_next(request)
+
+
+def _json(status: int, payload: dict):
+    from fastapi.responses import JSONResponse
+    return JSONResponse(status_code=status, content=payload)
+
+
+# --- Models ------------------------------------------------------------------
 class ChatRequest(BaseModel):
-    message: str
-    client_id: str = None
+    message: str = Field(..., min_length=1, max_length=4000)
+    client_id: Optional[str] = None
+
 
 class ChatResponse(BaseModel):
     response: str
     action: Optional[dict] = None
 
-# Routes
 
+# --- Routes ------------------------------------------------------------------
 @app.get("/")
 async def root():
-    """API health check"""
-    return {
-        "message": "FlexMatch AI API is running",
-        "version": "1.0.0",
-        "endpoints": [
-            "GET /ai/peak-hours/{gym_id}",
-            "GET /ai/revenue-forecast/{gym_id}?periods=30",
-            "GET /ai/recommendations/{client_id}?top_n=5",
-            "GET /ai/capacity/{gym_id}",
-            "GET /ai/popular-classes/{gym_id}",
-            "POST /ai/chat",
-        ]
-    }
+    return {"message": "FlexMatch AI API is running", "version": "1.0.0"}
 
-@app.get("/ai/peak-hours/{gym_id}")
-async def get_gym_peak_hours(gym_id: str):
-    """Get peak and off-peak hours for a gym"""
-    try:
-        # Validate ObjectId format
-        if not ObjectId.is_valid(gym_id):
-            raise HTTPException(status_code=400, detail="Invalid gym ID format")
-
-        gym_oid = ObjectId(gym_id)
-        result = get_peak_hours(gym_oid)
-
-        if "error" in result:
-            raise HTTPException(status_code=404, detail=result["error"])
-
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/ai/revenue-forecast/{gym_id}")
-async def get_revenue_forecast(gym_id: str, periods: int = 30):
-    """Get revenue forecast for next N days"""
-    try:
-        if not ObjectId.is_valid(gym_id):
-            raise HTTPException(status_code=400, detail="Invalid gym ID format")
-
-        gym_oid = ObjectId(gym_id)
-        result = forecast_revenue(gym_oid, periods)
-
-        if "error" in result:
-            raise HTTPException(status_code=404, detail=result["error"])
-
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/ai/recommendations/{client_id}")
-async def get_gym_recommendations(client_id: str, top_n: int = 5):
-    """Get personalized gym recommendations for a client"""
-    try:
-        if not ObjectId.is_valid(client_id):
-            raise HTTPException(status_code=400, detail="Invalid client ID format")
-
-        client_oid = ObjectId(client_id)
-        result = recommend_gyms(client_oid, top_n)
-
-        if "error" in result:
-            raise HTTPException(status_code=404, detail=result["error"])
-
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/ai/capacity/{gym_id}")
-async def get_gym_capacity(gym_id: str):
-    """Get current and predicted gym capacity/occupancy"""
-    try:
-        if not ObjectId.is_valid(gym_id):
-            raise HTTPException(status_code=400, detail="Invalid gym ID format")
-
-        gym_oid = ObjectId(gym_id)
-        result = estimate_capacity(gym_oid)
-
-        if "error" in result:
-            raise HTTPException(status_code=404, detail=result["error"])
-
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.get("/ai/popular-classes/{gym_id}")
-async def get_gym_popular_classes(gym_id: str):
-    """Get most popular classes for a gym"""
-    try:
-        if not ObjectId.is_valid(gym_id):
-            raise HTTPException(status_code=400, detail="Invalid gym ID format")
-
-        gym_oid = ObjectId(gym_id)
-        result = get_popular_classes(gym_oid)
-
-        if "error" in result:
-            raise HTTPException(status_code=404, detail=result["error"])
-
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
-
-@app.post("/ai/chat", response_model=ChatResponse)
-async def chat(request: ChatRequest):
-    """Chat with FlexMatch AI assistant"""
-    try:
-        if not request.message or not request.message.strip():
-            raise HTTPException(status_code=400, detail="Message cannot be empty")
-
-        print(f"🤖 Chat request received: message='{request.message}', client_id={request.client_id}")
-
-        result = chat_with_assistant(request.message, request.client_id)
-
-        print(f"✅ Chat result: {result}")
-
-        return ChatResponse(**result)
-    except HTTPException:
-        raise
-    except Exception as e:
-        print(f"❌ Chat error: {type(e).__name__}: {str(e)}")
-        import traceback
-        traceback.print_exc()
-        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/health")
 async def health_check():
-    """Health check endpoint"""
     return {"status": "ok"}
+
+
+def _validate_oid(value: str, label: str) -> ObjectId:
+    if not ObjectId.is_valid(value):
+        raise HTTPException(status_code=400, detail=f"Invalid {label} format")
+    return ObjectId(value)
+
+
+@app.get("/ai/peak-hours/{gym_id}")
+async def get_gym_peak_hours(gym_id: str):
+    gym_oid = _validate_oid(gym_id, "gym ID")
+    try:
+        result = get_peak_hours(gym_oid)
+    except Exception as exc:
+        logger.exception("peak_hours failed")
+        raise HTTPException(status_code=500, detail="AI computation failed") from exc
+    if "error" in result:
+        raise HTTPException(status_code=404, detail=result["error"])
+    return result
+
+
+@app.get("/ai/revenue-forecast/{gym_id}")
+async def get_revenue_forecast(gym_id: str, periods: int = 30):
+    gym_oid = _validate_oid(gym_id, "gym ID")
+    periods = max(1, min(periods, 365))
+    try:
+        result = forecast_revenue(gym_oid, periods)
+    except Exception as exc:
+        logger.exception("revenue_forecast failed")
+        raise HTTPException(status_code=500, detail="AI computation failed") from exc
+    if "error" in result:
+        raise HTTPException(status_code=404, detail=result["error"])
+    return result
+
+
+@app.get("/ai/recommendations/{client_id}")
+async def get_gym_recommendations(client_id: str, top_n: int = 5):
+    client_oid = _validate_oid(client_id, "client ID")
+    top_n = max(1, min(top_n, 50))
+    try:
+        result = recommend_gyms(client_oid, top_n)
+    except Exception as exc:
+        logger.exception("recommendations failed")
+        raise HTTPException(status_code=500, detail="AI computation failed") from exc
+    if "error" in result:
+        raise HTTPException(status_code=404, detail=result["error"])
+    return result
+
+
+@app.get("/ai/capacity/{gym_id}")
+async def get_gym_capacity(gym_id: str):
+    gym_oid = _validate_oid(gym_id, "gym ID")
+    try:
+        result = estimate_capacity(gym_oid)
+    except Exception as exc:
+        logger.exception("capacity failed")
+        raise HTTPException(status_code=500, detail="AI computation failed") from exc
+    if "error" in result:
+        raise HTTPException(status_code=404, detail=result["error"])
+    return result
+
+
+@app.get("/ai/popular-classes/{gym_id}")
+async def get_gym_popular_classes(gym_id: str):
+    gym_oid = _validate_oid(gym_id, "gym ID")
+    try:
+        result = get_popular_classes(gym_oid)
+    except Exception as exc:
+        logger.exception("popular_classes failed")
+        raise HTTPException(status_code=500, detail="AI computation failed") from exc
+    if "error" in result:
+        raise HTTPException(status_code=404, detail=result["error"])
+    return result
+
+
+@app.post("/ai/chat", response_model=ChatResponse)
+async def chat(request: ChatRequest):
+    msg = (request.message or "").strip()
+    if not msg:
+        raise HTTPException(status_code=400, detail="Message cannot be empty")
+    try:
+        result = chat_with_assistant(msg, request.client_id)
+    except Exception as exc:
+        logger.exception("chat handler failed")
+        raise HTTPException(status_code=500, detail="Chat is temporarily unavailable") from exc
+    return ChatResponse(**result)
+
 
 if __name__ == "__main__":
     import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=8001)
+    port = int(os.getenv("AI_PORT", "8000"))
+    uvicorn.run("main:app", host="0.0.0.0", port=port, log_level="info")

@@ -21,6 +21,13 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
 });
 
+// Escape any user/data-derived value before injecting it into divIcon HTML.
+const escapeHtml = (v) =>
+  String(v ?? "").replace(/[&<>"'`/]/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;",
+    "'": "&#39;", "`": "&#96;", "/": "&#47;",
+  }[c]));
+
 // Custom gym marker icon
 const createGymIcon = (isHovered = false, isActive = false) => {
   const size = isHovered || isActive ? 40 : 32;
@@ -54,6 +61,9 @@ const createPriceIcon = (price, isHovered = false) => {
   const shadow = isHovered
     ? "0 4px 16px rgba(227,0,15,0.4)"
     : "0 2px 8px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.1)";
+  // `price` is API-derived — coerce to a number, then HTML-escape the label.
+  const numeric = Number(price);
+  const label = Number.isFinite(numeric) ? `${numeric} DT` : "N/A";
   return L.divIcon({
     className: "price-marker",
     html: `<div style="
@@ -70,7 +80,7 @@ const createPriceIcon = (price, isHovered = false) => {
       transition:all 0.15s ease;
       transform:${isHovered ? "scale(1.12)" : "scale(1)"};
       cursor:pointer;
-    ">${price ? price + " DT" : "N/A"}</div>`,
+    ">${escapeHtml(label)}</div>`,
     iconSize: null,
     iconAnchor: [30, 15],
   });

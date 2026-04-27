@@ -1,5 +1,5 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
 
 // https://vite.dev/config/
 export default defineConfig({
@@ -14,16 +14,11 @@ export default defineConfig({
       clientPort: 443,
     },
     proxy: {
+      // Browser → /api → Node backend → (internally) FastAPI
       '/api': {
         target: 'http://localhost:3001',
         changeOrigin: true,
         secure: false,
-      },
-      '/assist': {
-        target: 'http://localhost:8000',
-        changeOrigin: true,
-        secure: false,
-        rewrite: (path) => path.replace(/^\/assist/, ''),
       },
     },
   },
@@ -32,4 +27,4 @@ export default defineConfig({
     port: 5000,
     allowedHosts: true,
   },
-})
+});

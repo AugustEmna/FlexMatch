@@ -11,15 +11,17 @@ const gymSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Gym name is required'],
       trim: true,
+      maxlength: 120,
     },
     description: {
       type: String,
       trim: true,
+      maxlength: 4000,
     },
     address: {
-      street: { type: String, trim: true },
-      city: { type: String, trim: true },
-      postalCode: { type: String, trim: true },
+      street: { type: String, trim: true, maxlength: 200 },
+      city: { type: String, trim: true, maxlength: 100 },
+      postalCode: { type: String, trim: true, maxlength: 20 },
     },
     location: {
       type: { type: String, enum: ['Point'], default: 'Point' },
@@ -28,10 +30,12 @@ const gymSchema = new mongoose.Schema(
     capacity: {
       type: Number,
       default: 0,
+      min: 0,
     },
     currentOccupancy: {
       type: Number,
       default: 0,
+      min: 0,
     },
     isAIEstimated: {
       type: Boolean,
@@ -53,5 +57,6 @@ const gymSchema = new mongoose.Schema(
 );
 
 gymSchema.index({ location: '2dsphere' });
+gymSchema.index({ name: 'text', 'address.city': 'text' });
 
 module.exports = mongoose.model('Gym', gymSchema);

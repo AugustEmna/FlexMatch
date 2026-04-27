@@ -33,15 +33,18 @@ export function AssistChat() {
     setLoading(true);
 
     try {
-      const user = JSON.parse(localStorage.getItem("flexmatch_user") || "{}");
-      const response = await assistAPI.chat(text, user._id || user.id || null);
-      const reply = response.response || response.message || "Sorry, I couldn't process that.";
+      // Identity is taken from the JWT on the server. Don't trust localStorage here.
+      const apiResponse = await assistAPI.chat(text);
+      // The Node backend wraps the AI response in `{ data: { response, action } }`.
+      const payload = apiResponse?.data ?? apiResponse ?? {};
+      const reply = payload.response || payload.message || "Sorry, I couldn't process that.";
       setMessages(prev => [...prev, { role: "assistant", content: reply }]);
-    } catch {
-      setMessages(prev => [...prev, {
-        role: "assistant",
-        content: "I'm having trouble connecting right now. Please check your connection and try again.",
-      }]);
+    } catch (err) {
+      const status = err?.response?.status ?? err?.status;
+      const message = status === 401
+        ? "Please sign in to chat with FlexMatch Assist."
+        : "I'm having trouble connecting right now. Please try again in a moment.";
+      setMessages(prev => [...prev, { role: "assistant", content: message }]);
     } finally {
       setLoading(false);
     }

@@ -1,17 +1,12 @@
 import axios from 'axios';
 
 const API_URL = '/api';
-const ASSIST_URL = '/assist';
 
 const api = axios.create({
   baseURL: API_URL,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,
-});
-
-const assistApi = axios.create({
-  baseURL: ASSIST_URL,
-  headers: { 'Content-Type': 'application/json' },
+  timeout: 15000,
 });
 
 // Attach JWT token to every request
@@ -24,36 +19,54 @@ api.interceptors.request.use(
   (error) => Promise.reject(error)
 );
 
-// Handle responses globally
+// One-shot retry helper for transient errors
+const isTransient = (error) => {
+  if (!error) return false;
+  if (error.code === 'ECONNABORTED') return true; // timeout
+  if (!error.response) return true;               // network error
+  return [502, 503, 504].includes(error.response.status);
+};
+
 api.interceptors.response.use(
   (response) => response.data,
-  (error) => {
+  async (error) => {
+    const config = error.config || {};
+    if (isTransient(error) && !config.__retried && config.method?.toLowerCase() === 'get') {
+      config.__retried = true;
+      await new Promise((r) => setTimeout(r, 500));
+      try { return await api.request(config); } catch (e) { /* fall through */ }
+    }
     if (error.response?.status === 401) {
       localStorage.removeItem('flexmatch_token');
       localStorage.removeItem('flexmatch_user');
-      window.location.href = '/login';
+      if (window.location.pathname !== '/login') {
+        window.location.href = '/login';
+      }
     }
     return Promise.reject(error.response?.data || error);
   }
 );
 
-assistApi.interceptors.response.use(
-  (response) => response.data,
-  (error) => Promise.reject(error.response?.data || error)
-);
-
 // ========== AUTH ==========
+// All auth-related calls. `login` accepts a single { email, password } object.
 export const authAPI = {
   register: (data) => api.post('/auth/register', data),
   verifyOTP: (email, otp) => api.post('/auth/verify-otp', { email, code: otp }),
   resendOTP: (email) => api.post('/auth/resend-otp', { email }),
-  selectRole: (email, role) => api.post('/auth/select-role', { email, role }),
+  selectRole: (role) => api.post('/auth/select-role', { role }),
   setupProfile: (data) => api.post('/auth/setup-profile', data),
   login: (data) => api.post('/auth/login', data),
   google: (idToken) => api.post('/auth/google', { idToken }),
   forgotPassword: (data) => api.post('/auth/forgot-password', data),
   resetPassword: (data) => api.post('/auth/reset-password', data),
-  updateProfile: (data) => api.put('/client/profile', data),
+  changePassword: (data) => api.post('/auth/change-password', data),
+  refresh: (refreshToken) => api.post('/auth/refresh', { refreshToken }),
+  updateProfile: (data) => {
+    const stored = JSON.parse(localStorage.getItem('flexmatch_user') || 'null');
+    const role = stored?.role;
+    if (role === 'GYM_OWNER') return api.put('/gyms/my-gym', data);
+    return api.put('/client/profile', data);
+  },
   logout: () => api.post('/auth/logout'),
 };
 
@@ -71,7 +84,6 @@ export const gymsAPI = {
   deleteService: (gymId, serviceId) => api.delete(`/gyms/${gymId}/services/${serviceId}`),
 
   addTimeSlot: (gymId, serviceId, data) => api.post(`/gyms/${gymId}/services/${serviceId}/timeslots`, data),
-  // ✅ FIXED — matches backend route
   getTimeSlots: (gymId, serviceId) => api.get(`/gyms/${gymId}/services/${serviceId}/timeslots`),
 };
 
@@ -113,21 +125,28 @@ export const adminAPI = {
   getGymOwners: () => api.get('/admin/gym-owners'),
   getGyms: () => api.get('/admin/gyms'),
   getRevenue: () => api.get('/admin/revenue'),
+  getNotifications: () => api.get('/admin/notifications'),
   deactivateUser: (id) => api.patch(`/admin/users/${id}/deactivate`),
   activateUser: (id) => api.patch(`/admin/users/${id}/activate`),
   deactivateGym: (id) => api.patch(`/admin/gyms/${id}/deactivate`),
   activateGym: (id) => api.patch(`/admin/gyms/${id}/activate`),
+  resetGymOwner: (id) => api.patch(`/admin/gym-owners/${id}/reset`),
   deleteUser: (id) => api.delete(`/admin/users/${id}`),
 };
 
-// ========== Assist service — goes directly to port 8000 ==========
+// ========== AI ==========
+// All AI traffic flows through the authenticated /api/ai backend route.
+// The Node API forwards the request to the FastAPI service with the
+// internal shared secret; the browser never talks to FastAPI directly.
 export const assistAPI = {
-  getPeakHours: (gymId) => assistApi.get(`/ai/peak-hours/${gymId}`),
-  getRevenueForecast: (gymId, periods = 30) => assistApi.get(`/ai/revenue-forecast/${gymId}`, { params: { periods } }),
-  getCapacity: (gymId) => assistApi.get(`/ai/capacity/${gymId}`),
-  getPopularClasses: (gymId) => assistApi.get(`/ai/popular-classes/${gymId}`),
-  getRecommendations: (clientId, topN = 5) => assistApi.get(`/ai/recommendations/${clientId}`, { params: { top_n: topN } }),
-  chat: (message, clientId) => assistApi.post('/ai/chat', { message, client_id: clientId }),
+  getPeakHours: (gymId) => api.get(`/ai/peak-hours/${gymId}`),
+  getRevenueForecast: (gymId, periods = 30) =>
+    api.get(`/ai/revenue/${gymId}`, { params: { periods } }),
+  getCapacity: (gymId) => api.get(`/ai/capacity/${gymId}`),
+  getPopularClasses: (gymId) => api.get(`/ai/popular/${gymId}`),
+  getRecommendations: (clientId, topN = 5) =>
+    api.get(`/ai/recommendations/${clientId}`, { params: { top_n: topN } }),
+  chat: (message) => api.post('/ai/chat', { message }),
 };
 
 export default api;

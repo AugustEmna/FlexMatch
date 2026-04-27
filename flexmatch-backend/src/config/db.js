@@ -1,25 +1,29 @@
 const mongoose = require('mongoose');
+const logger = require('../utils/logger');
+
+mongoose.set('strictQuery', true);
 
 const connectDB = async () => {
   if (!process.env.MONGO_URI) {
-    console.warn('⚠️  MONGO_URI is not set. Backend will start but database operations will fail until it is configured.');
-    return;
+    logger.warn('MONGO_URI is not set. Database operations will fail until configured.');
+    return false;
   }
   try {
-    const conn = await mongoose.connect(process.env.MONGO_URI);
-    console.log(`✅ MongoDB Connected: ${conn.connection.host}`);
+    const isProd = process.env.NODE_ENV === 'production';
+    const conn = await mongoose.connect(process.env.MONGO_URI, {
+      maxPoolSize: 20,
+      autoIndex: !isProd,
+      serverSelectionTimeoutMS: 5000,
+    });
+    logger.info(`MongoDB connected: ${conn.connection.host}`);
+    return true;
   } catch (error) {
-    console.error(`❌ MongoDB connection failed: ${error.message}`);
-    console.warn('⚠️  Backend will continue running, but database operations will fail.');
+    logger.error(`MongoDB connection failed: ${error.message}`);
+    return false;
   }
 };
 
-mongoose.connection.on('disconnected', () => {
-  console.warn('⚠️  MongoDB disconnected');
-});
-
-mongoose.connection.on('reconnected', () => {
-  console.log('🔄 MongoDB reconnected');
-});
+mongoose.connection.on('disconnected', () => logger.warn('MongoDB disconnected'));
+mongoose.connection.on('reconnected', () => logger.info('MongoDB reconnected'));
 
 module.exports = connectDB;

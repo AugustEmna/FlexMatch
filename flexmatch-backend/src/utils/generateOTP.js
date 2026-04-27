@@ -1,6 +1,10 @@
+const crypto = require('crypto');
+
 const generateOTP = () => {
-  const code = Math.floor(100000 + Math.random() * 900000).toString();
-  const expiresAt = new Date(Date.now() + (process.env.OTP_EXPIRES_IN || 300000));
+  // Use crypto for an unbiased 6-digit OTP (0–999999, zero padded).
+  const code = (crypto.randomInt(0, 1_000_000)).toString().padStart(6, '0');
+  const ttlMs = parseInt(process.env.OTP_EXPIRES_IN, 10) || 300_000;
+  const expiresAt = new Date(Date.now() + ttlMs);
   return { code, expiresAt };
 };
 
