@@ -1,0 +1,90 @@
+@startuml
+skinparam dpi 130
+skinparam shadowing false
+skinparam sequenceArrowThickness 1.8
+skinparam sequenceMessageAlign center
+skinparam ParticipantPadding 45
+skinparam BoxPadding 35
+
+actor "Client" as client
+participant "App" as app
+participant "Backend" as backend
+participant "Admin Dashboard" as adminDash
+actor "Admin" as admin
+
+title FlexMatch – ADMIN ↔ CLIENT Sequence
+
+== Client registers / logs in ==
+
+client -> app : Register / Login
+app -> backend : POST /auth/register or /auth/login
+backend --> app : 200 + JWT token
+app --> client : Logged in / home screen
+
+note right of backend
+  Dev: Store refresh token in HttpOnly cookie
+  JWT in memory (or secure storage on mobile)
+end note
+
+== Admin suspends client ==
+
+alt Client gets reported / violates TOS
+  admin -> adminDash : Search user → Suspend / Ban
+  adminDash -> backend : PATCH /users/{id}/status {status: "suspended"}
+  backend --> adminDash : 200 OK
+  backend -> client : Push / email "Account suspended - reason X"
+  backend -> app : Block all endpoints for this user
+  client -> app : Try any action → 403 / blocked screen
+end
+
+note right of backend
+  Dev: Add middleware to reject requests from suspended users
+  Log suspension event + reason for audit
+end note
+
+== Client opens dispute / refund ==
+
+client -> app : Open dispute / refund request
+app -> backend : POST /disputes {bookingId, reason, evidence}
+backend --> app : 201 + ticketId
+backend -> adminDash : Create ticket + notify admin
+
+admin -> adminDash : Open ticket → review evidence
+alt Refund approved
+  admin -> adminDash : Approve refund
+  adminDash -> backend : POST /disputes/{id}/approve-refund
+  backend -> backend : Process refund (call payment provider)
+  backend --> client : "Refund approved – funds on way"
+  backend -> adminDash : Ticket closed
+else Refund denied
+  admin -> adminDash : Reject + add internal note
+  adminDash -> backend : POST /disputes/{id}/reject {reason}
+  backend --> client : "Refund denied – see reason in app"
+  backend -> adminDash : Ticket closed
+end
+
+note right of backend
+  Dev: Dispute flow should be async + queued
+  Use webhook from payment provider for actual refund status
+  Store evidence files in S3 / Cloudinary + link in DB
+end note
+
+== Admin changes global policy (client sees update) ==
+
+admin -> adminDash : Update platform policy (cancellation window, etc.)
+adminDash -> backend : PUT /config/policies {newRules}
+backend --> adminDash : 200 OK
+
+note over backend : Policy change is live immediately
+
+client -> app : View policy / create new booking
+app -> backend : GET /config/policies
+backend --> app : Latest policy JSON
+app --> client : Show updated rules in UI
+
+note right of backend
+  Dev: Cache policies with short TTL (or invalidate on update)
+  Version policies if needed for old bookings
+end note
+
+@enduml

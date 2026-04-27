@@ -411,16 +411,21 @@ const googleAuth = async (req, res, next) => {
     let user = await User.findOne({ email: email.toLowerCase() });
 
     if (!user) {
-      user = await User.create({
-        email: email.toLowerCase(),
-        firstName: given_name || '',
-        lastName: family_name || '',
-        profilePhoto: picture || '',
-        isVerified: true,
-        authProvider: 'google',
-        // No password — OAuth-only users cannot use the password login form.
+      // User doesn't exist - don't create yet, let frontend handle pre-filled registration
+      return res.status(200).json({
+        success: true,
+        isNewUser: true,
+        userData: {
+          email: email.toLowerCase(),
+          firstName: given_name || '',
+          lastName: family_name || '',
+          profilePhoto: picture || '',
+        }
       });
-    } else if (!user.isVerified) {
+    }
+
+    // Existing user - ensure they are verified and update info if needed
+    if (!user.isVerified) {
       user.isVerified = true;
       user.authProvider = user.authProvider || 'google';
       user.firstName = given_name || user.firstName;

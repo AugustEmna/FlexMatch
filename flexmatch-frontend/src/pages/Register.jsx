@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useLocation } from "react-router-dom";
 import { Eye, EyeOff, User, Mail, AlertCircle, Loader, Sun, Moon } from "lucide-react";
 import { ImageWithFallback } from "../components/figma/ImageWithFallback.jsx";
 import { useTheme } from "../contexts/ThemeContext.jsx";
@@ -359,11 +359,20 @@ const getStyles = (isDark) => `
 
 export function Register() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { isDark, toggleTheme } = useTheme();
   const [showPass, setShowPass] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [form, setForm] = useState({ firstName: "", lastName: "", email: "", password: "" });
+  
+  // Prefill data if coming from Google Login
+  const prefill = location.state?.prefill || {};
+  const [form, setForm] = useState({ 
+    firstName: prefill.firstName || "", 
+    lastName: prefill.lastName || "", 
+    email: prefill.email || "", 
+    password: "" 
+  });
 
   const handleSubmit = async (e) => {
     e.preventDefault();

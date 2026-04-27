@@ -6,12 +6,11 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: '0.0.0.0',
-    port: 5000,
+    port: 5173,
     strictPort: true,
     allowedHosts: true,
     hmr: {
-      protocol: 'wss',
-      clientPort: 443,
+      host: 'localhost',
     },
     proxy: {
       // Browser → /api → Node backend → (internally) FastAPI
@@ -24,7 +23,7 @@ export default defineConfig({
   },
   preview: {
     host: '0.0.0.0',
-    port: 5000,
+    port: 5173,
     allowedHosts: true,
   },
 });

@@ -1,0 +1,984 @@
+{
+  "_type": "Project",
+  "name": "FlexMatch Platform",
+  "ownedElements": [
+    {
+      "_type": "UMLModel",
+      "_id": "model1",
+      "name": "FlexMatch Coach-Client Marketplace",
+      "ownedElements": [
+        {
+          "_type": "UMLUseCaseDiagram",
+          "_id": "diagram1",
+          "name": "FlexMatch Use Case Diagram",
+          "ownedViews": [],
+          "defaultDiagram": true
+        },
+        {
+          "_type": "UMLActor",
+          "_id": "actor_client",
+          "name": "Client",
+          "documentation": "Primary user who books coaching sessions"
+        },
+        {
+          "_type": "UMLActor",
+          "_id": "actor_coach",
+          "name": "Coach",
+          "documentation": "Service provider who offers coaching sessions"
+        },
+        {
+          "_type": "UMLActor",
+          "_id": "actor_admin",
+          "name": "Admin",
+          "documentation": "Platform administrator who manages the system"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc001",
+          "name": "Register Account",
+          "documentation": "Client registers a new account"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc002",
+          "name": "Login",
+          "documentation": "User logs into the system"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc004",
+          "name": "Reset Password",
+          "documentation": "User resets forgotten password"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc009",
+          "name": "Delete Account",
+          "documentation": "User permanently deletes their account"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc011",
+          "name": "Manage Profile",
+          "documentation": "User updates their profile information"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc020",
+          "name": "Search Coaches",
+          "documentation": "Client searches for available coaches"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc021",
+          "name": "Filter by Category/Location",
+          "documentation": "Apply filters to search results"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc023",
+          "name": "View Coach Profile",
+          "documentation": "Client views detailed coach information"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc024",
+          "name": "Save Favorites",
+          "documentation": "Client bookmarks favorite coaches"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc030",
+          "name": "Book Session",
+          "documentation": "Client books a coaching session"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc031",
+          "name": "Check Availability",
+          "documentation": "System checks coach availability"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc036",
+          "name": "Confirm Booking",
+          "documentation": "System confirms the booking"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc058",
+          "name": "Cancel Session",
+          "documentation": "Client cancels a booked session"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc040",
+          "name": "Pay for Session",
+          "documentation": "Client processes payment"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc045",
+          "name": "View Payment History",
+          "documentation": "Client views past payments"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc048",
+          "name": "Request Refund",
+          "documentation": "Client requests a refund"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc055",
+          "name": "View Upcoming Sessions",
+          "documentation": "Client views scheduled sessions"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc061",
+          "name": "Check-In at Location",
+          "documentation": "Client checks in for in-person session"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc065",
+          "name": "View Past Sessions",
+          "documentation": "Client views completed sessions"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc070",
+          "name": "Message Coach",
+          "documentation": "Client sends message to coach"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc073",
+          "name": "Contact Support",
+          "documentation": "User contacts platform support"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc080",
+          "name": "Rate Coach",
+          "documentation": "Client rates the coach"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc081",
+          "name": "Write Review",
+          "documentation": "Client writes detailed review"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc083",
+          "name": "Read Reviews",
+          "documentation": "Client reads coach reviews"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc100",
+          "name": "Register as Coach",
+          "documentation": "Coach creates account"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc101",
+          "name": "Complete Profile",
+          "documentation": "Coach completes profile information"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc102",
+          "name": "Submit Credentials",
+          "documentation": "Coach submits verification documents"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc105",
+          "name": "Set Service Offerings",
+          "documentation": "Coach defines services offered"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc106",
+          "name": "Set Pricing",
+          "documentation": "Coach sets session prices"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc120",
+          "name": "Manage Calendar",
+          "documentation": "Coach manages availability calendar"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc121",
+          "name": "Set Working Hours",
+          "documentation": "Coach sets available working hours"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc122",
+          "name": "Block Time Slots",
+          "documentation": "Coach blocks unavailable times"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc130",
+          "name": "View Booking Requests",
+          "documentation": "Coach views pending bookings"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc131",
+          "name": "Accept/Decline Request",
+          "documentation": "Coach responds to booking request"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc133",
+          "name": "View Scheduled Sessions",
+          "documentation": "Coach views confirmed sessions"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc135",
+          "name": "Mark Session Complete",
+          "documentation": "Coach marks session as completed"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc140",
+          "name": "View Client List",
+          "documentation": "Coach views all clients"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc141",
+          "name": "View Session History",
+          "documentation": "Coach views past sessions"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc142",
+          "name": "Message Client",
+          "documentation": "Coach sends message to client"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc150",
+          "name": "View Earnings",
+          "documentation": "Coach views earnings dashboard"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc151",
+          "name": "View Transaction History",
+          "documentation": "Coach views payment transactions"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc152",
+          "name": "Request Payout",
+          "documentation": "Coach requests withdrawal"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc160",
+          "name": "View Ratings",
+          "documentation": "Coach views ratings and reviews"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc161",
+          "name": "Respond to Reviews",
+          "documentation": "Coach responds to client reviews"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc200",
+          "name": "Review Applications",
+          "documentation": "Admin reviews coach applications"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc202",
+          "name": "Approve/Reject Coach",
+          "documentation": "Admin approves or rejects coach"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc203",
+          "name": "Suspend User",
+          "documentation": "Admin suspends user account"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc210",
+          "name": "Manage Categories",
+          "documentation": "Admin manages service categories"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc211",
+          "name": "Set Commission Rates",
+          "documentation": "Admin sets platform commission"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc212",
+          "name": "Configure Policies",
+          "documentation": "Admin configures platform policies"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc220",
+          "name": "Process Payouts",
+          "documentation": "Admin processes coach payouts"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc223",
+          "name": "Handle Refunds",
+          "documentation": "Admin processes refund requests"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc224",
+          "name": "View Revenue Reports",
+          "documentation": "Admin views financial reports"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc230",
+          "name": "Moderate Reviews",
+          "documentation": "Admin moderates user reviews"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc240",
+          "name": "Handle Disputes",
+          "documentation": "Admin handles user disputes"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "uc242",
+          "name": "Resolve Support Tickets",
+          "documentation": "Admin resolves support requests"
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc001",
+          "end1": {
+            "_type": "UMLAssociationEnd",
+            "reference": "actor_client"
+          },
+          "end2": {
+            "_type": "UMLAssociationEnd",
+            "reference": "uc001"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc002",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc002"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc004",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc004"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc009",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc009"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc011",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc011"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc020",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc020"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc021",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc021"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc023",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc023"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc024",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc024"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc030",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc030"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc031",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc031"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc036",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc036"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc058",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc058"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc040",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc040"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc045",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc045"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc048",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc048"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc055",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc055"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc061",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc061"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc065",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc065"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc070",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc070"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc073",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc073"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc080",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc080"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc081",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc081"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_client_uc083",
+          "end1": {
+            "reference": "actor_client"
+          },
+          "end2": {
+            "reference": "uc083"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc100",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc100"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc101",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc101"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc102",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc102"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc105",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc105"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc106",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc106"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc120",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc120"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc121",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc121"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc122",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc122"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc130",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc130"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc131",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc131"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc133",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc133"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc135",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc135"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc140",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc140"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc141",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc141"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc142",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc142"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc150",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc150"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc151",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc151"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc152",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc152"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc160",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc160"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_coach_uc161",
+          "end1": {
+            "reference": "actor_coach"
+          },
+          "end2": {
+            "reference": "uc161"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc200",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc200"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc202",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc202"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc203",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc203"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc210",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc210"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc211",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc211"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc212",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc212"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc220",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc220"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc223",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc223"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc224",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc224"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc230",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc230"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc240",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc240"
+          }
+        },
+        {
+          "_type": "UMLAssociation",
+          "_id": "assoc_admin_uc242",
+          "end1": {
+            "reference": "actor_admin"
+          },
+          "end2": {
+            "reference": "uc242"
+          }
+        },
+        {
+          "_type": "UMLInclude",
+          "_id": "include_uc001_uc002",
+          "source": "uc001",
+          "target": "uc002"
+        },
+        {
+          "_type": "UMLInclude",
+          "_id": "include_uc030_uc031",
+          "source": "uc030",
+          "target": "uc031"
+        },
+        {
+          "_type": "UMLInclude",
+          "_id": "include_uc030_uc040",
+          "source": "uc030",
+          "target": "uc040"
+        },
+        {
+          "_type": "UMLInclude",
+          "_id": "include_uc030_uc036",
+          "source": "uc030",
+          "target": "uc036"
+        },
+        {
+          "_type": "UMLInclude",
+          "_id": "include_uc100_uc102",
+          "source": "uc100",
+          "target": "uc102"
+        },
+        {
+          "_type": "UMLExtend",
+          "_id": "extend_uc058_uc048",
+          "source": "uc058",
+          "target": "uc048"
+        },
+        {
+          "_type": "UMLExtend",
+          "_id": "extend_uc080_uc081",
+          "source": "uc080",
+          "target": "uc081"
+        },
+        {
+          "_type": "UMLExtend",
+          "_id": "extend_uc020_uc021",
+          "source": "uc020",
+          "target": "uc021"
+        }
+      ]
+    }
+  ]
+}

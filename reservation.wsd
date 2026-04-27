@@ -1,0 +1,60 @@
+@startuml
+skinparam monochrome true
+skinparam shadowing false
+skinparam sequenceArrowThickness 1.5
+
+title FlexMatch Session Booking Sequence Diagram
+
+actor Client
+participant "Frontend (Client App)" as Frontend
+participant "API Gateway" as Gateway
+participant "Booking Service" as BookingSvc
+participant "Availability Service" as AvailSvc
+participant "Payment Service" as PaymentSvc
+participant "Notification Service" as NotifSvc
+participant "Database" as DB
+participant Coach
+
+activate Client
+Client -> Frontend: Select coach & slot
+Frontend -> Gateway: POST /bookings {coachId, startTime, endTime}
+Gateway -> BookingSvc: Forward request (with JWT auth)
+BookingSvc -> AvailSvc: Check slot availability
+AvailSvc -> DB: SELECT slot FOR UPDATE
+alt Slot available
+  DB --> AvailSvc: Available
+  AvailSvc --> BookingSvc: OK
+  BookingSvc -> PaymentSvc: Create payment intent
+  PaymentSvc -> Stripe: Process (external, but free in test)
+  alt Payment success
+    PaymentSvc --> BookingSvc: Confirmed
+    BookingSvc -> DB: INSERT booking (pending)
+    DB --> BookingSvc: Booking ID
+    BookingSvc -> NotifSvc: Notify coach
+    NotifSvc -> Coach: Push/Email: New booking request
+    BookingSvc --> Gateway: Success (pending approval)
+    Gateway --> Frontend: Booking requested
+    Frontend --> Client: Confirmation
+  else Payment failure
+    PaymentSvc --> BookingSvc: Error
+    BookingSvc --> Gateway: Payment failed
+    Gateway --> Frontend: Retry payment
+    Frontend --> Client: Error - retry
+  end
+else Slot unavailable
+  AvailSvc --> BookingSvc: Conflict
+  BookingSvc --> Gateway: Slot taken
+  Gateway --> Frontend: Error
+  Frontend --> Client: Choose another slot
+end
+
+note over Coach: Coach approves/rejects via their app
+Coach -> Frontend: Approve booking
+Frontend -> Gateway: PUT /bookings/{id}/approve
+Gateway -> BookingSvc: Update status
+BookingSvc -> DB: UPDATE status = Approved
+BookingSvc -> NotifSvc: Notify client
+NotifSvc -> Client: Booking approved
+
+deactivate Client
+@enduml

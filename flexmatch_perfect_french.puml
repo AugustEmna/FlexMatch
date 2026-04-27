@@ -1,0 +1,98 @@
+@startuml
+!theme plain
+skinparam dpi 300
+skinparam shadowing false
+skinparam roundcorner 20
+skinparam defaultFontSize 11
+skinparam linetype ortho
+
+left to right direction
+title Diagramme de cas d'utilisation globale — Plateforme Baby-Sitting
+
+' ───────── ACTORS ─────────
+actor Visiteur
+actor "Baby-sitter" as Babysitter
+actor Parent
+actor Admin
+
+' ───────── SYSTEM ─────────
+rectangle "Plateforme de Baby-Sitting" {
+
+  ' ─── AUTH ───
+  usecase "S'authentifier" as UC_Auth
+
+  ' ─── VISITEUR ───
+  usecase "Consulter la page\nd'accueil" as UC_Home
+  usecase "Chercher une offre\nd'emploi" as UC_SearchJob
+  usecase "Consulter les\nannonces d'emploi" as UC_ViewJobs
+
+  ' ─── BABY-SITTER ───
+  usecase "Postuler sur une\noffre d'emploi" as UC_Apply
+  usecase "Gérer profil" as UC_Profile
+  usecase "Gérer les messages" as UC_Messages
+  usecase "Gérer les réservations" as UC_Reservations
+  usecase "Gérer les questions\nde communauté" as UC_QA
+  usecase "Gérer les réponses\nde communauté" as UC_Answers
+  usecase "Gérer les commentaires\nde communauté" as UC_Comments
+
+  ' ─── PARENT ───
+  usecase "Chercher un\nbaby-sitter" as UC_SearchBS
+  usecase "Consulter profils\ndes baby-sitters" as UC_ViewProfiles
+  usecase "Gérer les annonces\nd'emploi" as UC_ManageJobs
+  usecase "Évaluer le service\nde baby-sitter" as UC_Rate
+  usecase "Payer un abonnement" as UC_Payment
+
+  ' ─── ADMIN ───
+  usecase "Gérer la liste\ndes utilisateurs" as UC_Users
+  usecase "Gérer les annonces\nd'emploi" as UC_AdminJobs
+  usecase "Modérer la\ncommunauté" as UC_Moderation
+}
+
+' ───────── VISITEUR RELATIONS ─────────
+Visiteur --> UC_Home
+Visiteur --> UC_SearchJob
+Visiteur --> UC_ViewJobs
+
+UC_SearchJob .> UC_Auth : <<include>>
+UC_ViewJobs .> UC_Auth : <<include>>
+
+' ───────── BABY-SITTER RELATIONS ─────────
+Babysitter --> UC_Apply
+Babysitter --> UC_Profile
+Babysitter --> UC_Messages
+Babysitter --> UC_Reservations
+Babysitter --> UC_QA
+Babysitter --> UC_Answers
+Babysitter --> UC_Comments
+
+UC_Apply .> UC_Auth : <<include>>
+UC_Profile .> UC_Auth : <<include>>
+UC_Messages .> UC_Auth : <<include>>
+UC_Reservations .> UC_Auth : <<include>>
+UC_QA .> UC_Auth : <<include>>
+UC_Answers .> UC_Auth : <<include>>
+UC_Comments .> UC_Auth : <<include>>
+
+' ───────── PARENT RELATIONS ─────────
+Parent --> UC_SearchBS
+Parent --> UC_ViewProfiles
+Parent --> UC_ManageJobs
+Parent --> UC_Rate
+Parent --> UC_Payment
+
+UC_SearchBS .> UC_Auth : <<include>>
+UC_ViewProfiles .> UC_Auth : <<include>>
+UC_ManageJobs .> UC_Auth : <<include>>
+UC_Rate .> UC_Auth : <<include>>
+UC_Payment .> UC_Auth : <<include>>
+
+' ───────── ADMIN RELATIONS ─────────
+Admin --> UC_Users
+Admin --> UC_AdminJobs
+Admin --> UC_Moderation
+
+UC_Users .> UC_Auth : <<include>>
+UC_AdminJobs .> UC_Auth : <<include>>
+UC_Moderation .> UC_Auth : <<include>>
+
+@enduml

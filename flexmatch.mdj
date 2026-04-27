@@ -1,0 +1,489 @@
+{
+  "_type": "Project",
+  "_id": "AAAAAAGE7uW8YYZwX2M=",
+  "name": "FlexMatch Platform",
+  "ownedElements": [
+    {
+      "_type": "UMLModel",
+      "_id": "AAAAAAGE7uW8YYZxX2N=",
+      "_parent": {
+        "$ref": "AAAAAAGE7uW8YYZwX2M="
+      },
+      "name": "FlexMatch Coach-Client Marketplace",
+      "ownedElements": [
+        {
+          "_type": "UMLActor",
+          "_id": "ActorClient001",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Client"
+        },
+        {
+          "_type": "UMLActor",
+          "_id": "ActorCoach002",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Coach"
+        },
+        {
+          "_type": "UMLActor",
+          "_id": "ActorAdmin003",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Admin"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC001",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Register Account"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC002",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Login"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC004",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Reset Password"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC009",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Delete Account"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC011",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Manage Profile"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC020",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Search Coaches"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC021",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Filter by Category/Location"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC023",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Coach Profile"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC024",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Save Favorites"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC030",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Book Session"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC031",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Check Availability"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC036",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Confirm Booking"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC058",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Cancel Session"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC040",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Pay for Session"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC045",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Payment History"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC048",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Request Refund"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC055",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Upcoming Sessions"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC061",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Check-In at Location"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC065",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Past Sessions"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC070",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Message Coach"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC073",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Contact Support"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC080",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Rate Coach"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC081",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Write Review"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC083",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Read Reviews"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC100",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Register as Coach"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC101",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Complete Profile"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC102",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Submit Credentials"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC105",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Set Service Offerings"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC106",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Set Pricing"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC120",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Manage Calendar"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC121",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Set Working Hours"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC122",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Block Time Slots"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC130",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Booking Requests"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC131",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Accept/Decline Request"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC133",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Scheduled Sessions"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC135",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Mark Session Complete"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC140",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Client List"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC141",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Session History"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC142",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Message Client"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC150",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Earnings"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC151",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Transaction History"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC152",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Request Payout"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC160",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Ratings"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC161",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Respond to Reviews"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC200",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Review Applications"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC202",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Approve/Reject Coach"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC203",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Suspend User"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC210",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Manage Categories"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC211",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Set Commission Rates"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC212",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Configure Policies"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC220",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Process Payouts"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC223",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Handle Refunds"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC224",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "View Revenue Reports"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC230",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Moderate Reviews"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC240",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Handle Disputes"
+        },
+        {
+          "_type": "UMLUseCase",
+          "_id": "UC242",
+          "_parent": {
+            "$ref": "AAAAAAGE7uW8YYZxX2N="
+          },
+          "name": "Resolve Support Tickets"
+        }
+      ]
+    }
+  ]
+}

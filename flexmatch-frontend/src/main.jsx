@@ -28,7 +28,7 @@ import { AdminLogin } from "./pages/AdminLogin";
 import { AdminProfile } from "./pages/AdminProfile.jsx";
 import { ForgotPassword } from "./pages/ForgotPassword.jsx";
 import { ResetPassword } from "./pages/ResetPassword.jsx";
-import { PrivacyPolicy } from "./pages/PrivacyPolicy.jsx";
+import { LegalPrivacy } from "./pages/LegalPrivacy.jsx";
 import { TermsOfService } from "./pages/TermsOfService.jsx";
 
 createRoot(document.getElementById("root")).render(
@@ -74,7 +74,7 @@ createRoot(document.getElementById("root")).render(
           <Route path="/admin/profile" element={<AdminProfile />} />
 
           {/* Legal Pages */}
-          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/privacy-policy" element={<LegalPrivacy />} />
           <Route path="/terms-of-service" element={<TermsOfService />} />
 
           {/* Fallback */}

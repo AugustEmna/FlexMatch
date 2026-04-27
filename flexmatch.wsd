@@ -1,0 +1,217 @@
+@startuml
+skinparam dpi 140
+skinparam shadowing false
+skinparam defaultFontSize 14
+skinparam roundcorner 6
+skinparam stereotypeCBackgroundColor #f8f9fa
+skinparam stereotypeIBackgroundColor #f8f9fa
+
+' ─── Actor styling ──────────────────────────────────────────────────────
+skinparam actor {
+  BackgroundColor<<Admin>>   #fff3cd
+  BorderColor<<Admin>>       #e67e22
+  FontColor<<Admin>>         #7f3300
+  BackgroundColor<<Coach>>   #e3f2fd
+  BorderColor<<Coach>>       #1565c0
+  FontColor<<Coach>>         #003c8f
+  BackgroundColor<<Client>>  #e8f5e9
+  BorderColor<<Client>>      #2e7d32
+  FontColor<<Client>>        #004d1a
+  BackgroundColor<<System>>  #f5f5f5
+  BorderColor<<System>>      #757575
+}
+
+skinparam usecase {
+  BackgroundColor            #ffffff
+  BorderColor                #444
+  ArrowColor                 #555
+  ArrowThickness             1.8
+  FontColor                  #222
+}
+
+skinparam package {
+  BackgroundColor            #f8f9fa
+  BorderColor                #9e9e9e
+  BorderThickness            1.3
+  FontColor                  #37474f
+}
+
+skinparam note {
+  BackgroundColor            #fffde7
+  BorderColor                #fbc02d
+  FontColor                  #5d4037
+  BorderThickness            1.2
+}
+
+skinparam ParticipantPadding 55
+skinparam BoxPadding 40
+
+left to right direction
+
+' ─── Actors (stick figures) ────────────────────────────────────────────
+actor "Admin"           <<Admin>>   as admin
+actor "Coach"           <<Coach>>   as coach
+actor "Client"          <<Client>>  as client
+actor "Payment\nGateway" <<System>> as PG
+actor "Notifications"   <<System>>  as Notify
+
+' ─── Main system boundary ──────────────────────────────────────────────
+rectangle "FlexMatch – Tunisian In-Person Fitness Coach Platform" {
+
+  package "Authentication" {
+    usecase "Register / Login"                  as UC_Auth
+  }
+
+  package "Profile" {
+    usecase "Manage Profile"                    as UC_Profile
+  }
+
+  package "Coach Onboarding" {
+    usecase "Apply as Coach + Verification"     as UC_ApplyCoach
+  }
+
+  package "Coach Setup" {
+    usecase "Set Services & Pricing"            as UC_SetServices
+    usecase "Manage Calendar"                   as UC_Calendar
+  }
+
+  package "Discovery" {
+    usecase "Search Coaches"                    as UC_Search
+    usecase "View Coach Profile"                as UC_ViewCoach
+    usecase "Save Favorites"                    as UC_Favorites
+    usecase "Read Reviews"                      as UC_ReadReviews
+  }
+
+  package "Booking" {
+    usecase "Request Booking"                   as UC_Request
+    usecase "Check Availability"                as UC_CheckAvail
+    usecase "View Booking Requests"             as UC_ViewRequests
+    usecase "Accept Booking Request"            as UC_Accept
+    usecase "Reject Booking Request"            as UC_Reject
+    usecase "Confirm & Pay Booking"             as UC_ConfirmPay
+    usecase "Cancel Booking"                    as UC_Cancel
+  }
+
+  package "Payment (Escrow)" {
+    usecase "Hold Payment in Escrow"            as UC_Hold
+    usecase "Release Funds to Coach"            as UC_Release
+    usecase "Request Payout"                    as UC_Payout
+    usecase "View Earnings & History"           as UC_Earnings
+    usecase "Request Refund"                    as UC_Refund
+  }
+
+  package "In-Person Sessions" {
+    usecase "View Scheduled Sessions"           as UC_ViewSessions
+    usecase "Attend In-Person Session"          as UC_Attend
+    usecase "Mark Session Complete"             as UC_MarkComplete
+  }
+
+  package "Reviews" {
+    usecase "Rate & Review Coach"               as UC_Rate
+    usecase "Respond to Reviews"                as UC_Respond
+  }
+
+  package "Communication" {
+    usecase "Message (only after confirmed booking)" as UC_Message
+  }
+
+  package "Admin Controls" {
+    usecase "Approve / Reject Coaches"          as UC_ApproveCoach
+    usecase "Suspend / Ban User"                as UC_Suspend
+    usecase "Manage Categories & Policies"      as UC_Policies
+    usecase "Handle Disputes"                   as UC_Disputes
+    usecase "View Reports & Analytics"          as UC_Reports
+  }
+
+  package "Notifications" {
+    usecase "Send Notifications & Reminders"    as UC_Notify
+  }
+}
+
+' ─── Main relationships ─────────────────────────────────────────────────
+UC_Request          --> UC_CheckAvail     : <<include>>
+UC_ViewRequests     --> UC_Accept         : <<include>>
+UC_ViewRequests     --> UC_Reject         : <<include>>
+UC_Accept           --> UC_ConfirmPay     : <<enable>>
+UC_ConfirmPay       --> UC_Hold           : <<include>>
+UC_MarkComplete     --> UC_Release        : <<trigger>>
+UC_Release          --> UC_Earnings       : <<update>>
+UC_Cancel           ..> UC_Refund         : <<extend>>
+UC_Rate             --> UC_ReadReviews    : <<extend>>
+UC_ConfirmPay       --> UC_Message        : <<unlock>>
+
+' ─── System interactions ───────────────────────────────────────────────
+UC_ConfirmPay       --> PG                : pay
+UC_Release          --> PG                : payout
+UC_Notify           <-- UC_ViewSessions   : reminders
+UC_Notify           <-- UC_ViewRequests   : new request
+UC_Notify           <-- UC_Accept         : confirmation
+UC_Notify           <-- UC_Reject         : rejection
+
+' ─── Actor connections ─────────────────────────────────────────────────
+admin --> UC_ApproveCoach
+admin --> UC_Suspend
+admin --> UC_Policies
+admin --> UC_Disputes
+admin --> UC_Reports
+
+coach --> UC_Auth
+coach --> UC_ApplyCoach
+coach --> UC_Profile
+coach --> UC_SetServices
+coach --> UC_Calendar
+coach --> UC_ViewRequests
+coach --> UC_Accept
+coach --> UC_Reject
+coach --> UC_ViewSessions
+coach --> UC_MarkComplete
+coach --> UC_Earnings
+coach --> UC_Payout
+coach --> UC_Respond
+coach --> UC_Message
+
+client --> UC_Auth
+client --> UC_Profile
+client --> UC_Search
+client --> UC_ViewCoach
+client --> UC_Favorites
+client --> UC_Request
+client --> UC_ConfirmPay
+client --> UC_Cancel
+client --> UC_ViewSessions
+client --> UC_Attend
+client --> UC_Rate
+client --> UC_Message
+
+' ─── Clear explanatory notes ───────────────────────────────────────────
+note bottom of UC_Accept
+  Coach must accept
+  before client can pay
+end note
+
+note bottom of UC_Reject
+  Coach can reject
+  with optional reason
+end note
+
+note bottom of UC_Hold
+  Funds held in escrow
+  until session complete
+end note
+
+note right of UC_Message
+  Messaging only allowed
+  after confirmed booking
+end note
+
+note bottom of UC_Attend
+  All sessions are
+  in-person only
+end note
+
+note bottom of UC_ApplyCoach
+  Requires document upload
+  + admin approval
+end note
+
+@enduml

@@ -1,0 +1,36 @@
+
+> flexmatch-backend@1.0.0 dev
+> nodemon src/server.js
+
+[1G[0K[33m[nodemon] 3.1.14[39m
+[33m[nodemon] to restart at any time, enter `rs`[39m
+[33m[nodemon] watching path(s): *.*[39m
+[33m[nodemon] watching extensions: js,mjs,cjs,json[39m
+[32m[nodemon] starting `node src/server.js`[39m
+[dotenv@17.3.1] injecting env (10) from .env [2m-- tip: 🛡️ auth for agents: https://vestauth.com[0m
+⚠️  MONGO_URI is not set. Backend will start but database operations will fail until it is configured.
+🚀 FlexMatch server running in development mode on http://0.0.0.0:3001
+[0mGET / [33m404[0m 2.447 ms - 47[0m
+[0mGET /favicon.ico [33m404[0m 0.521 ms - 58[0m
+[0mGET /?token=hK1ZQYzq_22Z [33m404[0m 0.290 ms - 66[0m
+[0mGET /api/health [32m200[0m 0.596 ms - 124[0m
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node src/server.js`[39m
+[dotenv@17.3.1] injecting env (10) from .env [2m-- tip: ⚙️  enable debug logging with { debug: true }[0m
+⚠️  MONGO_URI is not set. Backend will start but database operations will fail until it is configured.
+🚀 FlexMatch server running in development mode on http://0.0.0.0:3001
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node src/server.js`[39m
+[dotenv@17.3.1] injecting env (10) from .env [2m-- tip: ⚙️  load multiple .env files with { path: ['.env.local', '.env'] }[0m
+⚠️  MONGO_URI is not set. Backend will start but database operations will fail until it is configured.
+🚀 FlexMatch server running in development mode on http://0.0.0.0:3001
+[32m[nodemon] restarting due to changes...[39m
+[32m[nodemon] starting `node src/server.js`[39m
+[dotenv@17.3.1] injecting env (10) from .env [2m-- tip: 🛡️ auth for agents: https://vestauth.com[0m
+⚠️  MONGO_URI is not set. Backend will start but database operations will fail until it is configured.
+🚀 FlexMatch server running in development mode on http://0.0.0.0:3001
+[32m[nodemon] restarting child process[39m
+[32m[nodemon] starting `node src/server.js`[39m
+[dotenv@17.3.1] injecting env (10) from .env [2m-- tip: 🔐 prevent committing .env to code: https://dotenvx.com/precommit[0m
+⚠️  MONGO_URI is not set. Backend will start but database operations will fail until it is configured.
+🚀 FlexMatch server running in development mode on http://0.0.0.0:3001

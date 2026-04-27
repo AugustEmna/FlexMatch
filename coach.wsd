@@ -1,0 +1,102 @@
+@startuml
+skinparam backgroundColor #F8F9FA
+skinparam actor {
+  BackgroundColor #4A90E2
+  BorderColor #2E5A88
+  FontColor white
+  FontSize 15
+}
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #4A90E2
+  ArrowColor #4A90E2
+  FontColor #333
+  FontSize 14
+}
+skinparam shadowing true
+skinparam stereotypeCBackgroundColor #E6F0FA
+skinparam NoteBackgroundColor #FFFACD
+skinparam NoteBorderColor #FFD700
+
+title FlexMatch – Coach Use Cases (Current – No Events Yet)
+
+actor Coach as "Coach\n(Professional Trainer)" #4A90E2
+
+rectangle "FlexMatch Coach Workspace" {
+
+  usecase "1. Create & Verify Profile" as UC1
+  note right of UC1
+  • Upload photo, bio, certifications
+  • Set hourly rate, session types
+  • Admin verifies → becomes visible
+  end note
+
+  usecase "2. Set Availability & Services" as UC2
+  note right of UC2
+  • Calendar + recurring slots
+  • Define: in-person, online, packages
+  • Link to gym if affiliated
+  end note
+
+  usecase "3. Manage Clients Dashboard" as UC3
+  note right of UC3
+  • List of active clients
+  • See upcoming sessions
+  • Quick messaging
+  end note
+
+  usecase "4. Build & Assign Training Programs" as UC4
+  note right of UC4
+  • Drag-and-drop workout builder
+  • Weekly/monthly plans
+  • Attach videos, notes, RPE
+  end note
+
+  usecase "5. Track Client Progress & Logs" as UC5
+  note right of UC5
+  • View logged workouts
+  • Metrics graphs (weight, reps…)
+  • Give feedback / adjust plan
+  end note
+
+  usecase "6. Communicate with Clients" as UC6
+  note right of UC6
+  • In-app chat
+  • Send reminders & notifications
+  • All messages saved (for disputes)
+  end note
+
+  usecase "7. View Earnings & Payouts" as UC7
+  note right of UC7
+  • See revenue per client
+  • Commission & fees visible
+  • Request payout (weekly/monthly)
+  end note
+
+  usecase "8. Receive & Respond to Reviews" as UC8
+  note right of UC8
+  • Clients rate after sessions
+  • Reply to reviews
+  • Rating affects visibility
+  end note
+}
+
+Coach --> UC1
+Coach --> UC2
+Coach --> UC3
+Coach --> UC4
+Coach --> UC5
+Coach --> UC6
+Coach --> UC7
+Coach --> UC8
+
+UC3 ..> UC5 : <<include>>   // Dashboard shows progress
+UC4 ..> UC6 : <<extend>>    // Assign → auto notify
+UC5 ..> UC6 : <<extend>>    // Feedback via chat
+UC1 ..> UC7 : <<include>>   // Verified profile → can earn
+
+note bottom of Coach
+FlexMatch = trusted middleman:\n- Handles payments & commission\n- Keeps records of everything\n- Protects both coach and client
+end note
+
+@enduml

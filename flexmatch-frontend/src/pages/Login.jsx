@@ -404,6 +404,11 @@ export function Login() {
       localStorage.setItem("flexmatch_token", response.token);
       localStorage.setItem("flexmatch_user", JSON.stringify(response.user));
 
+      if (response.isNewUser) {
+        navigate("/register", { state: { prefill: response.userData } });
+        return;
+      }
+
       if (response.requiresRoleSelection) {
         navigate("/select-role", { state: { email: response.user.email } });
         return;

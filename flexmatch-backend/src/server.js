@@ -137,11 +137,15 @@ if (process.env.NODE_ENV === 'production') {
 app.use(errorHandler);
 
 // --- Bootstrap ---------------------------------------------------------------
+const envPath = path.join(__dirname, '..', '.env');
 const PORT = parseInt(process.env.PORT, 10) || 3001;
 const HOST = process.env.HOST || '0.0.0.0';
 
 let server;
 (async () => {
+  logger.info(`Loading environment from: ${envPath}`);
+  logger.info(`Attempting to start server on ${HOST}:${PORT}`);
+  
   await connectDB();
   server = app.listen(PORT, HOST, () => {
     logger.info(`FlexMatch server running in ${process.env.NODE_ENV || 'development'} mode on http://${HOST}:${PORT}`);
