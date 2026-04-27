@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -8,7 +9,7 @@ const cookieParser = require('cookie-parser');
 const connectDB = require('./config/db');
 const { errorHandler } = require('./middleware/errorHandler');
 
-dotenv.config({ path: './.env' });
+dotenv.config({ path: path.join(__dirname, '..', '.env') });
 
 connectDB();
 
@@ -60,18 +61,28 @@ app.use('/api/admin',         require('./routes/admin'));
 app.use('/api/client',        require('./routes/client'));
 app.use('/api/ai', require('./routes/ai'));
 
-app.use((req, res) => {
-  res.status(404).json({
-    success: false,
-    message: `Route ${req.originalUrl} not found`,
+// In production, serve the built frontend and let the SPA handle client-side routing.
+if (process.env.NODE_ENV === 'production') {
+  const frontendDist = path.join(__dirname, '..', '..', 'flexmatch-frontend', 'dist');
+  app.use(express.static(frontendDist));
+  app.get(/^\/(?!api\/).*/, (req, res) => {
+    res.sendFile(path.join(frontendDist, 'index.html'));
   });
-});
+} else {
+  app.use((req, res) => {
+    res.status(404).json({
+      success: false,
+      message: `Route ${req.originalUrl} not found`,
+    });
+  });
+}
 
 app.use(errorHandler);
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 FlexMatch server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
+const PORT = process.env.PORT || 3001;
+const HOST = process.env.HOST || '0.0.0.0';
+app.listen(PORT, HOST, () => {
+  console.log(`🚀 FlexMatch server running in ${process.env.NODE_ENV} mode on http://${HOST}:${PORT}`);
 });
 
 module.exports = app;

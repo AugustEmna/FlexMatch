@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-const API_URL = 'http://localhost:5000/api';
-const ASSIST_URL = 'http://localhost:8000';
+const API_URL = '/api';
+const ASSIST_URL = '/assist';
 
 const api = axios.create({
   baseURL: API_URL,
