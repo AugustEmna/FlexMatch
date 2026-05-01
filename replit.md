@@ -8,7 +8,7 @@ AI-powered gym management platform connecting gym owners and fitness enthusiasts
 FlexMatch/
 ├── flexmatch-backend/    # Node.js + Express REST API (MongoDB)
 ├── flexmatch-frontend/   # React + Vite SPA (Tailwind, React Router)
-└── flexmatch-ai/         # Python FastAPI AI service (Groq-powered assistant)
+└── flexmatch-ai/         # Python FastAPI AI service (OpenRouter-powered assistant)
 ```
 
 ## How it runs on Replit
@@ -40,7 +40,7 @@ Recommended secrets for full functionality:
 - Email (OTP / password reset): `MAILTRAP_HOST`, `MAILTRAP_PORT`, `MAILTRAP_USER`, `MAILTRAP_PASS`, `MAILTRAP_FROM`
 - Payments (Flouci): `FLOUCI_APP_TOKEN`, `FLOUCI_APP_SECRET`, `FLOUCI_WEBHOOK_SECRET`, `FRONTEND_ORIGIN`
 - Origin allow-list: `CORS_ORIGINS` (comma-separated)
-- AI provider: `GROQ_API_KEY`
+- AI provider: `OPENROUTER_API_KEY` (uses `nvidia/nemotron-3-super-120b-a12b:free` model via OpenRouter)
 - Admin bootstrap: `ADMIN_EMAIL`, `ADMIN_PASSWORD` (≥12 chars; consumed once by `npm run create-admin`)
 
 ## Deployment
@@ -56,7 +56,7 @@ Configured as an **autoscale** deployment that serves both frontend and API from
 
 - **Frontend**: React 19, Vite 7, Tailwind 3, React Router 7, Axios (with timeout + GET retry), Leaflet, Recharts
 - **Backend**: Node 20, Express 4, Mongoose 8, JWT (access + refresh, with rotation and `tokenVersion` invalidation), Helmet (CSP), express-rate-limit, express-mongo-sanitize, Pino, Nodemailer
-- **AI service**: FastAPI 0.115, Uvicorn 0.32, PyMongo 4.10, pandas/scikit-learn, Groq SDK
+- **AI service**: FastAPI 0.115, Uvicorn 0.32, PyMongo 4.10, pandas/scikit-learn, httpx (OpenRouter client); live gym knowledge base from `flexmatch-ai/data/gyms_live.csv` (76 Tunisian gyms); model: `nvidia/nemotron-3-super-120b-a12b:free`
 
 ## Security & quality posture (post-audit)
 
