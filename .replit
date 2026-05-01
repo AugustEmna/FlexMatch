@@ -31,13 +31,13 @@ args = "AI Service"
 name = "Backend"
 author = "agent"
 
-[[workflows.workflow.tasks]]
-task = "shell.exec"
-args = "cd flexmatch-backend && npm run dev"
-waitForPort = 3001
-
 [workflows.workflow.metadata]
 outputType = "console"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "cd flexmatch-backend && node src/server.js"
+waitForPort = 3001
 
 [[workflows.workflow]]
 name = "Start application"
@@ -65,11 +65,11 @@ outputType = "console"
 
 [[ports]]
 localPort = 3001
-externalPort = 80
+externalPort = 3001
 
 [[ports]]
 localPort = 5000
-externalPort = 5000
+externalPort = 80
 
 [[ports]]
 localPort = 8000
@@ -79,3 +79,21 @@ externalPort = 8000
 deploymentTarget = "autoscale"
 run = ["bash", "-lc", "cd flexmatch-backend && NODE_ENV=production PORT=5000 HOST=0.0.0.0 node src/server.js"]
 build = ["bash", "-lc", "cd flexmatch-frontend && npm install && npm run build && cd ../flexmatch-backend && npm install --omit=dev"]
+
+[userenv]
+
+[userenv.shared]
+NODE_ENV = "development"
+PORT = "3001"
+HOST = "0.0.0.0"
+AI_PORT = "8000"
+AI_API_URL = "http://localhost:8000"
+AI_INTERNAL_SECRET = "f3f74905b1f5ce082ea544fb2e2858c631330780a690068d43181d1037ea7a1f"
+JWT_EXPIRES_IN = "7d"
+JWT_REFRESH_EXPIRES_IN = "30d"
+LOG_LEVEL = "INFO"
+OTP_EXPIRES_IN = "10"
+ALLOW_REPLIT_ORIGINS = "true"
+CORS_ORIGINS = "http://localhost:5000,http://localhost:5173"
+JWT_SECRET = "34539467ac380b1af42188ffb4c617fb351e553093f3bd52dbbca9c7cc4a077b80b91c442a1ac0b7f8f365c8bf3fd59487e84f3e2dc41d28dd0a3cfb5773bbc0"
+JWT_REFRESH_SECRET = "dad3e502f542131a2f0ee945902cb3947ae3c6623ff4a84e9ed8f603380bd023cd3d1d1c48ef499ee9526dd1d30fcc6fbdffb10ed1805bb279b0eba13db67725"
