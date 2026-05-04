@@ -57,7 +57,7 @@ export function ClientDashboard() {
           setNextBooking(b.find(x => x.status === "CONFIRMED" || x.status === "PENDING") || null);
         }
         if (nD.status === "fulfilled") setUnreadCount(nD.value.count || 0);
-        if (u?.id) { try { const r = await assistAPI.getRecommendations(u.id, 4); setRecommendedGyms(r.recommendations?.map(x => x.gym_id) || []); } catch { } }
+        if (u?.id) { try { const r = await assistAPI.getRecommendations(u.id, 4); const recs = (r?.data ?? r)?.recommendations || []; setRecommendedGyms(recs.map(x => x.gymId)); } catch { } }
       } catch (e) { console.error(e); }
       finally { setLoading(false); }
     })();
@@ -86,13 +86,21 @@ export function ClientDashboard() {
   const weeklyData = useMemo(() => {
     const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
     const now = new Date();
+    // Monday-based week start
+    const dayOfWeek = now.getDay(); // 0=Sun,1=Mon,...
+    const diffToMon = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
     const startOfWeek = new Date(now);
-    startOfWeek.setDate(now.getDate() - now.getDay() + 1);
+    startOfWeek.setDate(now.getDate() + diffToMon);
+    startOfWeek.setHours(0, 0, 0, 0);
     return days.map((day, i) => {
       const d = new Date(startOfWeek);
       d.setDate(startOfWeek.getDate() + i);
       const dayStr = d.toDateString();
-      const count = allBookings.filter(b => new Date(b.date).toDateString() === dayStr).length;
+      const count = allBookings.filter(b => {
+        // Use slotId.date (actual session date) if available, otherwise fall back to createdAt
+        const raw = b.slotId?.date || b.startDate || b.createdAt;
+        return raw ? new Date(raw).toDateString() === dayStr : false;
+      }).length;
       return { day, sessions: count, goal: 1 };
     });
   }, [allBookings]);
@@ -100,7 +108,8 @@ export function ClientDashboard() {
   const monthlySpending = useMemo(() => {
     const months = {};
     allBookings.filter(b => b.paymentStatus === "PAID").forEach(b => {
-      const m = new Date(b.date).toLocaleDateString("en-US", { month: "short" });
+      const dateVal = b.date || b.slotId?.date || b.createdAt;
+      const m = new Date(dateVal).toLocaleDateString("en-US", { month: "short" });
       months[m] = (months[m] || 0) + (b.totalPrice || 0);
     });
     const labels = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -250,11 +259,11 @@ export function ClientDashboard() {
                     <div style={{ marginTop: 12, padding: "8px 12px", borderRadius: R.sm, background: subtle }}>
                       <div className="flex items-center" style={{ gap: 6 }}>
                         <Calendar size={13} style={{ color: muted }} />
-                        <span style={{ fontSize: 12, color: colors.text, fontWeight: 500 }}>{new Date(nextBooking.date).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
+                        <span style={{ fontSize: 12, color: colors.text, fontWeight: 500 }}>{new Date(nextBooking.date || nextBooking.slotId?.date || nextBooking.createdAt).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</span>
                       </div>
                       <div className="flex items-center" style={{ gap: 6, marginTop: 4 }}>
                         <Clock size={13} style={{ color: muted }} />
-                        <span style={{ fontSize: 12, color: colors.text, fontWeight: 500 }}>{new Date(nextBooking.date).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}</span>
+                        <span style={{ fontSize: 12, color: colors.text, fontWeight: 500 }}>{new Date(nextBooking.date || nextBooking.slotId?.date || nextBooking.createdAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}</span>
                       </div>
                     </div>
                     <div className="flex items-center" style={{ gap: 4, marginTop: 12, fontSize: 12, fontWeight: 600, color: "#E3000F" }}>
@@ -391,7 +400,7 @@ export function ClientDashboard() {
                             <p style={{ fontSize: 13, fontWeight: 600, color: colors.text, margin: 0, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{b.serviceId?.name || "Session"}</p>
                             <p style={{ fontSize: 11, color: muted, marginTop: 1 }}>{b.gymId?.name || "Gym"}</p>
                           </div>
-                          <span style={{ width: 100, fontSize: 12, color: muted }}>{new Date(b.date).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+                          <span style={{ width: 100, fontSize: 12, color: muted }}>{new Date(b.date || b.slotId?.date || b.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
                           <span style={{ width: 80, textAlign: "right" }}>
                             <span style={{ fontSize: 11, fontWeight: 600, padding: "2px 8px", borderRadius: R.sm, background: `${sc}15`, color: sc }}>{b.status}</span>
                           </span>

@@ -24,10 +24,11 @@ app.use(
       useDefaults: true,
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'"],
-        styleSrc: ["'self'", "'unsafe-inline'"],
+        scriptSrc: ["'self'", 'https://accounts.google.com'],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com'],
         imgSrc: ["'self'", 'data:', 'https:'],
         connectSrc: ["'self'", 'https:'],
+        frameSrc: ["'self'", 'https://accounts.google.com'],
         frameAncestors: ["'none'"],
       },
     },
@@ -62,8 +63,16 @@ app.use(
 );
 
 // --- Body parsers ------------------------------------------------------------
-app.use(express.json({ limit: '200kb' }));
+app.use(express.json({ 
+  limit: '200kb',
+  verify: (req, res, buf) => {
+    if (req.originalUrl.includes('/webhook/')) {
+      req.rawBody = buf;
+    }
+  }
+}));
 app.use(express.urlencoded({ extended: true, limit: '200kb' }));
+
 app.use(mongoSanitize());
 app.use(cookieParser());
 

@@ -216,11 +216,11 @@ export function Reservations() {
                       <td className="px-5 py-4">
                         <div className="text-sm flex items-center gap-1" style={{ color: colors.text }}>
                           <Calendar size={12} style={{ color: colors.textMuted }} />
-                          {new Date(r.createdAt).toLocaleDateString()}
+                          {new Date(r.slotId?.date || r.date || r.createdAt).toLocaleDateString()}
                         </div>
                         <div className="text-xs flex items-center gap-1 mt-0.5" style={{ color: colors.textMuted }}>
                           <Clock size={12} />
-                          {new Date(r.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                          {r.slotId?.startTime || new Date(r.slotId?.date || r.date || r.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                         </div>
                       </td>
                       <td className="px-5 py-4">
@@ -302,8 +302,8 @@ export function Reservations() {
               </div>
               <div className="space-y-4">
                 {[
-                  { label: "Date", value: new Date(selectedReservation.createdAt).toLocaleDateString() },
-                  { label: "Time", value: new Date(selectedReservation.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) },
+                  { label: "Date", value: new Date(selectedReservation.slotId?.date || selectedReservation.date || selectedReservation.createdAt).toLocaleDateString() },
+                  { label: "Time", value: selectedReservation.slotId?.startTime || new Date(selectedReservation.slotId?.date || selectedReservation.date || selectedReservation.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) },
                   { label: "Status", value: selectedReservation.status },
                   { label: "Payment", value: selectedReservation.paymentStatus },
                 ].map(({ label, value }) => (

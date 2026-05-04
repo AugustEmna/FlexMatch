@@ -9,6 +9,11 @@ const { sendOTPEmail, sendPasswordResetEmail } = require('../utils/emailService'
 const logger = require('../utils/logger');
 
 // --- helpers ---------------------------------------------------------------
+
+// Pre-generated at startup so bcrypt.compare doesn't throw on missing accounts
+// (bcryptjs requires exactly 60-char hashes; a short literal crashes getRounds).
+const DUMMY_HASH_PROMISE = bcrypt.hash('__flexmatch_placeholder__', 12);
+
 const PASSWORD_MIN = 8;
 const PASSWORD_MAX = 128;
 const isStrongEmail = (e) => typeof e === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e) && e.length <= 254;
@@ -55,6 +60,7 @@ const register = async (req, res, next) => {
     if (existing && !existing.isVerified) {
       existing.passwordHash = password;
       existing.otp = { code, expiresAt, used: false };
+      logger.info({ email, code }, 'DEBUG: Generated OTP for existing unverified user');
       if (firstName) existing.firstName = String(firstName).slice(0, 100);
       if (lastName) existing.lastName = String(lastName).slice(0, 100);
       await existing.save();
@@ -67,6 +73,7 @@ const register = async (req, res, next) => {
         lastName: lastName ? String(lastName).slice(0, 100) : '',
         otp: { code, expiresAt, used: false },
       });
+      logger.info({ email, code }, 'DEBUG: Generated OTP for new user registration');
     }
 
     try {
@@ -137,6 +144,7 @@ const resendOTP = async (req, res, next) => {
 
     const { code, expiresAt } = generateOTP();
     user.otp = { code, expiresAt, used: false };
+    logger.info({ email, code }, 'DEBUG: Generated Resend OTP');
     await user.save();
 
     try {
@@ -240,7 +248,7 @@ const login = async (req, res, next) => {
     const user = await User.findOne({ email: email.toLowerCase() });
     // Run a dummy bcrypt comparison if no user/hash to keep timing similar.
     if (!user || !user.isVerified || !user.passwordHash || user.authProvider !== 'local') {
-      await bcrypt.compare(password, '$2a$12$abcdefghijklmnopqrstuv');
+      await bcrypt.compare(password, await DUMMY_HASH_PROMISE);
       return next(new AppError('Invalid credentials', 401));
     }
     if (!user.isActive) return next(new AppError('Invalid credentials', 401));
@@ -305,6 +313,7 @@ const forgotPassword = async (req, res, next) => {
     if (user && user.isVerified && user.authProvider === 'local') {
       const { code, expiresAt } = generateOTP();
       user.otp = { code, expiresAt, used: false };
+      logger.info({ email, code }, 'DEBUG: Generated Password Reset OTP');
       await user.save();
       try {
         await sendPasswordResetEmail(email, code);

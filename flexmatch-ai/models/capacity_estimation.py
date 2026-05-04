@@ -14,16 +14,16 @@ MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch")
 
 def estimate_capacity(gym_id):
     client = MongoClient(MONGO_URI)
-    db = client.get_default_database()
+    try:
+        db = client.get_default_database()
 
-    # Get all timeslots for this gym
-    gym_object_id = ObjectId(gym_id) if isinstance(gym_id, str) else gym_id
-    timeslots = list(db.timeslots.find(
-        {"gymId": gym_object_id},
-        {"date": 1, "startTime": 1, "bookedSpots": 1, "availableSpots": 1}
-    ))
-
-    client.close()
+        gym_object_id = ObjectId(gym_id) if isinstance(gym_id, str) else gym_id
+        timeslots = list(db.timeslots.find(
+            {"gymId": gym_object_id},
+            {"date": 1, "startTime": 1, "bookedSpots": 1, "availableSpots": 1}
+        ))
+    finally:
+        client.close()
 
     if len(timeslots) < 50:
         return {"error": "Not enough data to estimate capacity"}

@@ -14,7 +14,7 @@ from models.revenue_forecast import forecast_revenue
 from models.recommendations import recommend_gyms
 from models.capacity_estimation import estimate_capacity
 from models.popular_classes import get_popular_classes
-from models.chat_assistant import chat_with_assistant
+from models.chat_assistant import chat_with_assistant, generate_gym_recommendation
 
 load_dotenv()
 
@@ -70,6 +70,8 @@ def _json(status: int, payload: dict):
 class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
     client_id: Optional[str] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
 
 class ChatResponse(BaseModel):
@@ -161,13 +163,25 @@ async def get_gym_popular_classes(gym_id: str):
     return result
 
 
+@app.get("/ai/gym-recommendation/{gym_id}")
+async def get_gym_recommendation(gym_id: str, lang: str = "en"):
+    # Note: we don't strictly need to validate as OID if the model handles it, 
+    # but it's good practice for the AI service.
+    try:
+        result = generate_gym_recommendation(gym_id, lang)
+    except Exception as exc:
+        logger.exception("gym_recommendation failed")
+        raise HTTPException(status_code=500, detail="AI recommendation failed") from exc
+    return result
+
+
 @app.post("/ai/chat", response_model=ChatResponse)
 async def chat(request: ChatRequest):
     msg = (request.message or "").strip()
     if not msg:
         raise HTTPException(status_code=400, detail="Message cannot be empty")
     try:
-        result = chat_with_assistant(msg, request.client_id)
+        result = chat_with_assistant(msg, request.client_id, request.latitude, request.longitude)
     except Exception as exc:
         logger.exception("chat handler failed")
         raise HTTPException(status_code=500, detail="Chat is temporarily unavailable") from exc

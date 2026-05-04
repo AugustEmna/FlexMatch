@@ -20,7 +20,7 @@ const userSchema = new mongoose.Schema(
     },
     authProvider: {
       type: String,
-      enum: ['local', 'google'],
+      enum: ['local', 'google', 'system'],
       default: 'local',
     },
     role: {

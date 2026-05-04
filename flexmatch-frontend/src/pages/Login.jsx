@@ -243,47 +243,59 @@ const getStyles = (isDark) => `
   }
 
   .login-demo {
-    margin-top: 16px;
-    border-radius: 14px;
-    padding: 16px;
-    background: ${isDark ? "rgba(17,17,17,0.95)" : "rgba(255,255,255,0.94)"};
-    border: 1px solid ${isDark ? "#2E2E2E" : "#DCE3EE"};
-    backdrop-filter: blur(8px);
+    margin-top: 24px;
+    border-radius: 20px;
+    padding: 20px;
+    background: ${isDark ? "rgba(227,0,15,0.05)" : "rgba(227,0,15,0.02)"};
+    border: 1px solid ${isDark ? "rgba(227,0,15,0.15)" : "rgba(227,0,15,0.1)"};
+    backdrop-filter: blur(10px);
   }
 
   .login-demo p {
-    font-size: 12px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 1px;
     text-align: center;
-    margin-bottom: 10px;
-    color: ${isDark ? "#A0A0A0" : "#64748B"};
-  }
-
-  .login-demo-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-  }
-
-  .login-demo-btn {
-    padding: 9px 4px;
-    border-radius: 10px;
-    font-size: 12px;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all 0.2s;
-    border: 1px solid ${isDark ? "#2E2E2E" : "#D5DEE9"};
-    color: ${isDark ? "#A0A0A0" : "#64748B"};
-    background: transparent;
-  }
-
-  .login-demo-btn:hover:not(:disabled) {
-    border-color: #E3000F;
+    margin-bottom: 14px;
     color: #E3000F;
   }
 
-  .login-demo-btn:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
+  .login-demo-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .login-demo-btn {
+    width: 100%;
+    padding: 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: 1px solid ${isDark ? "rgba(255,255,255,0.05)" : "rgba(0,0,0,0.05)"};
+    color: ${isDark ? "white" : "#1e293b"};
+    background: ${isDark ? "#111" : "white"};
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .login-demo-btn span.role-tag {
+    font-size: 9px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    background: rgba(227,0,15,0.1);
+    color: #E3000F;
+    text-transform: uppercase;
+  }
+
+  .login-demo-btn:hover:not(:disabled) {
+    transform: translateX(4px);
+    border-color: #E3000F;
+    box-shadow: 0 4px 12px rgba(227,0,15,0.15);
   }
 
   /* MOBILE */
@@ -565,28 +577,31 @@ export function Login() {
           </p>
         </div>
 
-        {/* Demo accounts — visible only in local development builds. */}
-        {import.meta.env.DEV && (
-          <div className="login-demo">
-            <p>Demo accounts (dev only):</p>
-            <div className="login-demo-grid">
-              {[
-                { label: "Client", email: "test3@gmail.com", password: "password123" },
-                { label: "Gym Owner", email: "gymowner1@flexmatch.tn", password: "password123" },
-                { label: "Admin", email: "admin@flexmatch.tn", password: "password123" },
-              ].map(p => (
-                <button
-                  key={p.label}
-                  onClick={() => { setEmail(p.email); setPassword(p.password); }}
-                  disabled={loading}
-                  className="login-demo-btn"
-                >
-                  {p.label}
-                </button>
-              ))}
-            </div>
+        {/* VIP Demo Accounts - Always visible for showcase */}
+        <div className="login-demo">
+          <p>Quick Access — VIP Demo Roles</p>
+          <div className="login-demo-grid">
+            {[
+              { label: "Active Client", role: "Heni", email: "heni@demo.com", password: "Heni@2026" },
+              { label: "Gym Owner", role: "Iron Dome", email: "owner@irondome.tn", password: "IronDome@2026" },
+              { label: "System Admin", role: "Moetaz", email: "moetaz@flexmatchapp.com", password: "FlexMatch@Admin2026" },
+            ].map(p => (
+              <button
+                key={p.label}
+                type="button"
+                onClick={() => { setEmail(p.email); setPassword(p.password); }}
+                disabled={loading}
+                className="login-demo-btn"
+              >
+                <div className="flex flex-col items-start">
+                  <span className="block">{p.label}</span>
+                  <span className="text-[10px] opacity-60 font-medium">{p.email}</span>
+                </div>
+                <span className="role-tag">{p.role}</span>
+              </button>
+            ))}
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

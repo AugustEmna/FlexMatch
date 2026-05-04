@@ -34,7 +34,12 @@ const chat = async (req, res, next) => {
     if (message.length > 4000) return next(new AppError('Message too long', 413));
 
     // The client_id is ALWAYS the authenticated user — never trust the body.
-    const payload = { message, client_id: req.user.id };
+    const payload = { 
+      message, 
+      client_id: req.user.id,
+      latitude: body.latitude,
+      longitude: body.longitude
+    };
 
     const response = await axios.post(`${AI_API_URL}/ai/chat`, payload, {
       timeout: 30000,
@@ -115,6 +120,18 @@ const getPopularClasses = async (req, res, next) => {
   }
 };
 
+const getGymRecommendation = async (req, res, next) => {
+  try {
+    if (!requireValidId(req.params.gymId, 'gym id', next)) return;
+    const lang = req.query.lang || 'en';
+    const data = await callAIAPI(`/ai/gym-recommendation/${req.params.gymId}`, { lang });
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    // Fallback if AI service is down
+    res.status(200).json({ success: true, data: { response: 'A premier fitness destination highly recommended for its quality equipment and community.' } });
+  }
+};
+
 module.exports = {
   chat,
   getPeakHours,
@@ -122,4 +139,5 @@ module.exports = {
   getRecommendations,
   getCapacity,
   getPopularClasses,
+  getGymRecommendation,
 };

@@ -5,7 +5,7 @@ import { BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { Sidebar } from "../components/layout/Sidebar.jsx";
 import { AssistChat } from "../components/AssistChat.jsx";
 import { useTheme } from "../contexts/ThemeContext.jsx";
-import { gymsAPI, bookingsAPI, notificationsAPI } from "../services/api.js";
+import { gymsAPI, bookingsAPI, notificationsAPI, assistAPI } from "../services/api.js";
 
 const OWNER_BG = "https://images.unsplash.com/photo-1693214674451-2111f7690877?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3Nzg4Nzd8MHwxfHNlYXJjaHwxfHxkYXJrJTIwZ3ltJTIwaW50ZXJpb3IlMjBlcXVpcG1lbnQlMjBkcmFtYXRpYyUyMGxpZ2h0aW5nfGVufDF8fHx8MTc3MTU4NzcxNHww&ixlib=rb-4.1.0&q=80&w=1080";
 
@@ -59,7 +59,7 @@ export function OwnerDashboard() {
   const [loading, setLoading]         = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  const [peakHoursData] = useState([
+  const DEFAULT_PEAK_HOURS = [
     { hour: "6AM", clients: 0, predicted: 0 },
     { hour: "8AM", clients: 0, predicted: 0 },
     { hour: "10AM", clients: 0, predicted: 0 },
@@ -69,7 +69,8 @@ export function OwnerDashboard() {
     { hour: "6PM", clients: 0, predicted: 0 },
     { hour: "8PM", clients: 0, predicted: 0 },
     { hour: "10PM", clients: 0, predicted: 0 },
-  ]);
+  ];
+  const [peakHoursData, setPeakHoursData] = useState(DEFAULT_PEAK_HOURS);
 
   const [revenueData, setRevenueData] = useState([]);
 
@@ -86,7 +87,11 @@ export function OwnerDashboard() {
           notificationsAPI.getUnreadCount(),
         ]);
 
-        if (gymRes.status === "fulfilled") setGym(gymRes.value.gym || gymRes.value);
+        let currentGym = null;
+        if (gymRes.status === "fulfilled") {
+          currentGym = gymRes.value.gym || gymRes.value;
+          setGym(currentGym);
+        }
         if (bookingsRes.status === "fulfilled") {
           const b = Array.isArray(bookingsRes.value) ? bookingsRes.value : bookingsRes.value.bookings || [];
           setBookings(b.slice(0, 6));
@@ -103,6 +108,38 @@ export function OwnerDashboard() {
           if (chartData.length > 0) setRevenueData(chartData);
         }
         if (notifRes.status === "fulfilled") setUnreadCount(notifRes.value.count || 0);
+
+        // AI analytics — non-blocking, run after primary data loads
+        if (currentGym?._id) {
+          // Peak hours from AI
+          try {
+            const peakRes = await assistAPI.getPeakHours(currentGym._id);
+            const hourly = (peakRes?.data ?? peakRes)?.hourly_data || [];
+            if (hourly.length > 0) {
+              const TARGET_HOURS = [6, 8, 10, 12, 14, 16, 18, 20, 22];
+              const mapped = TARGET_HOURS.map(h => {
+                const label = h === 12 ? "12PM" : h > 12 ? `${h - 12}PM` : `${h}AM`;
+                const found = hourly.find(d => d.hour === h);
+                const occupancy = found ? Math.round(found.avg_occupancy * 100) : 0;
+                return { hour: label, clients: occupancy, predicted: Math.round(occupancy * 1.12) };
+              });
+              setPeakHoursData(mapped);
+            }
+          } catch { /* AI unavailable — keep zero defaults */ }
+
+          // AI revenue forecast — append next-30-day prediction to the chart
+          try {
+            const forecastRes = await assistAPI.getRevenueForecast(currentGym._id, 30);
+            const forecast = forecastRes?.data ?? forecastRes ?? {};
+            if (forecast.total_predicted_revenue) {
+              setRevenueData(prev => {
+                const alreadyHas = prev.some(d => d.month === "Next 30d");
+                if (alreadyHas) return prev;
+                return [...prev, { month: "Next 30d", actual: null, forecast: Math.round(forecast.total_predicted_revenue) }];
+              });
+            }
+          } catch { /* AI forecast unavailable */ }
+        }
       } catch (err) {
         console.error("Owner dashboard error:", err);
       } finally {
@@ -322,10 +359,25 @@ export function OwnerDashboard() {
                     <div className="h-full rounded-full transition-all"
                       style={{ width: `${capacityPct}%`, background: "linear-gradient(to right, var(--color-accent), var(--color-accent-hover))" }} />
                   </div>
-                  <div className="p-3 rounded-lg text-xs" style={{ background: "var(--color-accent-subtle)", border: "1px solid var(--color-accent-muted)", color: "var(--color-accent)" }}>
-                    <Sparkles size={11} className="inline mr-1" />
-                    Connect predictive analytics for peak hour forecasts
-                  </div>
+                  {(() => {
+                    const busiest = peakHoursData.reduce((a, b) => a.clients > b.clients ? a : b, peakHoursData[0]);
+                    const quietest = peakHoursData.reduce((a, b) => a.clients < b.clients ? a : b, peakHoursData[0]);
+                    const hasData = busiest?.clients > 0;
+                    return (
+                      <div className="p-3 rounded-lg text-xs space-y-1" style={{ background: "var(--color-accent-subtle)", border: "1px solid var(--color-accent-muted)", color: "var(--color-accent)" }}>
+                        <Sparkles size={11} className="inline mr-1" />
+                        {hasData ? (
+                          <>
+                            <span className="font-semibold">Peak:</span> {busiest?.hour} ({busiest?.clients}% full)
+                            {" · "}
+                            <span className="font-semibold">Quiet:</span> {quietest?.hour} ({quietest?.clients}% full)
+                          </>
+                        ) : (
+                          "AI peak hour insights will appear after bookings are made."
+                        )}
+                      </div>
+                    );
+                  })()}
                 </div>
 
                 <div className="p-4 rounded-xl" style={cardStyle}>
@@ -362,7 +414,7 @@ export function OwnerDashboard() {
                                 </td>
                                 <td className="py-2 pr-3 text-xs" style={{ color: colors.textMuted }}>{b.serviceId?.name || "Service"}</td>
                                 <td className="py-2 pr-3 text-xs" style={{ color: colors.textMuted }}>
-                                  {b.slotId?.date ? new Date(b.slotId.date).toLocaleDateString() : "—"}
+                                  {b.slotId?.date ? new Date(b.slotId.date).toLocaleDateString() : (b.createdAt ? new Date(b.createdAt).toLocaleDateString() : "—")}
                                 </td>
                                 <td className="py-2 pr-3 text-xs font-medium" style={{ color: colors.text }}>{b.totalPrice || 0} DT</td>
                                 <td className="py-2">

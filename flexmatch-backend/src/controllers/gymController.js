@@ -84,12 +84,16 @@ const getAllGyms = async (req, res, next) => {
               $maxDistance: radN,
             },
           },
-        }).populate('gymOwnerId', 'firstName lastName');
+        })
+          .populate('gymOwnerId', 'firstName lastName')
+          .populate('services');
         return res.status(200).json({ success: true, count: gyms.length, gyms });
       }
     }
 
-    const gyms = await Gym.find(query).populate('gymOwnerId', 'firstName lastName');
+    const gyms = await Gym.find(query)
+      .populate('gymOwnerId', 'firstName lastName')
+      .populate('services');
     res.status(200).json({ success: true, count: gyms.length, gyms });
   } catch (error) {
     next(error);

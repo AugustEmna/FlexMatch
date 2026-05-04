@@ -20,7 +20,14 @@ logger = logging.getLogger(__name__)
 MONGO_URI = os.getenv("MONGO_URI", "")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
-OPENROUTER_MODEL = "nvidia/nemotron-3-super-120b-a12b:free"
+
+# Ordered list of free models to try — first available wins
+_FREE_MODELS = [
+    "meta-llama/llama-3.1-8b-instruct:free",
+    "google/gemma-2-9b-it:free",
+    "mistralai/mistral-7b-instruct:free",
+]
+OPENROUTER_MODEL = os.getenv("OPENROUTER_MODEL", _FREE_MODELS[0])
 
 # ---------------------------------------------------------------------------
 # CSV Gym Knowledge Base
@@ -160,42 +167,50 @@ def _to_object_id(value):
 # ---------------------------------------------------------------------------
 
 def call_openrouter(system_prompt: str, user_message: str, max_tokens: int = 600) -> Optional[str]:
-    """Call OpenRouter with the Nemotron model and return the assistant reply."""
+    """Call OpenRouter, trying each model in _FREE_MODELS until one succeeds."""
     if not OPENROUTER_API_KEY:
         logger.warning("OPENROUTER_API_KEY not set — AI responses disabled")
         return None
-    try:
-        with httpx.Client(timeout=30.0) as client:
-            response = client.post(
-                f"{OPENROUTER_BASE_URL}/chat/completions",
-                headers={
-                    "Authorization": f"Bearer {OPENROUTER_API_KEY}",
-                    "Content-Type": "application/json",
-                    "HTTP-Referer": "https://flexmatch.tn",
-                    "X-Title": "FlexMatch AI Assistant",
-                },
-                json={
-                    "model": OPENROUTER_MODEL,
-                    "max_tokens": max_tokens,
-                    "messages": [
-                        {"role": "system", "content": system_prompt},
-                        {"role": "user", "content": user_message},
-                    ],
-                },
-            )
-            response.raise_for_status()
-            data = response.json()
-            choices = data.get("choices", [])
-            if choices:
-                return choices[0].get("message", {}).get("content", "").strip()
-            logger.warning("OpenRouter returned no choices: %s", data)
-            return None
-    except httpx.HTTPStatusError as exc:
-        logger.error("OpenRouter HTTP error %s: %s", exc.response.status_code, exc.response.text)
-        return None
-    except Exception as exc:
-        logger.error("OpenRouter call failed: %s", exc)
-        return None
+
+    models_to_try = [OPENROUTER_MODEL] + [m for m in _FREE_MODELS if m != OPENROUTER_MODEL]
+
+    for model in models_to_try:
+        try:
+            with httpx.Client(timeout=30.0) as client:
+                response = client.post(
+                    f"{OPENROUTER_BASE_URL}/chat/completions",
+                    headers={
+                        "Authorization": f"Bearer {OPENROUTER_API_KEY}",
+                        "Content-Type": "application/json",
+                        "HTTP-Referer": "https://flexmatch.tn",
+                        "X-Title": "FlexMatch AI Assistant",
+                    },
+                    json={
+                        "model": model,
+                        "max_tokens": max_tokens,
+                        "messages": [
+                            {"role": "system", "content": system_prompt},
+                            {"role": "user", "content": user_message},
+                        ],
+                    },
+                )
+                response.raise_for_status()
+                data = response.json()
+                choices = data.get("choices", [])
+                if choices:
+                    content = choices[0].get("message", {}).get("content", "").strip()
+                    if content:
+                        if model != OPENROUTER_MODEL:
+                            logger.info("Used fallback model: %s", model)
+                        return content
+                logger.warning("OpenRouter model %s returned no choices: %s", model, data)
+        except httpx.HTTPStatusError as exc:
+            logger.warning("OpenRouter model %s HTTP %s — trying next", model, exc.response.status_code)
+        except Exception as exc:
+            logger.warning("OpenRouter model %s failed: %s — trying next", model, exc)
+
+    logger.error("All OpenRouter models failed")
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -218,6 +233,7 @@ class ChatAssistant:
             "membership":      self.handle_membership,
             "fitness_goals":   self.handle_fitness_goals,
             "help":            self.handle_help,
+            "gym_rec":         self.handle_gym_specific_recommendation,
         }
 
     # -----------------------------------------------------------------------
@@ -360,6 +376,7 @@ Location: {user_data.get('location', 'Unknown')}
 === RESPONSE GUIDELINES ===
 - Be concise (max 120 words), warm, and helpful.
 - Always use REAL gym data from the database above when answering gym-related questions.
+- If the user asks for gyms "near them" and you don't have their coordinates, ask for their location politely.
 - Include phone numbers and websites when recommending specific gyms.
 - Respond in the SAME language as the user (Arabic/French/English).
 - If suggesting a gym, always mention its rating and key amenities.
@@ -383,7 +400,10 @@ Location: {user_data.get('location', 'Unknown')}
             return "fitness_goals"
         if re.search(r"\b(recommend|suggest|best gym|for me|recommand|conseill)\b", m):
             return "recommendations"
-        if re.search(r"\b(find|search|where|near|show|cherch|trouv|près)\b.*\b(gym|salle|sport)\b", m):
+        # Handle plural "gyms" / "salles" and various phrasings
+        if re.search(r"\b(find|search|where|near|show|cherch|trouv|près|look|liste|list|affich|donner|donne)\b", m) and re.search(r"\bgyms?\b|\bsalles?\b|\bsports?\b|\bfitness\b|\bclub\b", m):
+            return "find_gym"
+        if re.search(r"\bgyms?\b|\bsalles?\b|\bfitness\b|\bclub\b", m):
             return "find_gym"
         if re.search(r"\b(book|register|sign up|reserve|schedule|réserv|inscri)\b", m):
             return "book_class"
@@ -393,17 +413,17 @@ Location: {user_data.get('location', 'Unknown')}
             return "popular_classes"
         if re.search(r"\b(open|closed|hours|timing|horaire|ouvert|fermé)\b", m):
             return "opening_hours"
-        if re.search(r"\b(help|support|how do|what can|aide|comment)\b", m):
+        if re.search(r"\b(help|support|how do|what can|aide|comment|what are)\b", m):
             return "help"
         if re.search(r"\b(hello|hi|hey|bonjour|salut|مرحبا|السلام|salam|thanks|merci|شكرا)\b", m):
             return "greeting"
-        return "general"
+        return "help"
 
     def handle_greeting(self, message=None, client_id=None):
         responses = [
-            "Welcome to FlexMatch! I'm your AI fitness assistant with real-time data on gyms across Tunisia. Ask me about gyms near you, opening hours, prices, or let me recommend the best gym for your goals!",
-            "Hey! I'm FlexMatch AI — I know every gym in Tunisia. 💪 Ask me to find gyms in your city, compare prices, or help you book a session!",
-            "Bonjour! Je suis FlexMatch AI. Je peux vous aider à trouver la meilleure salle de sport en Tunisie, consulter les horaires, et gérer vos réservations!",
+            "Welcome to FlexMatch! I'm your AI fitness assistant with real-time data on 200+ gyms across Tunisia.\n\nAsk me to:\n• Find gyms in your city or near you 📍\n• Check opening hours & peak times\n• Compare membership plans (25–70 DT/month)\n• Get personalized recommendations\n\nTip: Share your location for the most accurate nearby results!",
+            "Hey! I'm FlexMatch AI — your guide to every gym in Tunisia. 💪\n\n• Find gyms near your location 📍\n• Check opening hours & prices\n• Book classes & memberships\n• Get AI-powered recommendations\n\nWhat can I help you with today?",
+            "Bonjour! Je suis FlexMatch AI — votre assistant pour trouver la meilleure salle de sport en Tunisie.\n\n• Trouver des salles près de vous 📍\n• Consulter les horaires et tarifs\n• Comparer les abonnements (25–70 DT/mois)\n• Gérer vos réservations\n\nComment puis-je vous aider?",
         ]
         return {"response": random.choice(responses), "action": None}
 
@@ -448,7 +468,28 @@ Location: {user_data.get('location', 'Unknown')}
         }
 
     def handle_find_gym(self, message=None, client_id=None):
-        return {"response": "Let me search our gym network for you!", "action": {"type": "redirect", "url": "/gyms"}}
+        city = self._detect_city(message or "") if message else None
+        if city:
+            gyms = [g for g in _gym_knowledge_base if city.lower() in g["city"].lower() or city.lower() in g["governorate"].lower()]
+        else:
+            gyms = _gym_knowledge_base
+
+        top = gyms[:5]
+        if not top:
+            return {"response": f"No gyms found for that location. Browse all gyms on the platform!", "action": {"type": "redirect", "url": "/gyms"}}
+
+        header = f"Here are {len(top)} gyms{' in ' + city if city else ' across Tunisia'}:\n\n"
+        lines = []
+        for g in top:
+            rating = f"⭐ {g['google_score']}/5" if g["google_score"] else ""
+            amenities = ", ".join(g["amenities"][:3]) if g["amenities"] else "Standard facilities"
+            phone = f" | 📞 {g['phone']}" if g["phone"] else ""
+            lines.append(f"🏋️ **{g['name']}** — {g['city']}\n   {rating} | {amenities}{phone}")
+
+        return {
+            "response": header + "\n\n".join(lines) + "\n\nVisit FlexMatch to book a session!",
+            "action": {"type": "redirect", "url": "/gyms"},
+        }
 
     def handle_book_class(self, message=None, client_id=None):
         if not client_id:
@@ -467,8 +508,17 @@ Location: {user_data.get('location', 'Unknown')}
         }
 
     def handle_opening_hours(self, message=None, client_id=None):
+        if message:
+            for g in _gym_knowledge_base:
+                if g["name"].lower() in message.lower():
+                    hours = "Open 24h" if g["is_24_hours"] else g["hours"]
+                    phone = f"\n📞 {g['phone']}" if g["phone"] else ""
+                    return {
+                        "response": f"**{g['name']}** ({g['city']}):\n{hours}{phone}",
+                        "action": None,
+                    }
         return {
-            "response": "General Tunisian gym hours:\n• Mon–Fri: 6:00 AM – 10:00 PM\n• Saturday: 7:00 AM – 9:00 PM\n• Sunday: 8:00 AM – 6:00 PM\n\nAsk me about a specific gym for exact hours!",
+            "response": "General Tunisian gym hours:\n• Mon–Fri: 6:00 AM – 10:00 PM\n• Saturday: 7:00 AM – 9:00 PM\n• Sunday: 8:00 AM – 6:00 PM\n\nMost gyms follow this schedule. Ask me about a specific gym by name for exact hours!",
             "action": None,
         }
 
@@ -489,15 +539,44 @@ Location: {user_data.get('location', 'Unknown')}
             return {"response": "Log in to get personalized gym recommendations based on your profile!", "action": {"type": "redirect", "url": "/login"}}
         return {"response": "Based on your profile, here are gyms matching your goals!", "action": {"type": "api_call", "endpoint": f"/api/ai/recommendations/{client_id}"}}
 
+    def handle_gym_specific_recommendation(self, gym_data: dict, language: str = "en") -> dict:
+        """Generate a one-sentence high-impact recommendation for a specific gym."""
+        name = gym_data.get("name", "this gym")
+        city = gym_data.get("city", "Tunisia")
+        rating = gym_data.get("google_score", "N/A")
+        amenities = ", ".join(gym_data.get("amenities", []))
+        
+        system_prompt = f"""You are FlexMatch AI. Write a single, punchy, persuasive sentence (max 25 words) recommending {name} in {city}.
+        Base it on its {rating}/5 rating and amenities: {amenities}. 
+        Focus on value and atmosphere. Respond in {language}."""
+        
+        user_msg = f"Why should I join {name}?"
+        ai_response = call_openrouter(system_prompt, user_msg, max_tokens=100)
+        
+        if not ai_response:
+            return {"response": f"{name} is a top-rated choice in {city} offering excellent facilities."}
+            
+        return {"response": ai_response}
+
     # -----------------------------------------------------------------------
     # Main entry point
     # -----------------------------------------------------------------------
 
-    def process_message(self, message: str, client_id: str = None) -> dict:
+    def process_message(self, message: str, client_id: str = None, lat: float = None, lng: float = None) -> dict:
         if not message or not message.strip():
             return {"response": "I didn't catch that. Ask me about gyms, bookings, fitness, or membership!", "action": None}
 
         language = self.detect_language(message)
+        
+        # Check if user is asking for location-based info but we don't have lat/lng
+        m_lower = message.lower()
+        _location_keywords = ("near me", "nearest", "around me", "nearby", "close to me", "in my area", "my location", "where i am", "closest")
+        if any(kw in m_lower for kw in _location_keywords) and (lat is None or lng is None):
+            return {
+                "response": "I'd love to find the best gyms near you! Could you please share your location so I can give you the most accurate recommendations?",
+                "action": {"type": "REQUEST_LOCATION"}
+            }
+
         city_filter = self._detect_city(message)
         user_data = self.fetch_user_data(client_id)
         platform_gyms = self.fetch_platform_gyms()
@@ -509,6 +588,10 @@ Location: {user_data.get('location', 'Unknown')}
             city_filter=city_filter,
         )
 
+        # If we HAVE coordinates, inject them into the prompt
+        if lat is not None and lng is not None:
+            system_prompt += f"\nUSER CURRENT COORDINATES: Lat {lat}, Lng {lng}. Find the nearest gyms from the database above using these coordinates."
+
         ai_response = call_openrouter(system_prompt, message)
         if ai_response:
             return {"response": ai_response, "action": None}
@@ -518,9 +601,38 @@ Location: {user_data.get('location', 'Unknown')}
         return handler(message, client_id)
 
 
-def chat_with_assistant(message: str, client_id: str = None) -> dict:
+def chat_with_assistant(message: str, client_id: str = None, latitude: float = None, longitude: float = None) -> dict:
     """Main entry point for FastAPI."""
-    return ChatAssistant().process_message(message, client_id)
+    return ChatAssistant().process_message(message, client_id, latitude, longitude)
+
+
+def generate_gym_recommendation(gym_id: str, language: str = "en") -> dict:
+    """Generate a specific recommendation for a single gym."""
+    db = _get_db()
+    if db is None:
+        return {"response": "Highly recommended for its quality equipment and atmosphere."}
+        
+    try:
+        oid = _to_object_id(gym_id)
+        gym = db.gyms.find_one({"_id": oid})
+        if not gym:
+            return {"response": "A premier fitness destination in Tunisia."}
+            
+        # Map DB fields to what the handler expects
+        amenities_data = gym.get("amenities", {})
+        amenities_list = [k.replace("amenities_", "").replace("_", " ").title() for k, v in amenities_data.items() if v]
+        
+        gym_info = {
+            "name": gym.get("name"),
+            "city": (gym.get("address") or {}).get("city"),
+            "google_score": gym.get("rating"),
+            "amenities": amenities_list
+        }
+        
+        return ChatAssistant().handle_gym_specific_recommendation(gym_info, language)
+    except Exception as exc:
+        logger.error("generate_gym_recommendation failed: %s", exc)
+        return {"response": "An excellent choice for reaching your fitness goals."}
 
 
 if __name__ == "__main__":

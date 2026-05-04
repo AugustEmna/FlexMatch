@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { MapPin, Search, Loader, Star, ChevronDown, SlidersHorizontal, X, Users, Dumbbell, Heart, Map as MapIcon, List, Navigation, Menu, ArrowLeft, Clock, Calendar, ChevronRight, TrendingUp, Shield, Share2 } from "lucide-react";
+import { MapPin, Search, Loader, Star, ChevronDown, SlidersHorizontal, X, Users, Dumbbell, Heart, Map as MapIcon, List, Navigation, Menu, ArrowLeft, Clock, Calendar, ChevronRight, TrendingUp, Shield, Share2, Phone, Globe, Mail, Sparkles, CheckCircle, Info } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Sidebar } from "../components/layout/Sidebar.jsx";
 import { AssistChat } from "../components/AssistChat.jsx";
@@ -61,9 +61,9 @@ const createPriceIcon = (price, isHovered = false) => {
   const shadow = isHovered
     ? "0 4px 16px rgba(227,0,15,0.4)"
     : "0 2px 8px rgba(0,0,0,0.15), 0 1px 3px rgba(0,0,0,0.1)";
-  // `price` is API-derived — coerce to a number, then HTML-escape the label.
+  // `price` is API-derived — null/undefined means no pricing set yet.
   const numeric = Number(price);
-  const label = Number.isFinite(numeric) ? `${numeric} DT` : "N/A";
+  const label = (price != null && Number.isFinite(numeric) && numeric > 0) ? `${numeric} DT` : "—";
   return L.divIcon({
     className: "price-marker",
     html: `<div style="
@@ -92,11 +92,19 @@ function MapBounds({ gyms }) {
   useEffect(() => {
     if (gyms.length === 0) return;
     const coords = gyms
-      .filter((g) => g.location?.coordinates)
+      .filter((g) => {
+        const c = g.location?.coordinates;
+        // Skip default [0,0] coords (schema default for gyms without a real location)
+        return c && (Math.abs(c[0]) > 0.5 || Math.abs(c[1]) > 0.5);
+      })
       .map((g) => [g.location.coordinates[1], g.location.coordinates[0]]);
     if (coords.length > 0) {
       const bounds = L.latLngBounds(coords);
-      map.fitBounds(bounds, { padding: [50, 50], maxZoom: 14 });
+      map.fitBounds(bounds, { padding: [60, 60], maxZoom: 14 });
+      // Prevent zooming out so far that Italy/the whole Med becomes visible
+      requestAnimationFrame(() => {
+        if (map.getZoom() < 9) map.setZoom(9);
+      });
     }
   }, [gyms, map]);
   return null;
@@ -130,6 +138,7 @@ export function ClientLocation() {
 
   // ── Inline detail panel state ──
   const [selectedGym, setSelectedGym] = useState(null);
+  const [aiRecommendation, setAiRecommendation] = useState("");
   const [detailServices, setDetailServices] = useState([]);
   const [detailLoading, setDetailLoading] = useState(false);
   const [peakHoursData, setPeakHoursData] = useState([]);
@@ -240,40 +249,44 @@ export function ClientLocation() {
     return Math.min(...gym.services.map((s) => s.price));
   };
 
-  // ── Open inline gym detail ──
+  // ── Effect: Fetch Detail Data ──
+  useEffect(() => {
+    if (selectedGym) {
+      setDetailLoading(true);
+      setAiRecommendation("AI is analyzing gym data...");
+      
+      const fetchDetails = async () => {
+        try {
+          const data = await gymsAPI.getGymById(selectedGym._id);
+          const gymData = data.gym || data;
+          setDetailServices(gymData.services || data.services || []);
+        } catch (err) {
+          console.error("Failed to fetch services:", err);
+        } finally {
+          setDetailLoading(false);
+        }
+      };
+
+      const fetchAiRec = async () => {
+        try {
+          const res = await assistAPI.getGymRecommendation(selectedGym._id);
+          setAiRecommendation(res.data?.response || res.response || "An excellent choice for your fitness journey.");
+        } catch (err) {
+          console.error("AI Recommendation failed:", err);
+          setAiRecommendation("Based on its rating and community feedback, this gym is a top-tier choice for reaching your fitness goals.");
+        }
+      };
+
+      fetchDetails();
+      fetchAiRec();
+    }
+  }, [selectedGym]);
+
   const handleSelectGym = useCallback(async (gym) => {
     setSelectedGym(gym);
-    setDetailLoading(true);
     setActiveGymId(gym._id);
-    setDetailServices(gym.services || []);
-    setPeakHoursData([]);
     if (detailPanelRef.current) detailPanelRef.current.scrollTop = 0;
-
-    try {
-      const data = await gymsAPI.getGymById(gym._id);
-      const gymData = data.gym || data;
-      setSelectedGym(gymData);
-      setDetailServices(gymData.services || data.services || []);
-
-      try {
-        const peakRes = await assistAPI.getPeakHours(gym._id);
-        const hourly = peakRes.hourly_predictions || [];
-        setPeakHoursData(hourly.map(h => ({
-          hour: h.hour.replace(':00', ''),
-          crowd: Math.round(h.predicted_occupancy * 100 / (gymData.capacity || 20))
-        })));
-      } catch {
-        setPeakHoursData([
-          { hour: "6AM", crowd: 20 }, { hour: "8AM", crowd: 70 }, { hour: "10AM", crowd: 45 },
-          { hour: "12PM", crowd: 80 }, { hour: "2PM", crowd: 35 }, { hour: "4PM", crowd: 55 },
-          { hour: "6PM", crowd: 95 }, { hour: "8PM", crowd: 65 }, { hour: "10PM", crowd: 25 },
-        ]);
-      }
-    } catch (err) {
-      console.error("Failed to load gym details", err);
-    } finally {
-      setDetailLoading(false);
-    }
+    // Data is now fetched in useEffect based on selectedGym
   }, []);
 
   const handleCloseDetail = useCallback(() => {
@@ -288,6 +301,22 @@ export function ClientLocation() {
     : 0;
   const detailCapacityColor = detailCapacityPct > 80 ? "#E3000F" : detailCapacityPct > 50 ? "#F59E0B" : "#22C55E";
   const detailMinPrice = detailServices.length > 0 ? Math.min(...detailServices.map(s => s.price)) : null;
+
+  // ── Helper: Clean Description ──
+  const cleanDescription = (desc) => {
+    if (!desc) return "";
+    // If it starts with "Phone:", it's likely a data dump from the CSV
+    if (desc.startsWith("Phone:")) {
+      const parts = desc.split("Hours:");
+      if (parts.length > 1) {
+        // Try to find if there's actual text after the hours dump
+        const afterHours = parts[1].split("\n").slice(8).join("\n").trim();
+        return afterHours || "No additional description provided.";
+      }
+      return "Professional fitness facility with modern equipment.";
+    }
+    return desc;
+  };
 
   // ── Styles ──
   const panelBg = isDark ? "#0F0F0F" : "#FFFFFF";
@@ -657,6 +686,10 @@ export function ClientLocation() {
                             <span className="text-white font-bold text-base">
                               {minPrice} DT <span className="text-white/60 text-[11px] font-normal">/session</span>
                             </span>
+                          ) : gym.priceTier ? (
+                            <span className="text-white font-bold text-base">
+                              {gym.priceTier} <span className="text-white/60 text-[11px] font-normal">Price Tier</span>
+                            </span>
                           ) : (
                             <span className="text-white/60 text-xs">No pricing yet</span>
                           )}
@@ -707,8 +740,9 @@ export function ClientLocation() {
             />
             <MapBounds gyms={filteredGyms} />
             {filteredGyms.map(
-              (gym) =>
-                gym.location?.coordinates && (
+              (gym) => {
+                const c = gym.location?.coordinates;
+                return c && (Math.abs(c[0]) > 0.5 || Math.abs(c[1]) > 0.5) && (
                   <Marker
                     key={gym._id}
                     position={[gym.location.coordinates[1], gym.location.coordinates[0]]}
@@ -750,7 +784,8 @@ export function ClientLocation() {
                       </div>
                     </Popup>
                   </Marker>
-                )
+                );
+              }
             )}
           </MapContainer>
 
@@ -885,21 +920,19 @@ export function ClientLocation() {
                   </div>
                 </div>
 
-                {/* Stats like beds/baths/sqft */}
-                <div className="flex items-center gap-6">
-                  <div className="text-center">
-                    <div className="text-xl font-bold" style={{ color: colors.text }}>{selectedGym.capacity || "?"}</div>
-                    <div className="text-[11px]" style={{ color: mutedText }}>capacity</div>
+                {/* Stats row */}
+                <div className="flex items-center gap-4">
+                  <div className="px-3 py-2 rounded-xl text-center" style={{ background: isDark ? "#1A1A1A" : "#F9F9F9", border: `1px solid ${cardBorder}`, minWidth: 80 }}>
+                    <div className="text-lg font-bold" style={{ color: colors.text }}>{selectedGym.rating || "N/A"}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: mutedText }}>Rating</div>
                   </div>
-                  <div style={{ width: 1, height: 32, background: cardBorder }} />
-                  <div className="text-center">
-                    <div className="text-xl font-bold" style={{ color: colors.text }}>{detailServices.length}</div>
-                    <div className="text-[11px]" style={{ color: mutedText }}>services</div>
+                  <div className="px-3 py-2 rounded-xl text-center" style={{ background: isDark ? "#1A1A1A" : "#F9F9F9", border: `1px solid ${cardBorder}`, minWidth: 80 }}>
+                    <div className="text-lg font-bold" style={{ color: colors.text }}>{selectedGym.capacity || "?"}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: mutedText }}>Capacity</div>
                   </div>
-                  <div style={{ width: 1, height: 32, background: cardBorder }} />
-                  <div className="text-center">
-                    <div className="text-xl font-bold" style={{ color: colors.text }}>{selectedGym.rating || "N/A"}</div>
-                    <div className="text-[11px]" style={{ color: mutedText }}>rating</div>
+                  <div className="px-3 py-2 rounded-xl text-center" style={{ background: isDark ? "#1A1A1A" : "#F9F9F9", border: `1px solid ${cardBorder}`, minWidth: 80 }}>
+                    <div className="text-lg font-bold" style={{ color: colors.text }}>{detailServices.length}</div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider" style={{ color: mutedText }}>Services</div>
                   </div>
                 </div>
 
@@ -934,11 +967,85 @@ export function ClientLocation() {
                 ))}
               </div>
 
+              {/* AI Recommendation */}
+              <div className="rounded-2xl p-4" style={{ background: isDark ? "rgba(227,0,15,0.05)" : "#FFF9F9", border: `1px solid rgba(227,0,15,0.15)` }}>
+                <div className="flex items-center gap-2 mb-2">
+                  <Sparkles size={16} style={{ color: "#E3000F" }} />
+                  <span className="text-sm font-bold" style={{ color: colors.text }}>FlexMatch AI Recommendation</span>
+                </div>
+                <p className="text-xs leading-relaxed italic" style={{ color: mutedText }}>
+                  "{aiRecommendation}"
+                </p>
+              </div>
+
               {/* About */}
-              {selectedGym.description && (
+              <div>
+                <h3 className="text-base font-bold mb-2 flex items-center gap-2" style={{ color: colors.text }}>
+                  <Info size={16} style={{ color: "#E3000F" }} /> About this gym
+                </h3>
+                <p className="text-sm leading-relaxed" style={{ color: mutedText }}>
+                  {cleanDescription(selectedGym.description)}
+                </p>
+              </div>
+
+              {/* Contact Grid */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="rounded-xl p-4" style={{ background: isDark ? "#141414" : "#F9F9F9", border: `1px solid ${cardBorder}` }}>
+                  <h4 className="text-xs font-bold uppercase tracking-wider mb-3 flex items-center gap-2" style={{ color: mutedText }}>
+                    <Phone size={14} style={{ color: "#E3000F" }} /> Contact Details
+                  </h4>
+                  <div className="space-y-3">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase text-gray-500">Phone Number</p>
+                      <p className="text-sm font-semibold" style={{ color: colors.text }}>{selectedGym.contact?.phone || "Not provided"}</p>
+                    </div>
+                    {selectedGym.contact?.website && (
+                      <div>
+                        <p className="text-[10px] font-bold uppercase text-gray-500">Website</p>
+                        <a href={selectedGym.contact.website.startsWith('http') ? selectedGym.contact.website : `https://${selectedGym.contact.website}`} 
+                           target="_blank" rel="noopener noreferrer" 
+                           className="text-sm font-semibold hover:underline flex items-center gap-1" style={{ color: "#E3000F" }}>
+                          <Globe size={12} /> {selectedGym.contact.website.replace(/^https?:\/\//, '')}
+                        </a>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="rounded-xl p-4" style={{ background: isDark ? "#141414" : "#F9F9F9", border: `1px solid ${cardBorder}` }}>
+                  <h4 className="text-xs font-bold uppercase tracking-wider mb-3 flex items-center gap-2" style={{ color: mutedText }}>
+                    <Clock size={14} style={{ color: "#E3000F" }} /> Operating Hours
+                  </h4>
+                  <div className="space-y-1.5">
+                    {['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'].map(day => (
+                      <div key={day} className="flex justify-between items-center text-[11px]">
+                        <span className="capitalize" style={{ color: mutedText }}>{day}</span>
+                        <span className="font-bold" style={{ color: colors.text }}>{selectedGym.hours?.[day] || "Closed"}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* Amenities */}
+              {selectedGym.amenities && (
                 <div>
-                  <h3 className="text-base font-bold mb-2" style={{ color: colors.text }}>About this gym</h3>
-                  <p className="text-sm leading-relaxed" style={{ color: mutedText }}>{selectedGym.description}</p>
+                  <h3 className="text-base font-bold mb-3 flex items-center gap-2" style={{ color: colors.text }}>
+                    <Shield size={16} style={{ color: "#E3000F" }} /> Amenities & Facilities
+                  </h3>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {Object.entries(selectedGym.amenities).map(([key, value]) => {
+                      if (!value) return null;
+                      const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+                      return (
+                        <div key={key} className="flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-medium" 
+                             style={{ background: isDark ? "#1A1A1A" : "#F5F5F5", color: colors.text, border: `1px solid ${cardBorder}` }}>
+                          <CheckCircle size={12} style={{ color: "#22C55E" }} />
+                          {label}
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
 
@@ -1014,17 +1121,47 @@ export function ClientLocation() {
                 </div>
               )}
 
+              {/* Reviews */}
+              {selectedGym.reviewsJson && (
+                <div>
+                  <h3 className="text-base font-bold mb-3 flex items-center gap-2" style={{ color: colors.text }}>
+                    <Star size={16} style={{ color: "#E3000F" }} /> Member Reviews
+                  </h3>
+                  <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
+                    {(() => {
+                      try {
+                        const reviews = JSON.parse(selectedGym.reviewsJson);
+                        if (!Array.isArray(reviews) || reviews.length === 0) return <p className="text-xs" style={{ color: mutedText }}>No detailed reviews yet.</p>;
+                        return reviews.map((rev, idx) => (
+                          <div key={idx} className="p-3 rounded-xl border" style={{ background: isDark ? "#0F0F0F" : "#fff", borderColor: cardBorder }}>
+                            <div className="flex items-center justify-between mb-1.5">
+                              <span className="text-xs font-bold" style={{ color: colors.text }}>{rev.author_name || rev.author}</span>
+                              <div className="flex items-center gap-1">
+                                <Star size={10} fill="#F59E0B" color="#F59E0B" />
+                                <span className="text-[10px] font-bold" style={{ color: colors.text }}>{rev.rating}</span>
+                              </div>
+                            </div>
+                            <p className="text-[11px] leading-relaxed" style={{ color: mutedText }}>{rev.text}</p>
+                            <span className="text-[9px] mt-2 block" style={{ color: mutedText }}>{rev.relative_time_description || rev.date}</span>
+                          </div>
+                        ));
+                      } catch (e) { return null; }
+                    })()}
+                  </div>
+                </div>
+              )}
+
               {/* Map */}
-              {selectedGym.location?.coordinates && (
-                <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${cardBorder}`, height: "200px", position: "relative" }}>
+              {(selectedGym.contact?.embedUrl || selectedGym.location?.coordinates) && (
+                <div className="rounded-xl overflow-hidden" style={{ border: `1px solid ${cardBorder}`, height: "240px", position: "relative" }}>
                   <iframe title="Gym Map" className="w-full h-full"
                     style={{ filter: isDark ? "invert(90%) hue-rotate(180deg) brightness(0.85) contrast(0.9)" : "none", border: "none" }}
-                    src={`https://www.openstreetmap.org/export/embed.html?bbox=${selectedGym.location.coordinates[0] - 0.02}%2C${selectedGym.location.coordinates[1] - 0.01}%2C${selectedGym.location.coordinates[0] + 0.02}%2C${selectedGym.location.coordinates[1] + 0.01}&layer=mapnik&marker=${selectedGym.location.coordinates[1]}%2C${selectedGym.location.coordinates[0]}`} />
-                  <a href={`https://www.openstreetmap.org/?mlat=${selectedGym.location.coordinates[1]}&mlon=${selectedGym.location.coordinates[0]}`}
+                    src={selectedGym.contact?.embedUrl || `https://www.openstreetmap.org/export/embed.html?bbox=${selectedGym.location.coordinates[0] - 0.02}%2C${selectedGym.location.coordinates[1] - 0.01}%2C${selectedGym.location.coordinates[0] + 0.02}%2C${selectedGym.location.coordinates[1] + 0.01}&layer=mapnik&marker=${selectedGym.location.coordinates[1]}%2C${selectedGym.location.coordinates[0]}`} />
+                  <a href={selectedGym.contact?.googleMapsUrl || `https://www.openstreetmap.org/?mlat=${selectedGym.location.coordinates[1]}&mlon=${selectedGym.location.coordinates[0]}`}
                     target="_blank" rel="noopener noreferrer"
-                    className="absolute bottom-2.5 right-2.5 flex items-center gap-1 px-3 py-2 rounded-full text-[11px] font-bold text-white"
-                    style={{ background: "#E3000F", boxShadow: "0 2px 8px rgba(227,0,15,0.3)" }}>
-                    <MapPin size={11} /> Directions
+                    className="absolute bottom-2.5 right-2.5 flex items-center gap-1 px-4 py-2 rounded-full text-[11px] font-bold text-white shadow-lg"
+                    style={{ background: "#E3000F" }}>
+                    <MapPin size={12} /> Open in Maps
                   </a>
                 </div>
               )}

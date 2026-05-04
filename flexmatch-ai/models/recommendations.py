@@ -1,9 +1,6 @@
-import pandas as pd
 import numpy as np
 from pymongo import MongoClient
 from dotenv import load_dotenv
-from sklearn.metrics.pairwise import cosine_similarity
-from sklearn.preprocessing import MultiLabelBinarizer
 import os
 
 load_dotenv()
@@ -29,69 +26,65 @@ def haversine_distance(lat1, lon1, lat2, lon2):
     return R * 2 * np.arcsin(np.sqrt(a))
 
 def recommend_gyms(client_id, top_n=5):
-    client = MongoClient(MONGO_URI)
-    db = client.get_default_database()
+    mongo = MongoClient(MONGO_URI)
+    try:
+        db = mongo.get_default_database()
 
-    # Get client info
-    user = db.users.find_one({"_id": client_id})
-    if not user:
-        return {"error": "Client not found"}
+        user = db.users.find_one({"_id": client_id})
+        if not user:
+            return {"error": "Client not found"}
 
-    fitness_goal = user.get("fitnessGoals", "Stay fit")
-    if isinstance(fitness_goal, list):
-        fitness_goal = fitness_goal[0] if fitness_goal else "Stay fit"
-    if not fitness_goal or fitness_goal not in FITNESS_GOAL_SERVICES:
-        fitness_goal = "Stay fit"
-    client_location = user.get("location", {}).get("coordinates", [10.1815, 36.8065])
-    client_lng, client_lat = client_location[0], client_location[1]
+        fitness_goal = user.get("fitnessGoals", "Stay fit")
+        if isinstance(fitness_goal, list):
+            fitness_goal = fitness_goal[0] if fitness_goal else "Stay fit"
+        if not fitness_goal or fitness_goal not in FITNESS_GOAL_SERVICES:
+            fitness_goal = "Stay fit"
 
-    # Get gyms
-    gyms = list(db.gyms.find({"isActive": True}))
-    if not gyms:
-        return {"error": "No gyms found"}
+        # Use Tunis city centre as fallback when client has no location or [0,0]
+        DEFAULT_COORDS = [10.1815, 36.8065]  # Tunis
+        raw_coords = user.get("location", {}).get("coordinates", DEFAULT_COORDS)
+        if not raw_coords or (raw_coords[0] == 0 and raw_coords[1] == 0):
+            raw_coords = DEFAULT_COORDS
+        client_lng, client_lat = raw_coords[0], raw_coords[1]
 
-    # Get services for each gym
-    gym_services = {}
-    for gym in gyms:
-        services = list(db.services.find(
-            {"gymId": gym["_id"], "isActive": True},
-            {"name": 1}
+        gyms = list(db.gyms.find({"isActive": True}))
+        if not gyms:
+            return {"error": "No gyms found"}
+
+        gym_services = {}
+        for gym in gyms:
+            services = list(db.services.find(
+                {"gymId": gym["_id"], "isActive": True},
+                {"name": 1}
+            ))
+            gym_services[str(gym["_id"])] = [s["name"] for s in services]
+
+        past_bookings = list(db.bookings.find(
+            {"clientId": client_id, "status": {"$in": ["COMPLETED", "CONFIRMED"]}},
+            {"gymId": 1}
         ))
-        gym_services[str(gym["_id"])] = [s["name"] for s in services]
+        booked_gym_ids = set(str(b["gymId"]) for b in past_bookings)
+    finally:
+        mongo.close()
 
-    # Get client's past bookings
-    past_bookings = list(db.bookings.find(
-        {"clientId": client_id, "status": {"$in": ["COMPLETED", "CONFIRMED"]}},
-        {"gymId": 1, "serviceId": 1}
-    ))
-    booked_gym_ids = set(str(b["gymId"]) for b in past_bookings)
-
-    # Preferred services based on fitness goal
     preferred_services = FITNESS_GOAL_SERVICES.get(fitness_goal, ["Morning Yoga"])
 
-    # Score each gym
     scored_gyms = []
     for gym in gyms:
         gym_id_str = str(gym["_id"])
         services = gym_services.get(gym_id_str, [])
 
-        # Service match score
         matching = len(set(services) & set(preferred_services))
         service_score = matching / max(len(preferred_services), 1)
 
-        # Distance score (closer = higher score)
         gym_coords = gym.get("location", {}).get("coordinates", [10.1815, 36.8065])
         gym_lng, gym_lat = gym_coords[0], gym_coords[1]
         distance_km = haversine_distance(client_lat, client_lng, gym_lat, gym_lng)
         distance_score = 1 / (1 + distance_km * 0.1)
 
-        # Rating score
         rating_score = gym.get("rating", 3.0) / 5.0
-
-        # Already visited bonus
         visited_bonus = 0.1 if gym_id_str in booked_gym_ids else 0
 
-        # Final score
         final_score = (
             service_score * 0.45 +
             distance_score * 0.30 +
@@ -111,17 +104,13 @@ def recommend_gyms(client_id, top_n=5):
             "previously_visited": gym_id_str in booked_gym_ids,
         })
 
-    # Sort by score
     scored_gyms.sort(key=lambda x: x["score"], reverse=True)
-    top_gyms = scored_gyms[:top_n]
-
-    client.close()
 
     return {
         "clientId": str(client_id),
         "fitnessGoal": fitness_goal,
         "preferredServices": preferred_services,
-        "recommendations": top_gyms,
+        "recommendations": scored_gyms[:top_n],
     }
 
 

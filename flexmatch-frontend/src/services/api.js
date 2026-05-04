@@ -144,9 +144,10 @@ export const assistAPI = {
     api.get(`/ai/revenue/${gymId}`, { params: { periods } }),
   getCapacity: (gymId) => api.get(`/ai/capacity/${gymId}`),
   getPopularClasses: (gymId) => api.get(`/ai/popular/${gymId}`),
+  getGymRecommendation: (gymId, lang = 'en') => api.get(`/ai/recommendation/${gymId}`, { params: { lang } }),
   getRecommendations: (clientId, topN = 5) =>
     api.get(`/ai/recommendations/${clientId}`, { params: { top_n: topN } }),
-  chat: (message) => api.post('/ai/chat', { message }),
+  chat: (message, data = {}) => api.post('/ai/chat', { message, ...data }),
 };
 
 export default api;

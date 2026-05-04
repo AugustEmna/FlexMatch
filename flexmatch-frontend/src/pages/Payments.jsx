@@ -105,7 +105,8 @@ export function Payments({ role = "client", mode = "bookings" }) {
     const months = {};
     const paid = bookings.filter(b => b.paymentStatus === "PAID");
     paid.forEach(b => {
-      const d = new Date(b.date);
+      const dateVal = b.date || b.slotId?.date || b.createdAt;
+      const d = new Date(dateVal);
       const m = d.toLocaleDateString("en-US", { month: "short", year: "2-digit" });
       months[m] = (months[m] || 0) + (b.totalPrice || 0);
     });
@@ -323,10 +324,10 @@ export function Payments({ role = "client", mode = "bookings" }) {
                               </td>
                               <td className="px-6 py-4 font-medium">{b.serviceId?.name || "Service"}</td>
                               <td className="px-6 py-4" style={{ color: stripeColors.textMuted }}>
-                                {b.userId?.email || b.userId?.firstName || "Unknown"}
+                                {b.clientId?.firstName || b.clientId?.email || (role === "client" ? JSON.parse(localStorage.getItem("flexmatch_user") || "{}").firstName : "Unknown")}
                               </td>
                               <td className="px-6 py-4" style={{ color: stripeColors.textMuted }}>
-                                {new Date(b.date).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} <span className="text-xs ml-1 opacity-70">{new Date(b.date).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}</span>
+                                {new Date(b.date || b.slotId?.date || b.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })} <span className="text-xs ml-1 opacity-70">{new Date(b.date || b.slotId?.date || b.createdAt).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" })}</span>
                               </td>
                               <td className="px-6 py-4 text-right">
                                 <button className="text-xs font-medium opacity-0 group-hover:opacity-100 hover:underline flex items-center gap-1 ml-auto" style={{ color: stripeColors.accent }}>
@@ -452,9 +453,16 @@ export function Payments({ role = "client", mode = "bookings" }) {
                             </div>
                           </div>
                           {(booking.status === "CONFIRMED" || booking.status === "PENDING") && (
-                            <button onClick={() => handleCancel(booking._id)} disabled={cancelling === booking._id}
+                            <button 
+                              onClick={() => booking.paymentStatus === "PAID" ? alert("Paid bookings cannot be cancelled directly. Please contact support.") : handleCancel(booking._id)} 
+                              disabled={cancelling === booking._id}
                               className="flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all"
-                              style={{ background: "var(--color-accent-subtle)", color: "var(--color-accent)" }}
+                              style={{ 
+                                background: booking.paymentStatus === "PAID" ? (isDark ? "#222" : "#F1F5F9") : "var(--color-accent-subtle)", 
+                                color: booking.paymentStatus === "PAID" ? colors.textMuted : "var(--color-accent)",
+                                cursor: booking.paymentStatus === "PAID" ? "not-allowed" : "pointer",
+                                opacity: booking.paymentStatus === "PAID" ? 0.6 : 1
+                              }}
                               onMouseEnter={e => e.currentTarget.style.transform = "scale(1.02)"}
                               onMouseLeave={e => e.currentTarget.style.transform = "scale(1)"}>
                               {cancelling === booking._id ? <Loader size={14} className="animate-spin" /> : <XCircle size={14} />}

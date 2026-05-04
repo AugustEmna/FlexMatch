@@ -1,5 +1,4 @@
 import pandas as pd
-import numpy as np
 from pymongo import MongoClient
 from bson import ObjectId
 from dotenv import load_dotenv
@@ -11,14 +10,16 @@ MONGO_URI = os.getenv("MONGO_URI", "mongodb://localhost:27017/flexmatch")
 
 def get_peak_hours(gym_id: str):
     client = MongoClient(MONGO_URI)
-    db = client.get_default_database()
+    try:
+        db = client.get_default_database()
 
-    # Get all timeslots for this gym
-    gym_object_id = ObjectId(gym_id) if isinstance(gym_id, str) else gym_id
-    timeslots = list(db.timeslots.find(
-        {"gymId": gym_object_id},
-        {"startTime": 1, "bookedSpots": 1, "availableSpots": 1, "date": 1}
-    ))
+        gym_object_id = ObjectId(gym_id) if isinstance(gym_id, str) else gym_id
+        timeslots = list(db.timeslots.find(
+            {"gymId": gym_object_id},
+            {"startTime": 1, "bookedSpots": 1, "availableSpots": 1, "date": 1}
+        ))
+    finally:
+        client.close()
 
     if not timeslots:
         return {"error": "No data found for this gym"}
@@ -48,15 +49,13 @@ def get_peak_hours(gym_id: str):
     off_peak_hours = sorted_hours.tail(3)["hour"].tolist()
 
     # Label each hour
-    def label_hour(hour, avg):
+    def label_hour(avg):
         if avg >= 0.7: return "🔴 Very Busy"
         if avg >= 0.5: return "🟠 Busy"
         if avg >= 0.3: return "🟡 Moderate"
         return "🟢 Quiet"
 
-    hourly["label"] = hourly.apply(lambda r: label_hour(r["hour"], r["avg_occupancy"]), axis=1)
-
-    client.close()
+    hourly["label"] = hourly["avg_occupancy"].apply(label_hour)
 
     return {
         "gymId": str(gym_id),

@@ -88,17 +88,18 @@ export function Reports() {
       if (gym?._id) {
         try {
           const forecastRes = await assistAPI.getRevenueForecast(gym._id, 30);
-          const history = forecastRes.monthly_history || [];
+          const forecast = forecastRes?.data ?? forecastRes ?? {};
+          const history = forecast.monthly_history || [];
           const chartData = history.slice(-6).map(h => ({ month: h.month, actual: Math.round(h.y), forecast: null }));
-          if (forecastRes.daily_forecast?.length > 0) {
-            chartData.push({ month: "Next 30d", actual: null, forecast: Math.round(forecastRes.total_predicted_revenue) });
+          if (forecast.daily_forecast?.length > 0) {
+            chartData.push({ month: "Next 30d", actual: null, forecast: Math.round(forecast.total_predicted_revenue) });
           }
           setForecastData(chartData);
         } catch { console.log("Forecast not available"); }
 
         try {
           const peakRes = await assistAPI.getPeakHours(gym._id);
-          const hourly = peakRes.hourly_data || [];
+          const hourly = (peakRes?.data ?? peakRes)?.hourly_data || [];
           const grouped = [
             { hour: "6AM-9AM", revenue: 0 }, { hour: "9AM-12PM", revenue: 0 },
             { hour: "12PM-3PM", revenue: 0 }, { hour: "3PM-6PM", revenue: 0 },

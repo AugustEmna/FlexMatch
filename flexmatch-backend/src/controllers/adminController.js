@@ -15,7 +15,7 @@ const logger = require('../utils/logger');
 // ── GET /api/admin/stats ──
 const getDashboardStats = async (req, res, next) => {
   try {
-    const [totalClients, totalGymOwners, totalGyms, totalBookings, totalRevenue] = await Promise.all([
+    const [totalClients, totalGymOwners, totalGyms, totalBookings, totalRevenueResult] = await Promise.all([
       User.countDocuments({ role: 'CLIENT' }),
       User.countDocuments({ role: 'GYM_OWNER' }),
       Gym.countDocuments({ isActive: true }),
@@ -26,6 +26,8 @@ const getDashboardStats = async (req, res, next) => {
       ]),
     ]);
 
+    const totalRevenue = totalRevenueResult[0]?.total || 0;
+
     res.status(200).json({
       success: true,
       stats: {
@@ -33,7 +35,8 @@ const getDashboardStats = async (req, res, next) => {
         totalGymOwners,
         totalGyms,
         totalBookings,
-        totalRevenue: totalRevenue[0]?.total || 0,
+        totalRevenue,
+        pendingGyms: 0, // Placeholder for future logic
       },
     });
   } catch (error) {
@@ -50,10 +53,51 @@ const buildSearchQuery = (search, fields) => {
 // ── GET /api/admin/clients ──
 const getAllClients = async (req, res, next) => {
   try {
-    const { search, isActive } = req.query;
-    const query = { role: 'CLIENT', ...buildSearchQuery(search, ['firstName', 'lastName', 'email']) };
-    if (isActive !== undefined) query.isActive = isActive === 'true';
-    const clients = await User.find(query).select('-passwordHash -otp');
+    const { search } = req.query;
+    const query = { role: 'CLIENT' };
+    
+    // Aggregation to get stats for each client
+    const clients = await User.aggregate([
+      { $match: query },
+      {
+        $lookup: {
+          from: 'bookings',
+          localField: '_id',
+          foreignField: 'clientId',
+          as: 'bookings'
+        }
+      },
+      {
+        $lookup: {
+          from: 'payments',
+          localField: '_id',
+          foreignField: 'clientId',
+          as: 'payments'
+        }
+      },
+      {
+        $project: {
+          firstName: 1,
+          lastName: 1,
+          name: { $concat: ['$firstName', ' ', '$lastName'] },
+          email: 1,
+          isActive: 1,
+          createdAt: 1,
+          totalBookings: { $size: '$bookings' },
+          totalSpent: {
+            $sum: {
+              $map: {
+                input: { $filter: { input: '$payments', as: 'p', cond: { $eq: ['$$p.status', 'PAID'] } } },
+                as: 'p',
+                in: '$$p.amount'
+              }
+            }
+          }
+        }
+      },
+      { $sort: { createdAt: -1 } }
+    ]);
+
     res.status(200).json({ success: true, count: clients.length, clients });
   } catch (error) {
     next(error);
@@ -76,11 +120,54 @@ const getAllGymOwners = async (req, res, next) => {
 // ── GET /api/admin/gyms ──
 const getAllGyms = async (req, res, next) => {
   try {
-    const { search, isActive } = req.query;
-    const query = {};
-    if (search) query.name = { $regex: escapeRegex(String(search).slice(0, 100)), $options: 'i' };
-    if (isActive !== undefined) query.isActive = isActive === 'true';
-    const gyms = await Gym.find(query).populate('gymOwnerId', 'firstName lastName email');
+    const gyms = await Gym.aggregate([
+      {
+        $lookup: {
+          from: 'bookings',
+          localField: '_id',
+          foreignField: 'gymId',
+          as: 'bookings'
+        }
+      },
+      {
+        $lookup: {
+          from: 'payments',
+          localField: '_id',
+          foreignField: 'gymId',
+          as: 'payments'
+        }
+      },
+      {
+        $lookup: {
+          from: 'users',
+          localField: 'gymOwnerId',
+          foreignField: '_id',
+          as: 'owner'
+        }
+      },
+      { $unwind: { path: '$owner', preserveNullAndEmptyArrays: true } },
+      {
+        $project: {
+          name: 1,
+          isActive: 1,
+          createdAt: 1,
+          address: 1,
+          location: 1,
+          ownerName: { $concat: ['$owner.firstName', ' ', '$owner.lastName'] },
+          totalBookings: { $size: '$bookings' },
+          totalRevenue: {
+            $sum: {
+              $map: {
+                input: { $filter: { input: '$payments', as: 'p', cond: { $eq: ['$$p.status', 'PAID'] } } },
+                as: 'p',
+                in: '$$p.amount'
+              }
+            }
+          }
+        }
+      },
+      { $sort: { createdAt: -1 } }
+    ]);
     res.status(200).json({ success: true, count: gyms.length, gyms });
   } catch (error) {
     next(error);
@@ -171,15 +258,68 @@ const deleteUser = async (req, res, next) => {
 // ── GET /api/admin/revenue ──
 const getRevenueStats = async (req, res, next) => {
   try {
-    const revenueByGym = await Payment.aggregate([
+    // 1. Monthly Revenue Trend
+    const monthlyRevenue = await Payment.aggregate([
       { $match: { status: 'PAID' } },
-      { $group: { _id: '$gymId', totalRevenue: { $sum: '$amount' }, totalPayments: { $count: {} } } },
-      { $lookup: { from: 'gyms', localField: '_id', foreignField: '_id', as: 'gym' } },
-      { $unwind: '$gym' },
-      { $project: { gymName: '$gym.name', totalRevenue: 1, totalPayments: 1 } },
-      { $sort: { totalRevenue: -1 } },
+      {
+        $group: {
+          _id: { month: { $month: '$paidAt' }, year: { $year: '$paidAt' } },
+          revenue: { $sum: '$amount' }
+        }
+      },
+      { $sort: { '_id.year': 1, '_id.month': 1 } }
     ]);
-    res.status(200).json({ success: true, revenueByGym });
+
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const formattedMonthly = monthlyRevenue.map(m => ({
+      month: monthNames[m._id.month - 1],
+      revenue: m.revenue
+    }));
+
+    // 2. User Growth
+    const userGrowth = await User.aggregate([
+      { $match: { role: 'CLIENT' } },
+      {
+        $group: {
+          _id: { month: { $month: '$createdAt' }, year: { $year: '$createdAt' } },
+          clients: { $sum: 1 }
+        }
+      },
+      { $sort: { '_id.year': 1, '_id.month': 1 } }
+    ]);
+
+    const formattedGrowth = userGrowth.map(u => ({
+      month: monthNames[u._id.month - 1],
+      clients: u.clients
+    }));
+
+    // 3. Service Breakdown
+    const serviceBreakdownResult = await Booking.aggregate([
+      { $match: { status: 'CONFIRMED' } },
+      {
+        $lookup: {
+          from: 'services',
+          localField: 'serviceId',
+          foreignField: '_id',
+          as: 'service'
+        }
+      },
+      { $unwind: '$service' },
+      { $group: { _id: '$service.name', count: { $sum: 1 } } }
+    ]);
+
+    const totalBookings = serviceBreakdownResult.reduce((acc, curr) => acc + curr.count, 0);
+    const serviceBreakdown = serviceBreakdownResult.map(s => ({
+      name: s._id,
+      percentage: totalBookings > 0 ? Math.round((s.count / totalBookings) * 100) : 0
+    }));
+
+    res.status(200).json({
+      success: true,
+      monthly: formattedMonthly,
+      userGrowth: formattedGrowth,
+      serviceBreakdown
+    });
   } catch (error) {
     next(error);
   }

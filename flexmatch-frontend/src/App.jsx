@@ -10,6 +10,8 @@ import { ProfileSetup } from "./pages/ProfileSetup.jsx";
 import { ClientDashboard } from "./pages/ClientDashboard.jsx";
 import { GymDetail } from "./pages/GymDetail.jsx";
 import { CalendarBooking } from "./pages/CalendarBooking.jsx";
+import { PaymentSuccess } from "./pages/PaymentSuccess.jsx";
+import { PaymentFailure } from "./pages/PaymentFailure.jsx";
 import { Payments } from "./pages/Payments.jsx";
 import { ClientNotifications } from "./pages/ClientNotifications.jsx";
 import { ClientProfile } from "./pages/ClientProfile.jsx";
@@ -53,6 +55,8 @@ function App() {
           <Route path="/client/dashboard" element={<ClientDashboard />} />
           <Route path="/client/gym/:id" element={<GymDetail />} />
           <Route path="/client/booking/:id" element={<CalendarBooking />} />
+          <Route path="/payment/success" element={<PaymentSuccess />} />
+          <Route path="/payment/failure" element={<PaymentFailure />} />
           <Route path="/client/bookings" element={<Payments role="client" />} />
           <Route path="/client/payments" element={<Payments role="client" mode="payments" />} />
           <Route path="/client/notifications" element={<ClientNotifications />} />
