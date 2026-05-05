@@ -1,0 +1,5 @@
+[2026-05-01 12:45:21.961 +0000] [32mINFO[39m (1099): [36mLoading environment from: /home/runner/workspace/flexmatch-backend/.env[39m
+[2026-05-01 12:45:21.962 +0000] [32mINFO[39m (1099): [36mAttempting to start server on 0.0.0.0:3001[39m
+[2026-05-01 12:45:21.962 +0000] [33mWARN[39m (1099): [36mMONGO_URI is not set. Database operations will fail until configured.[39m
+[2026-05-01 12:45:21.966 +0000] [32mINFO[39m (1099): [36mFlexMatch server running in development mode on http://0.0.0.0:3001[39m
+[2026-05-01 12:57:27.985 +0000] [32mINFO[39m (1099): [36mReceived SIGTERM, shutting down...[39m

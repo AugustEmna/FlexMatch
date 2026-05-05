@@ -1,0 +1,12 @@
+[2026-05-01 12:57:40.687 +0000] [32mINFO[39m (1808): [36mLoading environment from: /home/runner/workspace/flexmatch-backend/.env[39m
+[2026-05-01 12:57:40.687 +0000] [32mINFO[39m (1808): [36mAttempting to start server on 0.0.0.0:3001[39m
+[2026-05-01 12:57:40.687 +0000] [33mWARN[39m (1808): [36mMONGO_URI is not set. Database operations will fail until configured.[39m
+[2026-05-01 12:57:40.691 +0000] [32mINFO[39m (1808): [36mFlexMatch server running in development mode on http://0.0.0.0:3001[39m
+[0mPOST /api/auth/login [31m500[0m 10007.869 ms - 435[0m
+[2026-05-01 13:03:10.850 +0000] [31mERROR[39m (1808): [36mUnhandled error[39m
+    path: "/api/auth/login"
+    err: "Operation `users.findOne()` buffering timed out after 10000ms"
+[0mPOST /api/auth/login [31m500[0m 10011.888 ms - 435[0m
+[2026-05-01 13:03:24.770 +0000] [31mERROR[39m (1808): [36mUnhandled error[39m
+    path: "/api/auth/login"
+    err: "Operation `users.findOne()` buffering timed out after 10000ms"
